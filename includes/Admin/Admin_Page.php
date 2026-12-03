@@ -10,7 +10,6 @@ namespace Npcink\GovernanceCore\Admin;
 use Npcink\GovernanceCore\Audit\Audit_Log_Repository;
 use Npcink\GovernanceCore\Capabilities\Ability_Registry_Adapter;
 use Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator;
-use Npcink\GovernanceCore\Governance\Article_Trash_Policy;
 use Npcink\GovernanceCore\Governance\History_Cleanup_Service;
 use Npcink\GovernanceCore\Governance\Proposal_Repository;
 use Npcink\GovernanceCore\Governance\Proposal_Service;
@@ -645,15 +644,9 @@ final class Admin_Page {
 		$open_next   = ! isset( $_POST['open_next'] ) || '1' === sanitize_key( (string) wp_unslash( (string) $_POST['open_next'] ) );
 
 		$note   = isset( $_POST['note'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['note'] ) ) : '';
-		$reviewed_article_id = 0;
-		if ( 'approve' === $decision && isset( $_POST['reviewed_article_id'], $_POST['article_review_nonce'] ) && is_string( $_POST['reviewed_article_id'] ) && is_string( $_POST['article_review_nonce'] ) ) {
-			$article = Article_Trash_Policy::target( absint( wp_unslash( $_POST['reviewed_article_id'] ) ) );
-			$nonce   = sanitize_text_field( wp_unslash( $_POST['article_review_nonce'] ) );
-			if ( $article && wp_verify_nonce( $nonce, Article_Trash_Policy::review_nonce_action( $proposal_id, $article ) ) ) {
-				$reviewed_article_id = $article->ID;
-			}
-		}
-		$result = 'approve' === $decision ? $this->service->approve( $proposal_id, array( 'note' => $note ), $reviewed_article_id ) : $this->service->reject( $proposal_id, array( 'note' => $note ) );
+		$reviewed_article_id = isset( $_POST['reviewed_article_id'] ) && is_string( $_POST['reviewed_article_id'] ) ? absint( wp_unslash( $_POST['reviewed_article_id'] ) ) : 0;
+		$article_review_nonce = isset( $_POST['article_review_nonce'] ) && is_string( $_POST['article_review_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['article_review_nonce'] ) ) : '';
+		$result = 'approve' === $decision ? $this->service->approve( $proposal_id, array( 'note' => $note ), $reviewed_article_id, $article_review_nonce ) : $this->service->reject( $proposal_id, array( 'note' => $note ) );
 
 		$message = 'approve' === $decision ? 'approved' : 'rejected';
 

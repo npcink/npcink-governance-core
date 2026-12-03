@@ -77,9 +77,21 @@ $GLOBALS['current_screen'] = new class() {
 };
 try {
 	$service = \Npcink\GovernanceCore\Plugin::instance()->proposal_service();
-	$wrong_target = $service->approve( (string) $article_trash['proposal_id'], array(), $cleanup_second_post_id );
+	$article_proposal_id = (string) $article_trash['proposal_id'];
+	$article_nonce = wp_create_nonce( \Npcink\GovernanceCore\Governance\Article_Trash_Policy::review_nonce_action( $article_proposal_id, get_post( $cleanup_post_id ) ) );
+	$missing_nonce = $service->approve( $article_proposal_id, array(), $cleanup_post_id );
+	npcink_governance_core_smoke_assert( is_wp_error( $missing_nonce ), 'An article ID without valid form proof cannot approve the proposal.' );
+	$wrong_target = $service->approve( $article_proposal_id, array(), $cleanup_second_post_id, $article_nonce );
 	npcink_governance_core_smoke_assert( is_wp_error( $wrong_target ), 'Admin review for a different article cannot authorize the proposal.' );
-	$approval = $service->approve( (string) $article_trash['proposal_id'], array(), $cleanup_post_id );
+	$proposal_repository = \Npcink\GovernanceCore\Plugin::instance()->proposal_repository();
+	$proposal_repository->update_status_when( $article_proposal_id, 'pending', 'approved' );
+	$reviewer_id = get_current_user_id();
+	$legacy_preflight = npcink_governance_core_smoke_rest_result_as_app( 'POST', $article_trash_route . '/commit-preflight', $smart_guarded_token );
+	\Npcink\GovernanceCore\Security\Request_Context::clear();
+	wp_set_current_user( $reviewer_id );
+	npcink_governance_core_smoke_assert( 403 === $legacy_preflight['status'] && 'npcink_governance_core_article_trash_manual_approval_required' === ( $legacy_preflight['data']['code'] ?? '' ), 'Legacy approved records without exact manual evidence cannot preflight.' );
+	$proposal_repository->update_status_when( $article_proposal_id, 'approved', 'pending' );
+	$approval = $service->approve( $article_proposal_id, array(), $cleanup_post_id, $article_nonce );
 	npcink_governance_core_smoke_assert( ! is_wp_error( $approval ), 'Simulated Core admin review approves the exact article.' );
 } finally {
 	$GLOBALS['current_screen'] = $previous_screen;
