@@ -57,4 +57,8 @@ final class Article_Trash_Policy {
 		return $post instanceof \WP_Post && 'post' === $post->post_type && 'trash' !== $post->post_status
 			&& current_user_can( 'edit_post', $post_id ) && current_user_can( 'delete_post', $post_id ) ? $post : null;
 	}
+
+	public static function review_nonce_action( string $proposal_id, \WP_Post $post ): string {
+		return 'npcink_article_trash_review_' . $proposal_id . '_' . $post->ID . '_' . hash( 'sha256', serialize( array( $post->post_title, $post->post_status ) ) );
+	}
 }

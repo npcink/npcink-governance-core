@@ -39,7 +39,8 @@ Article trash (`npcink-abilities-toolkit/trash-post`) requires a direct
 proposal for one integer `post_id` and a WordPress administrator's manual
 approval in the Core proposal detail form, including in smart guarded and
 development modes. The administrator confirms the current WordPress title and
-ID. REST approval (including the Adapter's unified action), app keys and
+ID; a stale title or status requires refreshing the form. REST approval
+(including the Adapter's unified action), app keys and
 application passwords cannot give article trash approval. Plans containing an
 article removal are rejected. Core records `article_trash_post_id` on the
 `proposal.approved` event and only returns this field in the handoff when the

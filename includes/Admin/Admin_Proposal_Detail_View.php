@@ -855,6 +855,7 @@ trait Admin_Proposal_Detail_View {
 				<?php echo esc_html__( 'After this decision, open the next pending proposal', 'npcink-governance-core' ); ?>
 			</label>
 			<?php if ( $article ) : ?>
+				<?php wp_nonce_field( Article_Trash_Policy::review_nonce_action( $proposal_id, $article ), 'article_review_nonce', false ); ?>
 				<label>
 					<input type="checkbox" name="reviewed_article_id" value="<?php echo esc_attr( (string) $article->ID ); ?>" />
 					<?php echo esc_html__( 'Approve moving this article to Trash:', 'npcink-governance-core' ); ?>
