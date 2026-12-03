@@ -138,7 +138,25 @@ final class Commit_Preflight_Service {
 			);
 		}
 
-		$capability = $this->abilities->find( (string) ( $proposal['ability_id'] ?? '' ) );
+		$ability_id = (string) ( $proposal['ability_id'] ?? '' );
+		$input      = is_array( $proposal['input'] ?? null ) ? $proposal['input'] : array();
+		$article_rejection = Article_Trash_Policy::rejection( $ability_id, $input );
+		if ( null !== $article_rejection ) {
+			return $this->preflight_error( $article_rejection->get_error_code(), $article_rejection->get_error_message(), 403, $proposal_id );
+		}
+		if ( Article_Trash_Policy::TRASH === $ability_id ) {
+			$reviews = $this->audit->list_filtered( array( 'proposal_id' => $proposal_id, 'event_name' => 'proposal.approved', 'limit' => 1 ) );
+			$review  = $reviews[0] ?? array();
+			if ( (int) ( $review['actor_id'] ?? 0 ) <= 0 || ( $review['metadata']['article_trash_post_id'] ?? 0 ) !== $input['post_id'] ) {
+				return $this->preflight_error(
+					'npcink_governance_core_article_trash_manual_approval_required',
+					__( 'This proposal has no manual approval for the requested article. Submit it again for review.', 'npcink-governance-core' ),
+					403,
+					$proposal_id
+				);
+			}
+		}
+		$capability = $this->abilities->find( $ability_id );
 		if ( null === $capability ) {
 			return $this->preflight_error(
 				'npcink_governance_core_ability_unavailable',
@@ -296,6 +314,9 @@ final class Commit_Preflight_Service {
 			'policy_version'             => $policy_version,
 			'expires_at'                  => $expires_at,
 		) + $client_binding + $site_binding;
+		if ( Article_Trash_Policy::TRASH === $ability_id ) {
+			$approval_context['article_trash_post_id'] = $input['post_id'];
+		}
 		$execution_handoff = array(
 			'executor'           => 'adapter_after_core_preflight',
 			'execution_surface' => 'wp_abilities_rest',

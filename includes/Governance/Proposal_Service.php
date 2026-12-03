@@ -138,6 +138,10 @@ final class Proposal_Service {
 		}
 
 		$input  = is_array( $payload['input'] ?? null ) ? $payload['input'] : array();
+		$article_rejection = Article_Trash_Policy::rejection( $ability_id, $input );
+		if ( null !== $article_rejection ) {
+			return $article_rejection;
+		}
 		$preview = is_array( $payload['preview'] ?? null ) ? $payload['preview'] : array();
 		$caller = is_array( $payload['caller'] ?? null ) ? $payload['caller'] : array();
 		if ( Request_Context::is_app() ) {
@@ -399,10 +403,12 @@ final class Proposal_Service {
 	 *
 	 * @param string              $proposal_id Proposal id.
 	 * @param array<string,mixed> $metadata Decision metadata.
+	 * @param int                 $reviewed_article_id Article checked in the Core admin form, or zero.
+	 * @param string              $article_review_nonce Nonce tied to the article displayed for review.
 	 * @return array<string,mixed>|WP_Error
 	 */
-	public function approve( string $proposal_id, array $metadata = array() ) {
-		return $this->transition( $proposal_id, 'approved', 'proposal.approved', $metadata );
+	public function approve( string $proposal_id, array $metadata = array(), int $reviewed_article_id = 0, string $article_review_nonce = '' ) {
+		return $this->transition( $proposal_id, 'approved', 'proposal.approved', $metadata, $reviewed_article_id, $article_review_nonce );
 	}
 
 	/**
@@ -1453,9 +1459,11 @@ final class Proposal_Service {
 	 * @param string              $status New status.
 	 * @param string              $event_name Audit event.
 	 * @param array<string,mixed> $metadata Decision metadata.
+	 * @param int                 $reviewed_article_id Article checked in the Core admin form, or zero.
+	 * @param string              $article_review_nonce Nonce tied to the article displayed for review.
 	 * @return array<string,mixed>|WP_Error
 	 */
-	private function transition( string $proposal_id, string $status, string $event_name, array $metadata ) {
+	private function transition( string $proposal_id, string $status, string $event_name, array $metadata, int $reviewed_article_id = 0, string $article_review_nonce = '' ) {
 		$proposal_id = sanitize_text_field( $proposal_id );
 		$existing    = $this->proposals->find( $proposal_id );
 
@@ -1484,6 +1492,25 @@ final class Proposal_Service {
 		}
 
 		if ( 'approved' === $status ) {
+			$ability_id = (string) ( $existing['ability_id'] ?? '' );
+			$input      = is_array( $existing['input'] ?? null ) ? $existing['input'] : array();
+			$article_rejection = Article_Trash_Policy::rejection( $ability_id, $input );
+			if ( null !== $article_rejection ) {
+				return $article_rejection;
+			}
+			if ( Article_Trash_Policy::TRASH === $ability_id ) {
+				if ( $reviewed_article_id !== $input['post_id'] || ! Article_Trash_Policy::has_approval_actor() ) {
+					return new WP_Error( 'npcink_governance_core_article_trash_manual_approval_required', __( 'A WordPress administrator must review this article trash proposal.', 'npcink-governance-core' ), array( 'status' => 403 ) );
+				}
+				$article = Article_Trash_Policy::target( $reviewed_article_id );
+				if ( null === $article ) {
+					return new WP_Error( 'npcink_governance_core_article_trash_target_unavailable', __( 'The article is no longer available for this action.', 'npcink-governance-core' ), array( 'status' => 403 ) );
+				}
+				if ( ! wp_verify_nonce( $article_review_nonce, Article_Trash_Policy::review_nonce_action( $proposal_id, $article ) ) ) {
+					return new WP_Error( 'npcink_governance_core_article_trash_manual_approval_required', __( 'Refresh the review and select the current article before approving.', 'npcink-governance-core' ), array( 'status' => 403 ) );
+				}
+				$metadata['article_trash_post_id'] = $input['post_id'];
+			}
 			$attestation_error = $this->flagged_media_attestation_gate( $existing );
 			if ( null !== $attestation_error ) {
 				return $attestation_error;

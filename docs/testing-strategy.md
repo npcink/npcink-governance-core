@@ -106,9 +106,11 @@ evidence would be unsafe:
   action caps before storing proposal rows;
 - direct proposal creation rejects oversized payloads before storing proposal
   rows;
-- smart guarded cleanup, draft-only create-draft, article-audio adoption, and
+- smart guarded draft-only create-draft, article-audio adoption, and
   single media derivative adoption auto approval write `proposal.auto_approved`,
   and audit failure must not leave the proposal approved;
+- article trash batches are rejected and direct proposals require explicit
+  Core admin review bound to one article;
 - approval and rejection roll back to the previous proposal status when
   decision audit cannot be written;
 - app-key creation revokes the newly created key and withholds the one-time

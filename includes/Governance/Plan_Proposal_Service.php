@@ -121,12 +121,16 @@ final class Plan_Proposal_Service {
 			return $plan;
 		}
 
+		$write_actions = is_array( $plan['write_actions'] ?? null ) ? array_values( $plan['write_actions'] ) : array();
+		$article_rejection = Article_Trash_Policy::rejection( '', array( 'write_actions' => $write_actions ) );
+		if ( null !== $article_rejection ) {
+			return $article_rejection;
+		}
+
 		$contract_error = $this->validator->validate( $plan_ability_id, $plan );
 		if ( is_wp_error( $contract_error ) ) {
 			return $contract_error;
 		}
-
-		$write_actions = is_array( $plan['write_actions'] ?? null ) ? array_values( $plan['write_actions'] ) : array();
 		$preview_rows  = is_array( $plan['preview'] ?? null ) ? array_values( $plan['preview'] ) : array();
 		$manual_review = is_array( $plan['manual_review'] ?? null ) ? array_values( $plan['manual_review'] ) : array();
 		$skipped_destructive = is_array( $plan['skipped_destructive_candidates'] ?? null ) ? array_values( $plan['skipped_destructive_candidates'] ) : array();

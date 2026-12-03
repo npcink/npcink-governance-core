@@ -17,15 +17,14 @@ site policy modes stored in
 - `manual`: default. Core records `manual_required` for every proposal with
   `policy_profile=manual`.
 - `smart_guarded`: conservative smart approval mode. Core may approve only
-  trusted test-content cleanup trash-post batches and single draft-only
-  create-draft proposals, guarded article-audio adoptions, or single reviewed
+  single draft-only create-draft proposals, guarded article-audio adoptions, or single reviewed
   media derivative adoption proposals after explicit authorization, persisted
   evidence, quota checks, and audit.
 - `dev_allow_all`: local development allow-all mode. It may approve every
   proposal only when `NPCINK_GOVERNANCE_CORE_ENABLE_DEV_ALLOW_ALL` is explicitly
   defined as true, the caller can approve proposals, quota checks pass, and
   audit succeeds. It still does not execute writes and commit preflight remains
-  mandatory.
+  mandatory. Article trash always requires manual approval.
 
 Any unrecognized stored value falls back to `manual`. Old approval policy modes
 are intentionally not accepted. Admin settings must make that fallback visible
@@ -158,15 +157,17 @@ Do not widen real auto approval beyond implemented narrow candidates until all o
 - Adapter still executes only after approved status and successful preflight.
 
 The current safe production default is still `manual`. Use `smart_guarded`
-only when the site should reduce repetitive approvals for trusted cleanup
-batches, single draft-only create-draft proposals, guarded article-audio
+only when the site should reduce repetitive approvals for
+single draft-only create-draft proposals, guarded article-audio
 adoptions, or single reviewed media derivative adoption proposals. Use
 `dev_allow_all` only inside a local development environment with the explicit
 constant enabled.
 
-## First Narrow Candidate: Test Cleanup Trash Batch
+## Historical Candidate: Test Cleanup Trash Batch
 
-This is one implemented auto-approval scenario.
+This scenario was retired. Core now rejects article trash in every plan and
+batch, including legacy records at preflight. The former rules below are
+retained for history and no longer authorize any proposal.
 
 Required properties:
 
@@ -380,7 +381,7 @@ Status: implemented.
 
 ### Phase 1: Dry-Run Guarded Candidates
 
-Status: implemented.
+Status: historical; the article trash branch was retired.
 
 - Add evaluator checks for cleanup trash-post batch candidates.
 - Return `manual_required` while adding stable reasons such as
@@ -391,7 +392,7 @@ Status: implemented.
 
 ### Phase 2: Explicit Auto Approval For Cleanup Only
 
-Status: implemented for `smart_guarded`.
+Status: retired; article trash cannot be auto-approved in any mode.
 
 - Add explicit enablement and app/scope authorization.
 - Add hourly and daily auto-approval quotas.

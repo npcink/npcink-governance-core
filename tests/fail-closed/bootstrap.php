@@ -50,6 +50,7 @@ require_once dirname( __DIR__, 2 ) . '/includes/Observability.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Audit/Audit_Log_Repository.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Capabilities/Ability_Registry_Adapter.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Governance/Approval_Policy_Evaluator.php';
+require_once dirname( __DIR__, 2 ) . '/includes/Governance/Article_Trash_Policy.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Governance/Operation_Classifier.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Governance/Proposal_Repository.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Governance/Proposal_Service.php';

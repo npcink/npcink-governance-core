@@ -116,8 +116,6 @@ store local passwords or secrets in the repository.
 2. Use a trusted Adapter or app key with `proposals:create` and
    `proposals:approve`.
 3. Submit a narrow supported candidate:
-   - trusted nonproduction cleanup plan whose actions target only
-     `npcink-abilities-toolkit/trash-post`; or
    - one direct draft-only `npcink-abilities-toolkit/create-draft` proposal
      with `dry_run=true`, `commit=false`, no publish or schedule intent, and no
      existing-content target; or
@@ -129,7 +127,6 @@ store local passwords or secrets in the repository.
 4. Confirm the proposal becomes `approved` without manual approval.
 5. Confirm policy fields show `policy_decision=auto_approved`,
    `policy_profile=trusted_local`, and one of:
-   `smart_guarded_cleanup_auto_approved` or
    `smart_guarded_create_draft_auto_approved` or
    `smart_guarded_article_audio_auto_approved` or
    `smart_guarded_media_derivative_auto_approved`.

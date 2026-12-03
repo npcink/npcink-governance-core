@@ -30,18 +30,10 @@ $cleanup_plan_input = array(
 	'max_actions' => 5,
 );
 $cleanup_plan       = npcink_governance_core_smoke_run_plan_ability( 'npcink-abilities-toolkit/build-nonproduction-content-cleanup-plan', $cleanup_plan_input );
-$cleanup_plan_result = npcink_governance_core_smoke_create_proposals_from_plan( 'npcink-abilities-toolkit/build-nonproduction-content-cleanup-plan', $cleanup_plan, $cleanup_plan_input );
-npcink_governance_core_smoke_assert( 1 === (int) ( $cleanup_plan_result['proposal_count'] ?? 0 ), 'test content cleanup plan generates one batch Core proposal' );
-$cleanup_plan_proposal = is_array( $cleanup_plan_result['proposals'][0] ?? null ) ? $cleanup_plan_result['proposals'][0] : array();
-$cleanup_plan_input_payload = is_array( $cleanup_plan_proposal['input'] ?? null ) ? $cleanup_plan_proposal['input'] : array();
-$cleanup_plan_actions       = is_array( $cleanup_plan_input_payload['write_actions'] ?? null ) ? array_values( $cleanup_plan_input_payload['write_actions'] ) : array();
-npcink_governance_core_smoke_assert( 'plan_to_proposal_batch' === (string) ( $cleanup_plan_proposal['preview']['source']['type'] ?? '' ), 'test content cleanup plan records batch proposal source type' );
-npcink_governance_core_smoke_assert( 'batch' === (string) ( $cleanup_plan_proposal['preview']['source']['proposal_mode'] ?? '' ), 'test content cleanup batch preserves proposal_mode' );
-npcink_governance_core_smoke_assert( true === (bool) ( $cleanup_plan_proposal['preview']['source']['batch_approval'] ?? false ), 'test content cleanup batch preserves batch_approval' );
-npcink_governance_core_smoke_assert( 2 === count( $cleanup_plan_actions ), 'test content cleanup batch stores both trash-post actions' );
-npcink_governance_core_smoke_assert( 'npcink-abilities-toolkit/trash-post' === (string) ( $cleanup_plan_actions[0]['target_ability_id'] ?? '' ), 'test content cleanup batch stores trash-post action targets' );
-npcink_governance_core_smoke_assert( 'manual_required' === (string) ( $cleanup_plan_proposal['policy_decision'] ?? '' ), 'manual policy keeps cleanup batch manual by default' );
-npcink_governance_core_smoke_approve_and_preflight_plan_proposal( (string) ( $cleanup_plan_proposal['proposal_id'] ?? '' ) );
+npcink_governance_core_smoke_assert( ! in_array( 'npcink-abilities-toolkit/trash-post', array_column( (array) ( $cleanup_plan['data']['write_actions'] ?? array() ), 'target_ability_id' ), true ), 'Current cleanup planner previews articles without trash actions.' );
+$cleanup_plan['data']['write_actions'][] = array( 'action_id' => 'old_trash_action', 'target_ability_id' => 'npcink-abilities-toolkit/trash-post', 'input' => array( 'post_id' => $cleanup_post_id ), 'requires_approval' => true, 'commit_execution' => false );
+$cleanup_plan_result = npcink_governance_core_smoke_rest_result( 'POST', '/npcink-governance-core/v1/proposals/from-plan', array( 'plan_ability_id' => 'npcink-abilities-toolkit/build-nonproduction-content-cleanup-plan', 'plan' => $cleanup_plan, 'plan_input' => $cleanup_plan_input ) );
+npcink_governance_core_smoke_assert( 403 === $cleanup_plan_result['status'] && 'npcink_governance_core_article_trash_batch_blocked' === ( $cleanup_plan_result['data']['code'] ?? '' ), 'Core rejects the article cleanup batch' );
 
 $smart_guarded_app = npcink_governance_core_smoke_rest(
 	'POST',
@@ -58,49 +50,55 @@ $smart_guarded_token = (string) ( $smart_guarded_app['token'] ?? '' );
 npcink_governance_core_smoke_assert( '' !== $smart_guarded_token, 'smart guarded app key is created for auto approval smoke' );
 
 update_option( \Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator::OPTION_POLICY_MODE, \Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator::MODE_SMART_GUARDED, false );
-$smart_guarded_pattern = 'Core Smart Guarded Test Cleanup Candidate ' . $npcink_governance_core_smoke_run_id;
-$smart_guarded_post_id = wp_insert_post(
-	array(
-		'post_title'   => $smart_guarded_pattern . ' A',
-		'post_content' => 'This ' . $smart_guarded_pattern . ' A should be detected as test content for smart guarded cleanup.',
-		'post_status'  => 'draft',
-		'post_type'    => 'post',
-	),
-	true
-);
-npcink_governance_core_smoke_assert( ! is_wp_error( $smart_guarded_post_id ) && (int) $smart_guarded_post_id > 0, 'smart guarded cleanup fixture post is created' );
-npcink_governance_core_smoke_register_post_fixture( (int) $smart_guarded_post_id );
-$smart_guarded_plan_input = array(
-	'patterns'    => array( $smart_guarded_pattern ),
-	'max_actions' => 5,
-);
-$smart_guarded_plan = npcink_governance_core_smoke_run_plan_ability( 'npcink-abilities-toolkit/build-nonproduction-content-cleanup-plan', $smart_guarded_plan_input );
-$smart_guarded_result = npcink_governance_core_smoke_create_proposals_from_plan_as_app( 'npcink-abilities-toolkit/build-nonproduction-content-cleanup-plan', $smart_guarded_plan, $smart_guarded_plan_input, $smart_guarded_token );
-npcink_governance_core_smoke_assert( 1 === (int) ( $smart_guarded_result['proposal_count'] ?? 0 ), 'smart guarded cleanup plan generates one batch Core proposal' );
-$smart_guarded_proposal = is_array( $smart_guarded_result['proposals'][0] ?? null ) ? $smart_guarded_result['proposals'][0] : array();
-$smart_guarded_proposal_id = (string) ( $smart_guarded_proposal['proposal_id'] ?? '' );
-npcink_governance_core_smoke_assert( 'approved' === (string) ( $smart_guarded_proposal['status'] ?? '' ), 'smart guarded cleanup is auto-approved' );
-npcink_governance_core_smoke_assert( 'auto_approved' === (string) ( $smart_guarded_proposal['policy_decision'] ?? '' ), 'smart guarded cleanup records auto-approved decision' );
-npcink_governance_core_smoke_assert( 'trusted_local' === (string) ( $smart_guarded_proposal['policy_profile'] ?? '' ), 'smart guarded cleanup records trusted_local profile' );
-npcink_governance_core_smoke_assert( in_array( 'smart_guarded_cleanup_auto_approved', (array) ( $smart_guarded_proposal['policy_reasons'] ?? array() ), true ), 'smart guarded cleanup records auto-approved reason' );
-$smart_guarded_preflight = npcink_governance_core_smoke_rest_as_app( 'POST', '/npcink-governance-core/v1/proposals/' . rawurlencode( $smart_guarded_proposal_id ) . '/commit-preflight', $smart_guarded_token );
-npcink_governance_core_smoke_assert( true === (bool) ( $smart_guarded_preflight['approval_context']['approval_commit_authorized'] ?? false ), 'smart guarded cleanup preflight passes without manual approval' );
-$smart_guarded_audit = npcink_governance_core_smoke_rest_as_app(
-	'GET',
-	'/npcink-governance-core/v1/audit',
+$article_trash = npcink_governance_core_smoke_rest_as_app(
+	'POST',
+	'/npcink-governance-core/v1/proposals',
 	$smart_guarded_token,
 	array(
-		'proposal_id' => $smart_guarded_proposal_id,
-		'limit'       => 20,
+		'ability_id' => 'npcink-abilities-toolkit/trash-post',
+		'title'      => 'Review a single article for trash',
+		'input'      => array( 'post_id' => $cleanup_post_id ),
+		'preview'    => array( 'dry_run' => true, 'approval_required' => true ),
 	)
 );
-$smart_guarded_events = array_values( array_map(
-	static function ( $item ): string {
-		return is_array( $item ) ? (string) ( $item['event_name'] ?? '' ) : '';
-	},
-	(array) ( $smart_guarded_audit['items'] ?? array() )
-) );
-npcink_governance_core_smoke_assert( in_array( 'proposal.auto_approved', $smart_guarded_events, true ), 'smart guarded cleanup writes auto approval audit event' );
+npcink_governance_core_smoke_assert( 'pending' === $article_trash['status'], 'A single article remains pending under smart guarded policy.' );
+$article_trash_route = '/npcink-governance-core/v1/proposals/' . rawurlencode( (string) $article_trash['proposal_id'] );
+$article_app_approval = npcink_governance_core_smoke_rest_result_as_app( 'POST', $article_trash_route . '/approve', $smart_guarded_token );
+npcink_governance_core_smoke_assert( 403 === $article_app_approval['status'], 'App approval scope cannot approve article trash.' );
+$article_early_preflight = npcink_governance_core_smoke_rest_result_as_app( 'POST', $article_trash_route . '/commit-preflight', $smart_guarded_token );
+npcink_governance_core_smoke_assert( 409 === $article_early_preflight['status'], 'Unapproved article cannot preflight.' );
+$article_rest_approval = npcink_governance_core_smoke_rest_result( 'POST', $article_trash_route . '/approve' );
+npcink_governance_core_smoke_assert( 403 === $article_rest_approval['status'], 'REST cannot approve article trash; the Core admin form is required.' );
+$previous_screen = $GLOBALS['current_screen'] ?? null;
+$GLOBALS['current_screen'] = new class() {
+	public function in_admin(): bool {
+		return true;
+	}
+};
+try {
+	$service = \Npcink\GovernanceCore\Plugin::instance()->proposal_service();
+	$article_proposal_id = (string) $article_trash['proposal_id'];
+	$article_nonce = wp_create_nonce( \Npcink\GovernanceCore\Governance\Article_Trash_Policy::review_nonce_action( $article_proposal_id, get_post( $cleanup_post_id ) ) );
+	$missing_nonce = $service->approve( $article_proposal_id, array(), $cleanup_post_id );
+	npcink_governance_core_smoke_assert( is_wp_error( $missing_nonce ), 'An article ID without valid form proof cannot approve the proposal.' );
+	$wrong_target = $service->approve( $article_proposal_id, array(), $cleanup_second_post_id, $article_nonce );
+	npcink_governance_core_smoke_assert( is_wp_error( $wrong_target ), 'Admin review for a different article cannot authorize the proposal.' );
+	$proposal_repository = \Npcink\GovernanceCore\Plugin::instance()->proposal_repository();
+	$proposal_repository->update_status_when( $article_proposal_id, 'pending', 'approved' );
+	$reviewer_id = get_current_user_id();
+	$legacy_preflight = npcink_governance_core_smoke_rest_result_as_app( 'POST', $article_trash_route . '/commit-preflight', $smart_guarded_token );
+	\Npcink\GovernanceCore\Security\Request_Context::clear();
+	wp_set_current_user( $reviewer_id );
+	npcink_governance_core_smoke_assert( 403 === $legacy_preflight['status'] && 'npcink_governance_core_article_trash_manual_approval_required' === ( $legacy_preflight['data']['code'] ?? '' ), 'Legacy approved records without exact manual evidence cannot preflight.' );
+	$proposal_repository->update_status_when( $article_proposal_id, 'approved', 'pending' );
+	$approval = $service->approve( $article_proposal_id, array(), $cleanup_post_id, $article_nonce );
+	npcink_governance_core_smoke_assert( ! is_wp_error( $approval ), 'Simulated Core admin review approves the exact article.' );
+} finally {
+	$GLOBALS['current_screen'] = $previous_screen;
+}
+$article_preflight = npcink_governance_core_smoke_rest_as_app( 'POST', $article_trash_route . '/commit-preflight', $smart_guarded_token );
+npcink_governance_core_smoke_assert( $cleanup_post_id === ( $article_preflight['approval_context']['article_trash_post_id'] ?? null ), 'Preflight binds manual approval to the exact article.' );
+npcink_governance_core_smoke_assert( 'draft' === get_post_status( $cleanup_post_id ) && 'draft' === get_post_status( $cleanup_second_post_id ), 'Core does not trash either article.' );
 
 $smart_guarded_draft_title = 'Core Smart Guarded Draft ' . $npcink_governance_core_smoke_run_id;
 $smart_guarded_draft = npcink_governance_core_smoke_rest_as_app(

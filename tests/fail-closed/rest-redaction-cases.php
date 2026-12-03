@@ -184,7 +184,7 @@ npcink_governance_core_fail_closed_assert( 'ok' === (string) ( $reject_events[0]
 npcink_governance_core_fail_closed_assert( $reject_id === (string) ( $reject_events[0]['proposal_id'] ?? '' ), 'Proposal reject event includes proposal id.' );
 npcink_governance_core_fail_closed_assert_observability_metadata_only( $reject_events[0], 'Proposal reject observability event' );
 
-$blocked_payload = npcink_governance_core_fail_closed_governance_payload( 'npcink-abilities-toolkit/trash-post' );
+$blocked_payload = npcink_governance_core_fail_closed_governance_payload( 'npcink-abilities-toolkit/update-post' );
 $blocked_payload['preview']['proposal_ready'] = false;
 $blocked_payload['preview']['preflight_blockers'] = array(
 	array(
