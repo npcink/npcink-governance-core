@@ -68,7 +68,7 @@ final class ApprovalPolicyEvaluatorTest extends TestCase {
 		$proposal['input'] = array();
 		// Avoid the direct delete-attachment ability match so only the
 		// preview-context detection branch can trigger the manual gate.
-		$proposal['ability_id'] = 'npcink-abilities-toolkit/trash-post';
+		$proposal['ability_id'] = 'npcink-abilities-toolkit/update-media-details';
 
 		$result = $this->evaluator->evaluate( $proposal );
 
@@ -305,79 +305,12 @@ final class ApprovalPolicyEvaluatorTest extends TestCase {
 		$this->assertSame( array( 'guarded_create_draft_draft_only' ), $result['reasons'], 'an allowed create-draft carries the draft-only marker reason' );
 	}
 
-	public function testCleanupBatchEvaluationAcceptsGuardedTrashBatchWithEvidence(): void {
-		$result = $this->evaluator->cleanup_batch_evaluation(
-			'npcink-abilities-toolkit/trash-post',
-			array(
-				'write_actions' => array(
-					array(
-						'target_ability_id' => 'npcink-abilities-toolkit/trash-post',
-						'requires_approval' => true,
-						'commit_execution'  => false,
-						'input'             => array( 'post_id' => 7, 'dry_run' => true, 'commit' => false ),
-					),
-				),
-			),
-			array(
-				'source'       => array( 'type' => 'plan_to_proposal_batch' ),
-				'plan_preview' => array(
-					'posts' => array(
-						array( 'post_id' => 7, 'matched_pattern' => 'npcink-test-content' ),
-					),
-				),
-			),
-			array(
-				'source'          => 'plan_to_proposal_batch',
-				'plan_ability_id' => 'npcink-abilities-toolkit/build-nonproduction-content-cleanup-plan',
-			)
-		);
-
-		$this->assertTrue( $result['allowed'], 'guarded trash batch with per-post test-content evidence passes' );
-	}
-
-	public function testCleanupBatchEvaluationRejectionTable(): void {
-		$evaluator = $this->evaluator;
-		$preview   = array( 'source' => array( 'type' => 'plan_to_proposal_batch' ) );
-		$caller    = array(
-			'source'          => 'plan_to_proposal_batch',
-			'plan_ability_id' => 'npcink-abilities-toolkit/build-nonproduction-content-cleanup-plan',
-		);
-
-		$wrong_ability = $evaluator->cleanup_batch_evaluation( 'other/ability', array(), array(), array() );
-		$this->assertFalse( $wrong_ability['allowed'] );
-		$this->assertSame( array(), $wrong_ability['reasons'] );
-
-		$wrong_source = $evaluator->cleanup_batch_evaluation( 'npcink-abilities-toolkit/trash-post', array(), $preview, array( 'source' => 'direct_api' ) );
-		$this->assertSame( array( 'guarded_cleanup_rejected_source' ), $wrong_source['reasons'] );
-
-		$wrong_plan = $evaluator->cleanup_batch_evaluation( 'npcink-abilities-toolkit/trash-post', array(), $preview, array( 'source' => 'plan_to_proposal_batch', 'plan_ability_id' => 'other/plan' ) );
-		$this->assertSame( array( 'guarded_cleanup_rejected_plan_ability' ), $wrong_plan['reasons'] );
-
-		$empty_batch = $evaluator->cleanup_batch_evaluation( 'npcink-abilities-toolkit/trash-post', array(), $preview, $caller );
-		$this->assertSame( array( 'guarded_cleanup_rejected_empty_batch' ), $empty_batch['reasons'] );
-
-		$mixed = $evaluator->cleanup_batch_evaluation(
-			'npcink-abilities-toolkit/trash-post',
-			array( 'write_actions' => array( array( 'target_ability_id' => 'other/ability' ) ) ),
-			$preview,
-			$caller
-		);
-		$this->assertSame( array( 'guarded_cleanup_rejected_mixed_target' ), $mixed['reasons'] );
-
-		$no_evidence = $evaluator->cleanup_batch_evaluation(
-			'npcink-abilities-toolkit/trash-post',
-			array(
-				'write_actions' => array(
-					array(
-						'target_ability_id' => 'npcink-abilities-toolkit/trash-post',
-						'requires_approval' => true,
-						'input'             => array( 'post_id' => 99, 'dry_run' => true ),
-					),
-				),
-			),
-			array( 'source' => array( 'type' => 'plan_to_proposal_batch' ), 'plan_preview' => array( 'posts' => array() ) ),
-			$caller
-		);
-		$this->assertSame( array( 'guarded_cleanup_rejected_missing_test_content_evidence' ), $no_evidence['reasons'] );
+	public function testArticleTrashNeverAutoApproves(): void {
+		foreach ( array( 'manual', 'smart_guarded', 'dev_allow_all' ) as $mode ) {
+			$GLOBALS['npcink_unit_options'][ Approval_Policy_Evaluator::OPTION_POLICY_MODE ] = $mode;
+			$result = $this->evaluator->evaluate( array( 'ability_id' => 'npcink-abilities-toolkit/trash-post', 'input' => array( 'post_id' => 5 ) ) );
+			$this->assertSame( 'manual_required', $result['policy_decision'] );
+			$this->assertContains( 'article_trash_manual_required', $result['policy_reasons'] );
+		}
 	}
 }

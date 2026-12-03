@@ -102,18 +102,14 @@ update_option( \Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator::OPTI
 );
 $stack    = npcink_governance_core_fail_closed_proposal_stack();
 $proposal = $stack['service']->create( npcink_governance_core_fail_closed_cleanup_batch_payload() );
-npcink_governance_core_fail_closed_assert( ! is_wp_error( $proposal ), 'Smart guarded cleanup proposal is created.' );
-npcink_governance_core_fail_closed_assert( 'approved' === (string) ( $proposal['status'] ?? '' ), 'Smart guarded cleanup proposal is auto-approved.' );
-npcink_governance_core_fail_closed_assert( 'auto_approved' === (string) ( $proposal['policy_decision'] ?? '' ), 'Smart guarded cleanup records auto-approved decision.' );
-npcink_governance_core_fail_closed_assert( 'trusted_local' === (string) ( $proposal['policy_profile'] ?? '' ), 'Smart guarded cleanup records trusted_local profile.' );
-npcink_governance_core_fail_closed_assert( in_array( 'smart_guarded_cleanup_auto_approved', (array) ( $proposal['policy_reasons'] ?? array() ), true ), 'Smart guarded cleanup records stable auto approval reason.' );
+npcink_governance_core_fail_closed_assert( is_wp_error( $proposal ) && 'npcink_governance_core_article_trash_batch_blocked' === $proposal->get_error_code(), 'Smart guarded policy rejects a cleanup batch before approval.' );
 $auto_approval_events = array_filter(
 	$wpdb->rows( $audit_table ),
 	static function ( array $row ): bool {
 		return 'proposal.auto_approved' === (string) ( $row['event_name'] ?? '' );
 	}
 );
-npcink_governance_core_fail_closed_assert( 1 === count( $auto_approval_events ), 'Smart guarded cleanup writes proposal.auto_approved audit.' );
+npcink_governance_core_fail_closed_assert( 0 === count( $auto_approval_events ), 'Rejected cleanup writes no auto approval audit.' );
 
 $wpdb = npcink_governance_core_fail_closed_reset_db();
 update_option( \Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator::OPTION_POLICY_MODE, \Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator::MODE_SMART_GUARDED, false );
@@ -563,7 +559,7 @@ update_option( \Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator::OPTI
 );
 $wpdb->fail_insert_event_names[] = 'proposal.auto_approved';
 $stack  = npcink_governance_core_fail_closed_proposal_stack();
-$result = $stack['service']->create( npcink_governance_core_fail_closed_cleanup_batch_payload() );
+$result = $stack['service']->create( $media_derivative_payload );
 npcink_governance_core_fail_closed_assert( is_wp_error( $result ), 'Auto approval audit failure returns WP_Error.' );
 npcink_governance_core_fail_closed_assert( 'npcink_governance_core_auto_approval_audit_failed' === $result->get_error_code(), 'Auto approval audit failure uses stable error code.' );
 $proposal_rows = $wpdb->rows( $proposal_table );

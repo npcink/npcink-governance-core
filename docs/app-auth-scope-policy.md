@@ -69,7 +69,7 @@ ability ids.
 | `contract:read` | Read the `GET /contract` runtime compatibility surface. Opt-in only; administrators can always read it with `manage_options`. |
 | `proposals:create` | Create proposals for real `ability_id` values. |
 | `proposals:read` | List or fetch proposal records. |
-| `proposals:approve` | Approve proposals when a trusted host policy is allowed to do so; also authorizes `smart_guarded` cleanup, draft-only create-draft, guarded article-audio, single reviewed media derivative, and reviewed ALT-only media detail auto approval when paired with `proposals:create`. |
+| `proposals:approve` | Approve proposals when a trusted host policy is allowed to do so; also authorizes `smart_guarded` draft-only create-draft, guarded article-audio, single reviewed media derivative, and reviewed ALT-only media detail auto approval when paired with `proposals:create`. |
 | `proposals:reject` | Reject proposals. |
 | `commit:preflight` | Request Core-generated approval context for approved proposals. |
 | `commit:record_execution` | Record Adapter-owned execution outcome after a matching Core commit preflight. |
@@ -93,7 +93,9 @@ avoid wildcard write semantics.
   separately issued trusted Adapter key. That key represents a host-controlled
   UI or policy that has already presented the proposal preview and risk context
   to the user.
-- In `smart_guarded` policy mode, an app-created cleanup batch, single
+- Article trash always requires the Core admin form; app approval scopes do
+  not authorize it and article trash cannot be batched.
+- In `smart_guarded` policy mode, an app-created single
   draft-only create-draft proposal, guarded article-audio proposal, single
   reviewed media derivative adoption proposal, or reviewed ALT-only media
   detail proposal can be auto-approved only when

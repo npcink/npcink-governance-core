@@ -35,6 +35,17 @@ approval context. Execution-result recording lets Adapter move an approved
 proposal to `executed` or `execution_failed` after a matching preflight handoff.
 None of these routes execute the target ability.
 
+Article trash (`npcink-abilities-toolkit/trash-post`) requires a direct
+proposal for one integer `post_id` and a WordPress administrator's manual
+approval in the Core proposal detail form, including in smart guarded and
+development modes. The administrator confirms the current WordPress title and
+ID. REST approval (including the Adapter's unified action), app keys and
+application passwords cannot give article trash approval. Plans containing an
+article removal are rejected. Core records `article_trash_post_id` on the
+`proposal.approved` event and only returns this field in the handoff when the
+recorded target equals the proposed ID. Old approvals without that evidence
+cannot be used. Restore and permanent article deletion are not Core operations.
+
 Preflight must:
 
 - fail unless the proposal exists and is approved;

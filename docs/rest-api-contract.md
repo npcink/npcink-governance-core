@@ -630,7 +630,7 @@ Proposal rows include policy fields:
 
 | Name | Type | Notes |
 | --- | --- | --- |
-| `policy_decision` | string | Defaults to `manual_required`. `smart_guarded` may return `auto_approved` only for trusted test cleanup trash-post batches, single draft-only create-draft proposals, guarded article-audio adoptions, single reviewed media derivative adoption proposals, and reviewed missing-ALT `media_alt_apply_plan.v1` proposals. `dev_allow_all` may return `auto_approved` only in explicit local development mode. Reserved values are `manual_required`, `auto_approved`, and `blocked`. |
+| `policy_decision` | string | Defaults to `manual_required`. `smart_guarded` may return `auto_approved` only for single draft-only create-draft proposals, guarded article-audio adoptions, single reviewed media derivative adoption proposals, and reviewed missing-ALT `media_alt_apply_plan.v1` proposals. `dev_allow_all` may return `auto_approved` only in explicit local development mode; article trash remains manual. Reserved values are `manual_required`, `auto_approved`, and `blocked`. |
 | `policy_profile` | string | Defaults to `manual`. `smart_guarded` and `dev_allow_all` candidate evaluation may return `guarded`; auto approval returns `trusted_local`. Reserved profiles are `manual`, `guarded`, `trusted_local`, and `break_glass`. |
 | `policy_version` | string | Current value is `core-approval-policy-v1`. |
 | `policy_reasons` | array | Stable, sanitized reason keys. |
@@ -640,9 +640,7 @@ proposal responses, and records `proposal.policy_evaluated`. The supported
 mode set is closed to `manual`, `smart_guarded`, and `dev_allow_all`;
 unrecognized stored values, including removed legacy mode names, fall back to
 `manual` and are not accepted as aliases. `manual` remains the default and does
-not auto-approve. `smart_guarded` may auto-approve only
-trusted `build-nonproduction-content-cleanup-plan` `plan_to_proposal_batch` proposals
-whose actions all target `npcink-abilities-toolkit/trash-post`, or a single
+not auto-approve. `smart_guarded` may auto-approve a single
 direct `npcink-abilities-toolkit/create-draft` proposal that creates only a
 draft post with dry-run/non-commit input and no schedule/publish intent, or a
 guarded article-audio adoption proposal, or a single reviewed
@@ -650,6 +648,8 @@ guarded article-audio adoption proposal, or a single reviewed
 attachment, an exact local 11-field proposal artifact descriptor with a
 canonical `art_[0-9a-f]{32}` id and no URL/transport/ACK fields,
 dry-run/non-commit input, and `media_optimization_plan` preview evidence.
+Article trash always requires one direct proposal and approval in the Core
+admin form. This applies even to old test cleanup plans and development mode.
 `dev_allow_all` is local-development only, requires
 `NPCINK_GOVERNANCE_CORE_ENABLE_DEV_ALLOW_ALL`, and still leaves commit
 preflight mandatory. It does not add a rules DSL, workflow runtime,

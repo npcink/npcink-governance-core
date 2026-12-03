@@ -108,7 +108,6 @@ $representative_ability_ids = array(
 	'npcink-abilities-toolkit/update-post',
 	'npcink-abilities-toolkit/set-post-terms',
 	'npcink-abilities-toolkit/approve-comment',
-	'npcink-abilities-toolkit/trash-post',
 );
 
 foreach ( $representative_ability_ids as $ability_id ) {
@@ -418,7 +417,7 @@ $wpdb     = npcink_governance_core_fail_closed_reset_db();
 $stack    = npcink_governance_core_fail_closed_governance_stack();
 $proposal = $stack['service']->create(
 	array_merge(
-		npcink_governance_core_fail_closed_governance_payload( 'npcink-abilities-toolkit/trash-post' ),
+		npcink_governance_core_fail_closed_governance_payload( 'npcink-abilities-toolkit/update-post' ),
 		array(
 			'preview' => array(
 				'proposal_ready'     => false,

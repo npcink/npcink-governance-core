@@ -644,7 +644,8 @@ final class Admin_Page {
 		$open_next   = ! isset( $_POST['open_next'] ) || '1' === sanitize_key( (string) wp_unslash( (string) $_POST['open_next'] ) );
 
 		$note   = isset( $_POST['note'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['note'] ) ) : '';
-		$result = 'approve' === $decision ? $this->service->approve( $proposal_id, array( 'note' => $note ) ) : $this->service->reject( $proposal_id, array( 'note' => $note ) );
+		$reviewed_article_id = isset( $_POST['reviewed_article_id'] ) && is_string( $_POST['reviewed_article_id'] ) ? absint( $_POST['reviewed_article_id'] ) : 0;
+		$result = 'approve' === $decision ? $this->service->approve( $proposal_id, array( 'note' => $note ), $reviewed_article_id ) : $this->service->reject( $proposal_id, array( 'note' => $note ) );
 
 		$message = 'approve' === $decision ? 'approved' : 'rejected';
 

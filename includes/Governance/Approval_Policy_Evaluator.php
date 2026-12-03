@@ -74,7 +74,6 @@ final class Smart_Guarded_Approval_Policy_Strategy implements Approval_Policy_St
 		$input         = is_array( $proposal['input'] ?? null ) ? $proposal['input'] : array();
 		$preview       = is_array( $proposal['preview'] ?? null ) ? $proposal['preview'] : array();
 		$caller        = is_array( $proposal['caller'] ?? null ) ? $proposal['caller'] : array();
-		$cleanup          = $evaluator->cleanup_batch_evaluation( $ability_id, $input, $preview, $caller );
 		$create_draft     = $evaluator->create_draft_evaluation( $ability_id, $input );
 		$article_audio    = $evaluator->article_audio_adoption_evaluation( $ability_id, $input, $preview, $caller );
 		$media_alt        = $evaluator->media_alt_text_evaluation( $ability_id, $input, $preview );
@@ -86,7 +85,6 @@ final class Smart_Guarded_Approval_Policy_Strategy implements Approval_Policy_St
 		$profile  = Approval_Policy_Evaluator::PROFILE_GUARDED;
 		$quota    = array();
 
-		$reasons = array_merge( $reasons, (array) ( $cleanup['reasons'] ?? array() ) );
 		$reasons = array_merge( $reasons, (array) ( $create_draft['reasons'] ?? array() ) );
 		$reasons = array_merge( $reasons, (array) ( $article_audio['reasons'] ?? array() ) );
 		$reasons = array_merge( $reasons, (array) ( $media_alt['reasons'] ?? array() ) );
@@ -98,21 +96,7 @@ final class Smart_Guarded_Approval_Policy_Strategy implements Approval_Policy_St
 			// lane; the decision stays manual in every mode.
 			return $evaluator->policy_result( $proposal, $mode, $decision, $profile, $reasons, $quota );
 		}
-		if ( ! empty( $cleanup['allowed'] ) ) {
-			$reasons[] = 'guarded_cleanup_candidate';
-			if ( ! $evaluator->caller_can_auto_approve() ) {
-				$reasons[] = 'guarded_cleanup_rejected_missing_approval_scope';
-			} else {
-				$quota = $evaluator->auto_approval_quota_metadata( $mode );
-				if ( ! $evaluator->auto_approval_quota_available( $quota ) ) {
-					$reasons[] = 'guarded_cleanup_rejected_auto_approval_quota_exceeded';
-				} else {
-					$decision  = Approval_Policy_Evaluator::DECISION_AUTO_APPROVED;
-					$profile   = Approval_Policy_Evaluator::PROFILE_TRUSTED_LOCAL;
-					$reasons[] = 'smart_guarded_cleanup_auto_approved';
-				}
-			}
-		} elseif ( ! empty( $create_draft['allowed'] ) ) {
+		if ( ! empty( $create_draft['allowed'] ) ) {
 			$reasons[] = 'guarded_create_draft_candidate';
 			if ( ! $evaluator->caller_can_auto_approve() ) {
 				$reasons[] = 'guarded_create_draft_rejected_missing_approval_scope';
@@ -235,7 +219,6 @@ final class Approval_Policy_Evaluator {
 	const MODE_MANUAL                = 'manual';
 	const MODE_SMART_GUARDED         = 'smart_guarded';
 	const MODE_DEV_ALLOW_ALL         = 'dev_allow_all';
-	const CLEANUP_BATCH_MAX_ACTIONS  = 10;
 	const CREATE_DRAFT_MAX_CONTENT_BYTES = 20000;
 	const AUTO_APPROVAL_HOURLY_LIMIT = 20;
 	const AUTO_APPROVAL_DAILY_LIMIT  = 100;
@@ -305,6 +288,9 @@ final class Approval_Policy_Evaluator {
 	 */
 	public function evaluate( array $proposal ): array {
 		$mode = self::current_policy_mode();
+		if ( Article_Trash_Policy::TRASH === ( $proposal['ability_id'] ?? '' ) ) {
+			return $this->policy_result( $proposal, $mode, self::DECISION_MANUAL_REQUIRED, self::PROFILE_MANUAL, array( 'article_trash_manual_required' ) );
+		}
 		return $this->strategy_for_mode( $mode )->evaluate( $proposal, $mode, $this );
 	}
 
@@ -383,65 +369,6 @@ final class Approval_Policy_Evaluator {
 		}
 
 		return true;
-	}
-
-	/**
-	 * Evaluates the narrow cleanup batch candidate.
-	 *
-	 * @param string              $ability_id Ability id.
-	 * @param array<string,mixed> $input Input.
-	 * @param array<string,mixed> $preview Preview.
-	 * @param array<string,mixed> $caller Caller.
-	 * @return array{allowed:bool,reasons:array<int,string>}
-	 */
-	public function cleanup_batch_evaluation( string $ability_id, array $input, array $preview, array $caller ): array {
-		$reasons = array();
-		if ( 'npcink-abilities-toolkit/trash-post' !== $ability_id ) {
-			return array( 'allowed' => false, 'reasons' => array() );
-		}
-
-		if ( 'plan_to_proposal_batch' !== (string) ( $caller['source'] ?? '' ) ) {
-			return array( 'allowed' => false, 'reasons' => array( 'guarded_cleanup_rejected_source' ) );
-		}
-
-		if ( 'npcink-abilities-toolkit/build-nonproduction-content-cleanup-plan' !== (string) ( $caller['plan_ability_id'] ?? '' ) ) {
-			return array( 'allowed' => false, 'reasons' => array( 'guarded_cleanup_rejected_plan_ability' ) );
-		}
-
-		$source = is_array( $preview['source'] ?? null ) ? $preview['source'] : array();
-		if ( 'plan_to_proposal_batch' !== (string) ( $source['type'] ?? '' ) ) {
-			return array( 'allowed' => false, 'reasons' => array( 'guarded_cleanup_rejected_preview_source' ) );
-		}
-
-		$actions = is_array( $input['write_actions'] ?? null ) ? array_values( $input['write_actions'] ) : array();
-		if ( empty( $actions ) ) {
-			return array( 'allowed' => false, 'reasons' => array( 'guarded_cleanup_rejected_empty_batch' ) );
-		}
-		if ( count( $actions ) > self::CLEANUP_BATCH_MAX_ACTIONS ) {
-			return array( 'allowed' => false, 'reasons' => array( 'guarded_cleanup_rejected_batch_size' ) );
-		}
-
-		$evidence = $this->test_content_post_evidence( $preview );
-		foreach ( $actions as $action ) {
-			if ( ! is_array( $action ) || 'npcink-abilities-toolkit/trash-post' !== (string) ( $action['target_ability_id'] ?? '' ) ) {
-				return array( 'allowed' => false, 'reasons' => array( 'guarded_cleanup_rejected_mixed_target' ) );
-			}
-			if ( true !== (bool) ( $action['requires_approval'] ?? false ) || true === (bool) ( $action['commit_execution'] ?? false ) ) {
-				return array( 'allowed' => false, 'reasons' => array( 'guarded_cleanup_rejected_action_contract' ) );
-			}
-			$action_input = is_array( $action['input'] ?? null ) ? $action['input'] : array();
-			if ( false === (bool) ( $action_input['dry_run'] ?? true ) || true === (bool) ( $action_input['commit'] ?? false ) ) {
-				return array( 'allowed' => false, 'reasons' => array( 'guarded_cleanup_rejected_commit_input' ) );
-			}
-			$post_id = absint( $action_input['post_id'] ?? 0 );
-			if ( $post_id <= 0 || empty( $evidence[ $post_id ] ) ) {
-				return array( 'allowed' => false, 'reasons' => array( 'guarded_cleanup_rejected_missing_test_content_evidence' ) );
-			}
-		}
-
-		$reasons[] = 'guarded_cleanup_test_content_evidence';
-
-		return array( 'allowed' => true, 'reasons' => $reasons );
 	}
 
 	/**
@@ -814,39 +741,6 @@ final class Approval_Policy_Evaluator {
 		}
 
 		return 0;
-	}
-
-	/**
-	 * Returns trusted test post evidence keyed by post id.
-	 *
-	 * @param array<string,mixed> $preview Proposal preview.
-	 * @return array<int,bool>
-	 */
-	private function test_content_post_evidence( array $preview ): array {
-		$evidence = array();
-		$plan_preview = is_array( $preview['plan_preview'] ?? null ) ? $preview['plan_preview'] : array();
-		foreach ( (array) ( $plan_preview['posts'] ?? array() ) as $post ) {
-			if ( ! is_array( $post ) ) {
-				continue;
-			}
-			$post_id = absint( $post['post_id'] ?? 0 );
-			if ( $post_id > 0 && '' !== sanitize_text_field( (string) ( $post['matched_pattern'] ?? '' ) ) ) {
-				$evidence[ $post_id ] = true;
-			}
-		}
-
-		foreach ( (array) ( $preview['actions'] ?? array() ) as $action_preview ) {
-			if ( ! is_array( $action_preview ) ) {
-				continue;
-			}
-			$nested = is_array( $action_preview['preview']['plan_preview_row'] ?? null ) ? $action_preview['preview']['plan_preview_row'] : array();
-			$post_id = absint( $nested['post_id'] ?? 0 );
-			if ( $post_id > 0 && '' !== sanitize_text_field( (string) ( $nested['matched_pattern'] ?? '' ) ) ) {
-				$evidence[ $post_id ] = true;
-			}
-		}
-
-		return $evidence;
 	}
 
 	/**

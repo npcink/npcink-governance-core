@@ -7,6 +7,7 @@
 
 namespace Npcink\GovernanceCore\Admin;
 
+use Npcink\GovernanceCore\Governance\Article_Trash_Policy;
 use Npcink\GovernanceCore\Governance\Operation_Classifier;
 use Npcink\GovernanceCore\Governance\Proposal_Repository;
 
@@ -836,6 +837,9 @@ trait Admin_Proposal_Detail_View {
 		if ( Proposal_Repository::STATUS_PENDING !== (string) $proposal['status'] ) {
 			return;
 		}
+		$article_trash = Article_Trash_Policy::TRASH === ( $proposal['ability_id'] ?? '' );
+		$article_id    = $proposal['input']['post_id'] ?? 0;
+		$article       = $article_trash && is_int( $article_id ) ? Article_Trash_Policy::target( $article_id ) : null;
 		?>
 		<form class="npcink-governance-core-decision-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="proposal_id" value="<?php echo esc_attr( $proposal_id ); ?>" />
@@ -850,9 +854,20 @@ trait Admin_Proposal_Detail_View {
 				<input type="checkbox" name="open_next" value="1" checked />
 				<?php echo esc_html__( 'After this decision, open the next pending proposal', 'npcink-governance-core' ); ?>
 			</label>
-			<button type="submit" class="button button-primary" name="action" value="npcink_governance_core_approve_proposal">
-				<?php echo esc_html__( 'Approve', 'npcink-governance-core' ); ?>
-			</button>
+			<?php if ( $article ) : ?>
+				<label>
+					<input type="checkbox" name="reviewed_article_id" value="<?php echo esc_attr( (string) $article->ID ); ?>" />
+					<?php echo esc_html__( 'Approve moving this article to Trash:', 'npcink-governance-core' ); ?>
+					<a href="<?php echo esc_url( get_edit_post_link( $article->ID, 'raw' ) ?? '' ); ?>"><?php echo esc_html( $article->post_title ); ?> (<?php echo esc_html( '#' . $article->ID ); ?>)</a>
+				</label>
+			<?php elseif ( $article_trash ) : ?>
+				<p><?php echo esc_html__( 'The article is no longer available for this action.', 'npcink-governance-core' ); ?></p>
+			<?php endif; ?>
+			<?php if ( ! $article_trash || $article ) : ?>
+				<button type="submit" class="button button-primary" name="action" value="npcink_governance_core_approve_proposal">
+					<?php echo esc_html__( 'Approve', 'npcink-governance-core' ); ?>
+				</button>
+			<?php endif; ?>
 			<details class="npcink-governance-core-reject-disclosure">
 				<summary class="button"><?php echo esc_html__( 'Reject', 'npcink-governance-core' ); ?></summary>
 				<div class="npcink-governance-core-reject-panel">
