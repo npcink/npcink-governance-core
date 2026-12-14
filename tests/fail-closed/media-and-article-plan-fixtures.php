@@ -362,6 +362,7 @@ function npcink_governance_core_fail_closed_media_replacement_plan(): array {
 				'expected_content_reference_post_ids' => $index ? array( 301, 302 ) : array( 301 ),
 				'expected_content_reference_post_count' => $index ? 2 : 1,
 				'expected_content_reference_replacement_count' => $index ? 3 : 1,
+				'expected_content_reference_counting' => 'exact.v1',
 				'backup_lifecycle' => 'temporary_7_days.v1',
 				'dry_run' => true,
 				'commit' => false,

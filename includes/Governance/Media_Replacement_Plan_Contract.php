@@ -54,9 +54,10 @@ final class Media_Replacement_Plan_Contract {
 
 	/** @param array<string,mixed> $input Exact Toolkit adoption input for this plan. */
 	private static function valid_input( array $input ): bool {
-		$keys = array( 'attachment_id', 'derivative_artifact', 'expected_current_media_fingerprint', 'expected_derivative_mime_type', 'expected_content_reference_post_ids', 'expected_content_reference_post_count', 'expected_content_reference_replacement_count', 'backup_lifecycle', 'dry_run', 'commit' );
+		$keys = array( 'attachment_id', 'derivative_artifact', 'expected_current_media_fingerprint', 'expected_derivative_mime_type', 'expected_content_reference_post_ids', 'expected_content_reference_post_count', 'expected_content_reference_replacement_count', 'expected_content_reference_counting', 'backup_lifecycle', 'dry_run', 'commit' );
 		if ( ! self::exact_keys( $input, $keys ) || ! is_int( $input['attachment_id'] ) || $input['attachment_id'] < 1
 			|| ! self::matches( $input['expected_current_media_fingerprint'], '/\Asha256:[0-9a-f]{64}\z/' ) || 'image/webp' !== $input['expected_derivative_mime_type']
+			|| 'exact.v1' !== $input['expected_content_reference_counting']
 			|| 'temporary_7_days.v1' !== $input['backup_lifecycle'] || true !== $input['dry_run'] || false !== $input['commit'] ) {
 			return false;
 		}

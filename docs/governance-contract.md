@@ -218,7 +218,8 @@ one to five ordered `adopt-cloud-media-derivative` actions with unique attachmen
 and artifact IDs and action IDs `replace_media_<attachment_id>`. Each action binds
 `media.write`, explicit dry-run/non-commit flags, the reviewed descriptor, source
 SHA-256, expected WebP MIME type, sorted unique referenced post IDs with matching
-post/replacement counts, and `backup_lifecycle=temporary_7_days.v1`. No metadata
+post/replacement counts, `expected_content_reference_counting=exact.v1`, and
+`backup_lifecycle=temporary_7_days.v1`. No metadata
 edit, standalone reference patch, dependency, or `$outputs` reference belongs in
 this plan.
 

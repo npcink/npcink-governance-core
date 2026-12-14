@@ -851,6 +851,10 @@ foreach (
 			$plan['write_actions'][0]['input']['expected_current_media_fingerprint'] = 'sha256:' . str_repeat( 'f', 64 );
 			return $plan;
 		},
+		'missing exact reference counting' => static function ( array $plan ): array {
+			unset( $plan['write_actions'][0]['input']['expected_content_reference_counting'] );
+			return $plan;
+		},
 		'expired artifact' => static function ( array $plan ): array {
 			$plan['write_actions'][0]['input']['derivative_artifact']['expires_at'] = gmdate( 'Y-m-d\TH:i:s\Z', time() - 60 );
 			return $plan;
