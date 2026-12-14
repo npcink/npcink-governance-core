@@ -303,6 +303,88 @@ function npcink_governance_core_fail_closed_media_derivative_artifact( array $ov
 }
 
 /**
+ * Creates a pure media replacement plan with no metadata action.
+ *
+ * @return array<string,mixed>
+ */
+function npcink_governance_core_fail_closed_media_replacement_plan(): array {
+	$actions = array();
+	foreach ( array( 1493, 1494 ) as $index => $attachment_id ) {
+		$source = 'sha256:' . hash( 'sha256', 'core-media-source-' . $attachment_id );
+		$artifact = npcink_governance_core_fail_closed_media_derivative_artifact(
+			array(
+				'artifact_id' => 'art_' . str_pad( (string) $attachment_id, 32, '0', STR_PAD_LEFT ),
+				'sha256'     => hash( 'sha256', 'core-media-derivative-' . $attachment_id ),
+				'transform_facts' => array(
+					'source_checksum'       => $source,
+					'output_checksum'       => 'sha256:' . hash( 'sha256', 'core-media-derivative-' . $attachment_id ),
+					'output_format'         => 'webp',
+					'output_mime_type'      => 'image/webp',
+					'output_width'          => 1200,
+					'output_height'         => 800,
+					'output_filesize_bytes' => 210000,
+					'decodable'             => true,
+					'source_format'            => 'png',
+					'source_mime_type'         => 'image/png',
+					'source_width'             => 1200,
+					'source_height'            => 800,
+					'source_filesize_bytes'    => 300000,
+					'source_frame_count'       => 1,
+					'output_frame_count'       => 1,
+					'source_has_alpha'         => false,
+					'output_has_alpha'         => false,
+					'alpha_preserved'          => true,
+					'crop_applied'             => false,
+					'watermark_applied'        => false,
+					'resize_applied'           => false,
+					'encoding_mode'            => 'lossy',
+					'savings_basis_points'     => 3000,
+					'optimization_profile'     => 'manual',
+					'source_class'             => 'opaque',
+					'effective_quality'        => 82,
+					'quality_metric'           => 'not_evaluated',
+					'quality_score'            => null,
+					'quality_threshold'        => null,
+					'color_profile_normalized' => false,
+					'qualified'                => true,
+					'decision_reasons'         => array( 'qualified' ),
+				),
+			)
+		);
+		$actions[] = array(
+			'action_id'         => 'replace_media_' . $attachment_id,
+			'target_ability_id' => 'npcink-abilities-toolkit/adopt-cloud-media-derivative',
+			'input'             => array(
+				'attachment_id' => $attachment_id,
+				'derivative_artifact' => $artifact,
+				'expected_current_media_fingerprint' => $source,
+				'expected_derivative_mime_type' => 'image/webp',
+				'expected_content_reference_post_ids' => $index ? array( 301, 302 ) : array( 301 ),
+				'expected_content_reference_post_count' => $index ? 2 : 1,
+				'expected_content_reference_replacement_count' => $index ? 3 : 1,
+				'backup_lifecycle' => 'temporary_7_days.v1',
+				'dry_run' => true,
+				'commit' => false,
+			),
+			'required_scopes' => array( 'media.write' ),
+			'requires_approval' => true,
+			'commit_execution' => false,
+		);
+	}
+	return array(
+		'artifact_type' => 'media_replacement_plan',
+		'version' => 1,
+		'batch_id' => 'media_replacement_fault_injection',
+		'proposal_mode' => 'batch',
+		'batch_approval' => true,
+		'requires_approval' => true,
+		'dry_run' => true,
+		'commit_execution' => false,
+		'write_actions' => $actions,
+	);
+}
+
+/**
  * Creates a representative media optimization plan.
  *
  * @return array<string,mixed>

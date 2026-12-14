@@ -291,6 +291,9 @@ final class Approval_Policy_Evaluator {
 		if ( Article_Trash_Policy::TRASH === ( $proposal['ability_id'] ?? '' ) ) {
 			return $this->policy_result( $proposal, $mode, self::DECISION_MANUAL_REQUIRED, self::PROFILE_MANUAL, array( 'article_trash_manual_required' ) );
 		}
+		if ( Media_Replacement_Plan_Contract::PLANNER === ( $proposal['preview']['source']['plan_ability_id'] ?? null ) ) {
+			return $this->policy_result( $proposal, $mode, self::DECISION_MANUAL_REQUIRED, self::PROFILE_MANUAL, array( 'media_replacement_manual_required' ) );
+		}
 		return $this->strategy_for_mode( $mode )->evaluate( $proposal, $mode, $this );
 	}
 

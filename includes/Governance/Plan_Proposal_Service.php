@@ -1065,6 +1065,27 @@ final class Plan_Proposal_Service {
 		if ( 'npcink-toolbox/build-article-media-batch-write-plan' === $plan_ability_id ) {
 			$preview['article_media_batch_workflow'] = $this->article_media_batch_workflow_preview( $plan );
 		}
+		if ( Media_Replacement_Plan_Contract::PLANNER === $plan_ability_id ) {
+			// Derive the review rows from the actions Core will bind to approval.
+			$preview['media_replacement'] = array_map(
+				static function ( array $action ): array {
+					$input    = $action['input'];
+					$artifact = $input['derivative_artifact'];
+					return array(
+						'attachment_id'    => $input['attachment_id'],
+						'artifact_id'      => $artifact['artifact_id'],
+						'expires_at'       => $artifact['expires_at'],
+						'format'           => $artifact['format'],
+						'width'            => $artifact['width'],
+						'height'           => $artifact['height'],
+						'filesize_bytes'   => $artifact['filesize_bytes'],
+						'reference_posts'  => $input['expected_content_reference_post_ids'],
+						'reference_count'  => $input['expected_content_reference_replacement_count'],
+					);
+				},
+				$batch_actions
+			);
+		}
 		if ( 'npcink-abilities-toolkit/build-media-optimization-plan' === $plan_ability_id ) {
 			$preview['media_optimization'] = $this->media_optimization_preview( $plan );
 		}
