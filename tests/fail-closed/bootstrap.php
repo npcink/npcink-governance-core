@@ -56,6 +56,7 @@ require_once dirname( __DIR__, 2 ) . '/includes/Governance/Proposal_Repository.p
 require_once dirname( __DIR__, 2 ) . '/includes/Governance/Proposal_Service.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Governance/Read_Request_Repository.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Governance/Read_Request_Service.php';
+require_once dirname( __DIR__, 2 ) . '/includes/Governance/Media_Replacement_Plan_Contract.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Governance/Plan_Contract_Validator.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Governance/Plan_Proposal_Service.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Governance/Commit_Preflight_Service.php';

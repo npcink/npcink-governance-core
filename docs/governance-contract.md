@@ -208,6 +208,33 @@ media optimization batch. Plans may expose the adoption dry-run
 Cloud may provide derivative artifacts and diagnostics, but approval, adoption,
 and WordPress writes stay local and outside Core execution.
 
+For “replace these reviewed images with their WebP versions, without editing
+metadata,” `npcink-abilities-toolkit/build-media-replacement-plan` is a separate
+read-only planner contract on the existing `POST /proposals/from-plan` route.
+The planner must be discoverable and eligible at intake. Core accepts an exact
+`media_replacement_plan` v1 with `proposal_mode=batch`, `batch_approval=true`,
+`requires_approval=true`, `dry_run=true`, and `commit_execution=false`. It holds
+one to five ordered `adopt-cloud-media-derivative` actions with unique attachment
+and artifact IDs and action IDs `replace_media_<attachment_id>`. Each action binds
+`media.write`, explicit dry-run/non-commit flags, the reviewed descriptor, source
+SHA-256, expected WebP MIME type, sorted unique referenced post IDs with matching
+post/replacement counts, `expected_content_reference_counting=exact.v1`, and
+`backup_lifecycle=temporary_7_days.v1`. No metadata
+edit, standalone reference patch, dependency, or `$outputs` reference belongs in
+this plan.
+
+The review list (`preview.media_replacement`) is derived from the stored actions.
+Core creates a single pending proposal; even development auto-approval does not
+apply. Core checks descriptor consistency and expiry at intake, not artifact
+provenance, byte delivery, or the live WordPress state. A future Adapter consumer
+must submit trusted Toolkit-generated evidence through this intake, check all
+items again before execution (including expiry), and never fall back to generic
+proposal creation when this intake refuses a plan. The generic proposal route
+and legacy media optimization contract are unchanged. Core's approval and hash
+only bind the reviewed input; Toolkit owns the actual file/reference checks,
+write, readback and restore. This Core contract does not by itself register a
+planner or expose a user-facing action.
+
 The media adoption enhancement handoff is the governed shape for the user intent
 "adopt this reviewed remote image into a page." Core accepts
 `npcink-abilities-toolkit/build-media-adoption-enhancement-plan` only as a

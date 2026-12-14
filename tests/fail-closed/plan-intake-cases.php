@@ -778,3 +778,114 @@ $content_metadata_duplicate_taxonomy_result = $stack['service']->create_from_pla
 npcink_governance_core_fail_closed_assert( is_wp_error( $content_metadata_duplicate_taxonomy_result ), 'Content metadata apply plan with duplicate taxonomy actions is rejected.' );
 npcink_governance_core_fail_closed_assert( 'npcink_governance_core_content_metadata_duplicate_action_rejected' === $content_metadata_duplicate_taxonomy_result->get_error_code(), 'Content metadata duplicate taxonomy rejection uses stable error code.' );
 
+// Pure media replacement plans create one manual batch proposal and never
+// accept metadata, execution flags, or output references from the caller.
+$wpdb  = npcink_governance_core_fail_closed_reset_db();
+$stack = npcink_governance_core_fail_closed_plan_stack();
+$media_replacement_plan = npcink_governance_core_fail_closed_media_replacement_plan();
+$media_replacement_result = $stack['service']->create_from_plan(
+	'npcink-abilities-toolkit/build-media-replacement-plan',
+	$media_replacement_plan,
+	array(),
+	array( 'source' => 'smart_ask_media_replacement' )
+);
+npcink_governance_core_fail_closed_assert( ! is_wp_error( $media_replacement_result ), 'Pure media replacement plan creates a proposal.' );
+npcink_governance_core_fail_closed_assert( ! is_wp_error( $media_replacement_result ) && 1 === (int) ( $media_replacement_result['proposal_count'] ?? 0 ), 'Pure media replacement plan creates one batch proposal.' );
+$media_replacement_proposal = is_array( $media_replacement_result['proposals'][0] ?? null ) ? $media_replacement_result['proposals'][0] : array();
+npcink_governance_core_fail_closed_assert( 'pending' === (string) ( $media_replacement_proposal['status'] ?? '' ), 'Pure media replacement proposal remains pending.' );
+npcink_governance_core_fail_closed_assert( 'manual_required' === (string) ( $media_replacement_proposal['policy_decision'] ?? '' ), 'Pure media replacement proposal requires manual approval.' );
+npcink_governance_core_fail_closed_assert( 2 === count( (array) ( $media_replacement_proposal['input']['write_actions'] ?? array() ) ), 'Pure media replacement proposal binds both replacement actions.' );
+npcink_governance_core_fail_closed_assert( 2 === count( (array) ( $media_replacement_proposal['preview']['media_replacement'] ?? array() ) ), 'Pure media replacement preview is derived for both actions.' );
+foreach ( $media_replacement_plan['write_actions'] as $index => $reviewed ) {
+	$stored = $media_replacement_proposal['input']['write_actions'][ $index ] ?? array();
+	$row    = $media_replacement_proposal['preview']['media_replacement'][ $index ] ?? array();
+	npcink_governance_core_fail_closed_assert( $reviewed['input'] === ( $stored['input'] ?? null ) && $reviewed['target_ability_id'] === ( $stored['target_ability_id'] ?? null ), 'Pure media replacement stores the exact reviewed action.' );
+	npcink_governance_core_fail_closed_assert(
+		$reviewed['input']['attachment_id'] === ( $row['attachment_id'] ?? null )
+		&& $reviewed['input']['derivative_artifact']['artifact_id'] === ( $row['artifact_id'] ?? null )
+		&& $reviewed['input']['expected_content_reference_post_ids'] === ( $row['reference_posts'] ?? null )
+		&& $reviewed['input']['expected_content_reference_replacement_count'] === ( $row['reference_count'] ?? null ),
+		'Pure media replacement review rows match both stored actions.'
+	);
+}
+$proposal_id = (string) ( $media_replacement_proposal['proposal_id'] ?? '' );
+$pending = $stack['preflight']->preflight( $proposal_id );
+npcink_governance_core_fail_closed_assert( is_wp_error( $pending ) && 'npcink_governance_core_proposal_not_approved' === $pending->get_error_code(), 'Pending media replacement cannot receive an execution handoff.' );
+$approved = $stack['proposal_service']->approve( $proposal_id, array( 'note' => 'Fixture review; no execution.' ) );
+$preflight = $stack['preflight']->preflight( $proposal_id );
+npcink_governance_core_fail_closed_assert( is_array( $approved ) && 'approved' === ( $approved['status'] ?? '' ) && is_array( $preflight ) && false === ( $preflight['commit_execution'] ?? null ) && ! empty( $preflight['approval_context']['approved_input_hash'] ), 'Manual approval permits hash-bound preflight only, without Core execution.' );
+
+$wpdb  = npcink_governance_core_fail_closed_reset_db();
+$stack = npcink_governance_core_fail_closed_plan_stack();
+$registered = npcink_abilities_toolkit_get_registered();
+unset( $registered['npcink-abilities-toolkit/build-media-replacement-plan'] );
+$GLOBALS['npcink_governance_core_fail_closed_abilities'] = $registered;
+$missing = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-replacement-plan', $media_replacement_plan );
+unset( $GLOBALS['npcink_governance_core_fail_closed_abilities'] );
+npcink_governance_core_fail_closed_assert( is_wp_error( $missing ) && 'npcink_governance_core_plan_ability_unavailable' === $missing->get_error_code() && array() === $wpdb->rows( $stack['proposals']->table_name() ), 'Missing Toolkit planner does not create a proposal.' );
+
+foreach (
+	array(
+		'duplicate attachment' => static function ( array $plan ): array {
+			$plan['write_actions'][1]['input']['attachment_id'] = $plan['write_actions'][0]['input']['attachment_id'];
+			$plan['write_actions'][1]['action_id'] = 'replace_media_1493';
+			return $plan;
+		},
+		'duplicate artifact' => static function ( array $plan ): array {
+			$plan['write_actions'][1]['input']['derivative_artifact']['artifact_id'] = $plan['write_actions'][0]['input']['derivative_artifact']['artifact_id'];
+			return $plan;
+		},
+		'wrong output checksum' => static function ( array $plan ): array {
+			$plan['write_actions'][0]['input']['derivative_artifact']['sha256'] = str_repeat( 'f', 64 );
+			return $plan;
+		},
+		'wrong reference count' => static function ( array $plan ): array {
+			$plan['write_actions'][0]['input']['expected_content_reference_post_count'] = 2;
+			return $plan;
+		},
+		'nested descriptor payload' => static function ( array $plan ): array {
+			$plan['write_actions'][0]['input']['derivative_artifact']['transform_facts']['alt'] = 'must reject';
+			return $plan;
+		},
+		'wrong source checksum' => static function ( array $plan ): array {
+			$plan['write_actions'][0]['input']['expected_current_media_fingerprint'] = 'sha256:' . str_repeat( 'f', 64 );
+			return $plan;
+		},
+		'missing exact reference counting' => static function ( array $plan ): array {
+			unset( $plan['write_actions'][0]['input']['expected_content_reference_counting'] );
+			return $plan;
+		},
+		'expired artifact' => static function ( array $plan ): array {
+			$plan['write_actions'][0]['input']['derivative_artifact']['expires_at'] = gmdate( 'Y-m-d\TH:i:s\Z', time() - 60 );
+			return $plan;
+		},
+		'extra metadata field' => static function ( array $plan ): array {
+			$plan['write_actions'][0]['input']['metadata'] = array( 'alt' => 'must reject' );
+			return $plan;
+		},
+		'content patch action' => static function ( array $plan ): array {
+			$plan['write_actions'][1]['target_ability_id'] = 'npcink-abilities-toolkit/patch-post-content';
+			return $plan;
+		},
+		'commit enabled in action' => static function ( array $plan ): array {
+			$plan['write_actions'][1]['input']['commit'] = true;
+			return $plan;
+		},
+		'output reference' => static function ( array $plan ): array {
+			$plan['write_actions'][0]['input']['derivative_artifact']['suggested_filename'] = '$outputs.artifact';
+			return $plan;
+		},
+		'commit enabled' => static function ( array $plan ): array {
+			$plan['commit_execution'] = true;
+			return $plan;
+		},
+	) as $case => $mutate
+) {
+	$wpdb  = npcink_governance_core_fail_closed_reset_db();
+	$stack = npcink_governance_core_fail_closed_plan_stack();
+	$invalid_plan = $mutate( npcink_governance_core_fail_closed_media_replacement_plan() );
+	$result = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-replacement-plan', $invalid_plan );
+	$expected_error = 'commit enabled' === $case ? 'npcink_governance_core_plan_commit_execution_rejected' : 'npcink_governance_core_media_replacement_plan_invalid';
+	npcink_governance_core_fail_closed_assert( is_wp_error( $result ) && $expected_error === $result->get_error_code(), 'Pure media replacement rejects ' . $case . '.' );
+	npcink_governance_core_fail_closed_assert( array() === $wpdb->rows( $stack['proposals']->table_name() ), 'Pure media replacement does not persist proposal for ' . $case . '.' );
+}

@@ -545,6 +545,16 @@ $auto_approval_events = array_filter(
 );
 npcink_governance_core_fail_closed_assert( 1 === count( $auto_approval_events ), 'Development allow-all writes proposal.auto_approved audit.' );
 
+$replacement_stack = npcink_governance_core_fail_closed_plan_stack();
+$replacement_result = $replacement_stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-replacement-plan', npcink_governance_core_fail_closed_media_replacement_plan() );
+$replacement = is_array( $replacement_result ) ? ( $replacement_result['proposals'][0] ?? array() ) : array();
+npcink_governance_core_fail_closed_assert(
+	'pending' === ( $replacement['status'] ?? null ) && 'manual_required' === ( $replacement['policy_decision'] ?? null )
+	&& in_array( 'media_replacement_manual_required', $replacement['policy_reasons'] ?? array(), true ),
+	'Development allow-all does not auto-approve the media replacement batch.'
+);
+
+
 $wpdb = npcink_governance_core_fail_closed_reset_db();
 update_option( \Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator::OPTION_POLICY_MODE, \Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator::MODE_SMART_GUARDED, false );
 \Npcink\GovernanceCore\Security\Request_Context::set_app(

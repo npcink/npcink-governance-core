@@ -290,6 +290,16 @@ if ( ! function_exists( 'npcink_abilities_toolkit_get_registered' ) ) {
 				'input_schema'      => array( 'type' => 'object' ),
 				'output_schema'     => array( 'type' => 'object' ),
 			),
+			'npcink-abilities-toolkit/build-media-replacement-plan' => array(
+				'ability_id'        => 'npcink-abilities-toolkit/build-media-replacement-plan',
+				'label'             => 'Build Media Replacement Plan',
+				'risk_level'        => 'read',
+				'requires_approval' => false,
+				'capability'        => 'upload_files',
+				'required_scopes'   => array( 'media.read', 'post.read' ),
+				'input_schema'      => array( 'type' => 'object' ),
+				'output_schema'     => array( 'type' => 'object' ),
+			),
 			'npcink-abilities-toolkit/build-media-adoption-enhancement-plan' => array(
 				'ability_id'        => 'npcink-abilities-toolkit/build-media-adoption-enhancement-plan',
 				'label'             => 'Build Media Adoption Enhancement Plan',

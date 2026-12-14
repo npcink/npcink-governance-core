@@ -36,6 +36,7 @@ final class Plan_Contract_Validator {
 		'npcink-abilities-toolkit/build-media-reference-repair-plan'          => true,
 		'npcink-abilities-toolkit/build-media-settings-reference-repair-plan' => true,
 		'npcink-abilities-toolkit/build-media-optimization-plan'              => true,
+		Media_Replacement_Plan_Contract::PLANNER                            => true,
 		'npcink-abilities-toolkit/build-media-adoption-enhancement-plan'      => true,
 		'npcink-abilities-toolkit/build-media-rename-plan'                    => true,
 		'npcink-abilities-toolkit/build-article-optimization-apply-plan'      => true,
@@ -241,6 +242,8 @@ final class Plan_Contract_Validator {
 				return $this->validate_content_metadata_apply_plan_contract( $plan );
 			case 'npcink-abilities-toolkit/build-media-alt-apply-plan':
 				return $this->validate_media_alt_apply_plan_contract( $plan );
+			case Media_Replacement_Plan_Contract::PLANNER:
+				return Media_Replacement_Plan_Contract::validate( $plan );
 			case 'npcink-abilities-toolkit/build-media-optimization-plan':
 				return $this->validate_media_optimization_plan_contract( $plan );
 			case 'npcink-abilities-toolkit/build-media-adoption-enhancement-plan':

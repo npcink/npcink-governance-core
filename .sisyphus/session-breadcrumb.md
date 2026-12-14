@@ -5,22 +5,6 @@ bounded: when it holds more than 10 session entries, move the oldest
 entries into `.sisyphus/archive/<session-month>.md` at closeout.
 Older history: `.sisyphus/archive/`.
 
-# 2026-10-17 - One Addon owner request delivered; sync verified, gaps remain
-
-- **Authority/action**: sent one authorized request to Addon owner 01a1447a;
-  owner read original human message. Source clean/stable then ff b80b9661→
-  3e650d1b; old source backup branch/bundle preserved. WP/FPM hash/load verified.
-- **Fresh coverage**: 07:23:42–43Z stable public set 1999, covered 1997;
-  post282639/page282641 documents/chunks absent. Independently recomputed set;
-  actual recovery not complete, no new full matrix/candidate acceptance.
-- **Stop/next**: owner received human archive instruction, turn interrupted;
-  follow-ups/gaps retained. No second message/reactivation. Future recovery
-  needs resumed/reassigned owner; all original refs/resources/tags/RC2 preserved.
-- **Record**: docs/history/addon-owner-sync-recovery-handoff-2026-10-17.md
-  and JSON; local weekly batch with two receipts, no new PR or tag operation.
-  Core metadata/gates 55/207, JSON/links/breadcrumb/diff and original-ref/tag
-  preservation passed; owner final full-gate/cleanup receipt remains absent.
-
 # 2026-10-17 - Renewed Addon request completed; two gaps recovered and accepted
 
 - **Scope**: one newly authorized continuation message; owner reread original
@@ -160,3 +144,15 @@ Older history: `.sisyphus/archive/`.
 - **Next**: user decides whether to resume. No polling/automatic wakeup or
   receipt-only publication loop. Local recovery bundle under Git session-archives.
   Archive metadata/Core55/207/wporg/links/breadcrumb/diff/manifest and preservation checks passed.
+
+# 2026-12-14 - Smart Ask media replacement intake candidate
+
+- **Scope**: `media_replacement_plan` v1 accepts a WebP-only list through the
+  existing plan-to-proposal boundary. A two-image list produces one pending
+  manual proposal, without attaching metadata edits or running WordPress writes.
+- **Evidence**: disposable WordPress + MySQL accepted one exact list (201),
+  refused missing planner (404), metadata tampering (422), and unapproved
+  preflight (409). Attachment bytes/records and the article body were unchanged.
+- **Next**: build trusted source/reference evidence in the Toolkit planner;
+  wire Adapter preflight, approved per-item execution/readback and recovery in
+  an isolated test. This candidate adds no production planner or execution path.
