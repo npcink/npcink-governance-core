@@ -5,22 +5,6 @@ bounded: when it holds more than 10 session entries, move the oldest
 entries into `.sisyphus/archive/<session-month>.md` at closeout.
 Older history: `.sisyphus/archive/`.
 
-# 2026-10-17 - Renewed Addon request completed; two gaps recovered and accepted
-
-- **Scope**: one newly authorized continuation message; owner reread original
-  human scope. Existing request_article_refresh singleton called once per
-  post282639/page282641; both Cloud runs succeeded, no error codes.
-- **Accepted**: 08:08:49–51Z stable public 1999/covered1999, no gap; two targets
-  each document+chunk+1024-dimensional embedding. Core independently checked
-  stable exact sets, run/content-hash links and all 44 evidence file hashes.
-- **Boundary**: clean Addon3e650d1b, backups/original refs/other owner work and
-  tags/RC2 retained. Natural scan not proved; F01/F02/F03, quality/production
-  and other resources remain independent. No rewind/flush/rebuild/deploy/tag.
-- **Record**: docs/history/addon-bounded-recovery-closeout-2026-10-17.md + JSON;
-  local weekly batching with three prior commits, no new PR or stack matrix.
-  Core gates 55/207, metadata, JSON/links/breadcrumb/diff and original-ref/tag
-  preservation checks passed; no new tag, remote publication or sibling edit.
-
 # 2026-10-17 - Four recovery documentation commits published through PR182
 
 - **Published**: 5a03ada/c7a1abf/d5b526f/d7950a3, 11 docs/evidence files;
@@ -156,3 +140,15 @@ Older history: `.sisyphus/archive/`.
 - **Next**: build trusted source/reference evidence in the Toolkit planner;
   wire Adapter preflight, approved per-item execution/readback and recovery in
   an isolated test. This candidate adds no production planner or execution path.
+
+# 2026-12-25 - Governance Core Phase 0 boundary and consumer archive
+
+- **Baseline**: Core `master` is clean at `8599113`; `wp119 option get home`
+  returned `http://127.0.0.1:18020`. No site, sibling, database, paid-model,
+  deployment, or index operation was performed.
+- **Finding**: Core's indexed audit columns are local audit query support; Site
+  Knowledge/embedding/vector indexes belong to Cloud/Addon and are explicitly
+  out of scope. Adapter and Toolbox are direct runtime consumers of Core routes.
+- **Record**: `docs/governance-core-boundary-and-envelope-phase-0-2026-12-25.md`
+  archives the change envelope, REST/module/consumer matrix, and four domain-plan
+  removal records. No code or route was removed; Phase 1 waits for owner review.
