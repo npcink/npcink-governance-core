@@ -708,3 +708,23 @@ attrs.class.Name alongside className passed and stored the former as className.
 Use Proposal_Repository's existing block-key canonicalization to reject unstable
 keys in reviewed draft blocks before projection. No changes to stored data or
 normalization behavior. Check alias rejection before insert and producer parity.
+
+Step 8 local result: Core `46e38ff` with Toolkit `622edfb` (contract
+`de0c59c`), Toolbox `59f64ca4` and Adapter `64f7430` passed the clean four-repo
+matrix. First run stopped Toolkit at its article trait ceiling; used qualified
+references without raising the ceiling, pinned the smaller page trait and new
+contract, reran all four. Both PHPStan checks and Toolkit level 4 ratchet passed.
+The two generated test envelopes matched pre-change bytes; one pending stub
+proposal each. Sixteen mutated producer cases (target/status/direct write/order/
+reference/alias/quality or style/classes) denied with zero proposal rows. The
+self-declared class regression now rejects, as does a missing contract. In a
+temporary provider-only simulation a new test template changed from denial to
+one pending record with identical Core code; not an actual new template or
+live integration. Structured className checks are not HTML validation.
+
+No WP smoke, live execution, paid call, index, deployment or PR. This is not
+architecture acceptance. Next compare the duplicated theme layout version map
+against production of profile rows; leave forbidden output policy, compiler
+compatibility, write targets and bounds independently enforced. Reconcile
+Toolbox upstream before publishing. Rollback baselines: Core `89ab6dd`, then
+Toolkit `54847bc`, with affected intake suspended as above.
