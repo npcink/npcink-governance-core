@@ -362,3 +362,13 @@ Admin scope clarification before removal: the historical detail renderer's
 an old draft. Remove these obsolete instructions and associated strings only;
 keep selected evidence, review history and approval controls. Check the original
 renderer in `684729a` for rollback. Reopen directions only with a working UI.
+
+## Review-only loading (baseline `77834fe`)
+
+`Admin_Page::render` counts and lists pending proposals before routing, but
+only `Admin_Review_View::render_review_workbench` consumes these rows. Move
+both queries there for normal queue and failed lookup only. Preserve expiration,
+access checks, pagination, filters, selected detail, audit, history and settings;
+no public API change. Verify two call sites and no eager lookup via static tests
+and both repository gates; PC checks still needed. Restore the two view files
+from this baseline only if a verified non-review consumer requires those rows.
