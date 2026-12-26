@@ -152,6 +152,16 @@ final class Audit_Log_Repository {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public function list_filtered( array $filters = array() ): array {
+		$result = $this->list_filtered_checked( $filters );
+		return is_wp_error( $result ) ? array() : $result;
+	}
+
+	/**
+	 * Distinguish a failed lookup from a confirmed miss at authorization boundaries.
+	 * @param array<string,mixed> $filters Lookup criteria.
+	 * @return array<int,array<string,mixed>>|\WP_Error
+	 */
+	public function list_filtered_checked( array $filters = array() ) {
 		global $wpdb;
 
 		$limit          = max( 1, min( 200, absint( $filters['limit'] ?? 50 ) ) );
@@ -176,7 +186,11 @@ final class Audit_Log_Repository {
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
 		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
-		return array_map( array( $this, 'normalize_row' ), is_array( $rows ) ? $rows : array() );
+		if ( ! is_array( $rows ) || '' !== ( $wpdb->last_error ?? '' ) ) {
+			return new \WP_Error( 'npcink_governance_core_evidence_query_failed', __( 'Governance evidence could not be verified.', 'npcink-governance-core' ), array( 'status' => 503 ) );
+		}
+
+		return array_map( array( $this, 'normalize_row' ), $rows );
 	}
 
 	/**

@@ -173,8 +173,25 @@ $proposal = $stack['service']->create( npcink_governance_core_fail_closed_govern
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $proposal ), 'Expired handoff proposal is created.' );
 $approved = $stack['service']->approve( (string) $proposal['proposal_id'], array( 'reason' => 'expired_handoff' ) );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $approved ), 'Expired handoff proposal is approved.' );
+$pid = (string) $proposal['proposal_id'];
+foreach ( array( 'proposal', 'audit' ) as $lookup ) {
+	$wpdb->fail_lookup = $lookup;
+	$blocked = $stack['preflight']->preflight( $pid );
+	npcink_governance_core_fail_closed_assert( is_wp_error( $blocked ) && 'npcink_governance_core_evidence_query_failed' === $blocked->get_error_code() && 503 === npcink_governance_core_fail_closed_error_http_status( $blocked ), 'Lookup failure is not a missing proposal or permission to issue.' );
+}
+$wpdb->fail_lookup = '';
 $preflight = $stack['preflight']->preflight( (string) $proposal['proposal_id'] );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $preflight ), 'Expired handoff proposal gets one preflight handoff.' );
+$receipt = array( 'execution_status' => 'succeeded', 'correlation_id' => $preflight['correlation_id'], 'approved_input_hash' => $preflight['approval_context']['approved_input_hash'] );
+foreach ( array( 'proposal', 'audit' ) as $lookup ) {
+	$wpdb->fail_lookup = $lookup;
+	foreach ( array( 'record_execution_result', 'record_provisional_execution' ) as $method ) {
+		$blocked = $stack['service']->$method( $pid, $receipt );
+		npcink_governance_core_fail_closed_assert( is_wp_error( $blocked ) && 'npcink_governance_core_evidence_query_failed' === $blocked->get_error_code(), 'Unavailable evidence must not become a missing handoff.' );
+	}
+}
+$wpdb->fail_lookup = '';
+npcink_governance_core_fail_closed_assert( 'approved' === $stack['proposals']->find( $pid )['status'], 'Failed queries do not advance execution.' );
 npcink_governance_core_fail_closed_expire_preflight_handoff( (string) $proposal['proposal_id'] );
 $expired_handoff_record = $stack['service']->record_execution_result(
 	(string) $proposal['proposal_id'],

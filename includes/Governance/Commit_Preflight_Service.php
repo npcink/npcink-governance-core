@@ -115,7 +115,10 @@ final class Commit_Preflight_Service {
 		}
 
 		$proposal_id = sanitize_text_field( $proposal_id );
-		$proposal    = $this->proposals->find( $proposal_id );
+		$proposal    = $this->proposals->find_checked( $proposal_id );
+		if ( is_wp_error( $proposal ) ) {
+			return $proposal;
+		}
 
 		if ( null === $proposal ) {
 			return new WP_Error(
@@ -145,7 +148,10 @@ final class Commit_Preflight_Service {
 			return $this->preflight_error( $article_rejection->get_error_code(), $article_rejection->get_error_message(), 403, $proposal_id );
 		}
 		if ( Article_Trash_Policy::TRASH === $ability_id ) {
-			$reviews = $this->audit->list_filtered( array( 'proposal_id' => $proposal_id, 'event_name' => 'proposal.approved', 'limit' => 1 ) );
+			$reviews = $this->audit->list_filtered_checked( array( 'proposal_id' => $proposal_id, 'event_name' => 'proposal.approved', 'limit' => 1 ) );
+			if ( is_wp_error( $reviews ) ) {
+				return $reviews;
+			}
 			$review  = $reviews[0] ?? array();
 			if ( (int) ( $review['actor_id'] ?? 0 ) <= 0 || ( $review['metadata']['article_trash_post_id'] ?? 0 ) !== $input['post_id'] ) {
 				return $this->preflight_error(
@@ -292,6 +298,9 @@ final class Commit_Preflight_Service {
 
 		$approved_input_hash = $this->payload_hash( $proposal['input'] ?? array() );
 		$prior_handoff       = $this->prior_preflight_handoff( $proposal_id, $approved_input_hash );
+		if ( is_wp_error( $prior_handoff ) ) {
+			return $prior_handoff;
+		}
 		if ( null !== $prior_handoff ) {
 			return $this->already_issued_error( $proposal_id, $approved_input_hash, $proposal, $prior_handoff );
 		}
@@ -357,6 +366,9 @@ final class Commit_Preflight_Service {
 
 		if ( '' === $event_id ) {
 			$prior_handoff = $this->prior_preflight_handoff( $proposal_id, $approved_input_hash );
+			if ( is_wp_error( $prior_handoff ) ) {
+				return $prior_handoff;
+			}
 			if ( null !== $prior_handoff ) {
 				return $this->already_issued_error( $proposal_id, $approved_input_hash, $proposal, $prior_handoff );
 			}
@@ -1086,16 +1098,19 @@ final class Commit_Preflight_Service {
 	 *
 	 * @param string $proposal_id Proposal id.
 	 * @param string $approved_input_hash Approved input hash.
-	 * @return array<string,mixed>|null
+	 * @return array<string,mixed>|null|WP_Error
 	 */
-	private function prior_preflight_handoff( string $proposal_id, string $approved_input_hash ): ?array {
-		$events = $this->audit->list_filtered(
+	private function prior_preflight_handoff( string $proposal_id, string $approved_input_hash ) {
+		$events = $this->audit->list_filtered_checked(
 			array(
 				'proposal_id' => $proposal_id,
 				'event_name'  => 'commit.preflighted',
 				'limit'       => 1,
 			)
 		);
+		if ( is_wp_error( $events ) ) {
+			return $events;
+		}
 
 		foreach ( $events as $event ) {
 			$metadata = is_array( $event['metadata'] ?? null ) ? $event['metadata'] : array();

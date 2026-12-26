@@ -434,7 +434,10 @@ final class Proposal_Service {
 	 */
 	public function record_execution_result( string $proposal_id, array $metadata = array() ) {
 		$proposal_id = sanitize_text_field( $proposal_id );
-		$existing    = $this->proposals->find( $proposal_id );
+		$existing    = $this->proposals->find_checked( $proposal_id );
+		if ( is_wp_error( $existing ) ) {
+			return $existing;
+		}
 
 		if ( null === $existing ) {
 			return $this->not_found_error();
@@ -484,6 +487,9 @@ final class Proposal_Service {
 		}
 
 		$handoff_status = $this->preflight_handoff_status( $proposal_id, $approved_input_hash, $correlation_id );
+		if ( is_wp_error( $handoff_status ) ) {
+			return $handoff_status;
+		}
 		if ( 'expired' === $handoff_status ) {
 			return new WP_Error(
 				'npcink_governance_core_execution_record_preflight_expired',
@@ -543,7 +549,10 @@ final class Proposal_Service {
 	 */
 	public function record_provisional_execution( string $proposal_id, array $metadata = array(), ?Commit_Preflight_Service $preflight = null ) {
 		$proposal_id = sanitize_text_field( $proposal_id );
-		$existing    = $this->proposals->find( $proposal_id );
+		$existing    = $this->proposals->find_checked( $proposal_id );
+		if ( is_wp_error( $existing ) ) {
+			return $existing;
+		}
 
 		if ( null === $existing ) {
 			return $this->not_found_error();
@@ -571,6 +580,9 @@ final class Proposal_Service {
 		}
 
 		$handoff_status = $this->preflight_handoff_status( $proposal_id, $approved_input_hash, $correlation_id );
+		if ( is_wp_error( $handoff_status ) ) {
+			return $handoff_status;
+		}
 		if ( 'matched' !== $handoff_status ) {
 			return new WP_Error(
 				'npcink_governance_core_execution_record_preflight_missing',
@@ -1130,10 +1142,10 @@ final class Proposal_Service {
 	 * @param string $proposal_id Proposal id.
 	 * @param string $approved_input_hash Approved input hash.
 	 * @param string $correlation_id Preflight correlation id.
-	 * @return string Matching status: matched, expired, or missing.
+	 * @return string|WP_Error Matching status: matched, expired, or missing.
 	 */
-	private function preflight_handoff_status( string $proposal_id, string $approved_input_hash, string $correlation_id ): string {
-		$events = $this->audit->list_filtered(
+	private function preflight_handoff_status( string $proposal_id, string $approved_input_hash, string $correlation_id ) {
+		$events = $this->audit->list_filtered_checked(
 			array(
 				'proposal_id'    => $proposal_id,
 				'event_name'     => 'commit.preflighted',
@@ -1141,6 +1153,9 @@ final class Proposal_Service {
 				'limit'          => 1,
 			)
 		);
+		if ( is_wp_error( $events ) ) {
+			return $events;
+		}
 
 		foreach ( $events as $event ) {
 			$metadata = is_array( $event['metadata'] ?? null ) ? $event['metadata'] : array();

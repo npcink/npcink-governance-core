@@ -504,6 +504,16 @@ final class Proposal_Repository {
 	 * @return array<string,mixed>|null
 	 */
 	public function find( string $proposal_id ): ?array {
+		$result = $this->find_checked( $proposal_id );
+		return is_wp_error( $result ) ? null : $result;
+	}
+
+	/**
+	 * Distinguish a failed lookup from a confirmed miss at authorization boundaries.
+	 * @param string $proposal_id Lookup criteria.
+	 * @return array<string,mixed>|null|\WP_Error
+	 */
+	public function find_checked( string $proposal_id ) {
 		global $wpdb;
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Core owns this custom governance table.
@@ -516,6 +526,10 @@ final class Proposal_Repository {
 			ARRAY_A
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		if ( '' !== ( $wpdb->last_error ?? '' ) ) {
+			return new \WP_Error( 'npcink_governance_core_evidence_query_failed', __( 'Governance evidence could not be verified.', 'npcink-governance-core' ), array( 'status' => 503 ) );
+		}
 
 		return is_array( $row ) ? $this->normalize_row( $row ) : null;
 	}

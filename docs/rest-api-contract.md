@@ -1584,3 +1584,11 @@ These are not implemented yet:
 
 Commit execution must not be added until idempotency and failure contracts are
 documented and tested.
+
+### Evidence lookup failure
+
+Commit preflight and provisional/final execution recording return HTTP 503
+`npcink_governance_core_evidence_query_failed` on a failed proposal or required
+audit SELECT. This is not a confirmed missing proposal (404) or an unmatched
+handoff (409). No new handoff or execution transition is authorized. Reconcile
+an uncertain write with the original evidence; do not resubmit it automatically.
