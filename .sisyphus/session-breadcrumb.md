@@ -5,21 +5,6 @@ bounded: when it holds more than 10 session entries, move the oldest
 entries into `.sisyphus/archive/<session-month>.md` at closeout.
 Older history: `.sisyphus/archive/`.
 
-# 2026-10-17 - Adapter channel pending; reconciliation state now progresses
-
-- **Read-only**: update API16:23 still offers0.4.2/no entry, info/package0.4.3.
-  WP SHORTINIT/Cloud read-only snapshots16:24 show stable1999/1999 and no gap.
-- **Scan**: last_reconciled08:10:45Z/cursor2018-07-12 ID588, next08:47:21Z;
-  total_sent+50, buffer empty, no active run. Callback progress now evidenced;
-  1949 public keys beyond cursor. Full scan/direct natural-trigger provenance
-  not proved; newer succeeded Cloud runs have null operation-source projection.
-- **Record**: docs/history/adapter-channel-natural-reconciliation-2026-10-17.md
-  + JSON, weekly batch with post-#182 receipt. Two-target recovery stays closed;
-  other owner work/original refs/tags/RC2 retained. No task/cron/refresh/flush,
-  deployment, owner message, automation or tag operation performed.
-  Core gates55/207, metadata, JSON/links/breadcrumb/diff/manifest passed;
-  original branch/tag/resource and sibling HEAD/status recheck unchanged.
-
 # 2026-10-17 - Two channel/reconciliation docs commits merged as PR183
 
 - **Published**: 210391f/c92707a, seven docs/evidence files; #183 protected
@@ -152,3 +137,12 @@ Older history: `.sisyphus/archive/`.
 - **Checks**: `composer test:all` passed (68 tests, 296 assertions); PHPStan
   passed. Runtime admission, cross-repo execution/receipt verification, and
   persistence of `execution_unknown` / `revoked` remain outside this phase.
+
+# 2026-12-26 - Reuse proposal receipts and retire inspection intake
+
+- Phase 2 supersedes the unused Phase 1 candidate; Git `674565c` retains it.
+  Archive `54395ac` and `270b7b7`; `684729a` stops transitions on failed
+  proposal/audit reads. Retired inspection plans now fail closed; historical
+  evidence remains readable. No replacement execution route or new state store.
+- Local tests cover failures and retired intake. Pending: joint 119 smoke and
+  actual setting write/receipt verification. No site or release change.

@@ -1760,28 +1760,6 @@ msgstr "已完成的草稿输入"
 msgid "Morning Brief handoff"
 msgstr "Morning Brief 交接"
 
-#: includes/Admin/Admin_Page.php:3962
-msgid "Required next step"
-msgstr "所需下一步"
-
-#: includes/Admin/Admin_Page.php:3964
-msgid ""
-"Review the completed Morning Brief draft in Core, approve only if the "
-"selected evidence and draft are acceptable, then run commit preflight before "
-"Adapter execution. Core still does not generate or edit draft fields."
-msgstr ""
-"在 Core 中审阅完成的 Morning Brief 草稿，仅当选定证据与草稿可接受时批准，然后"
-"在 Adapter 执行前运行提交前检查。Core 仍不生成或编辑草稿字段。"
-
-#: includes/Admin/Admin_Page.php:3965
-msgid ""
-"Return to Toolbox Morning Brief, draft the title and content for the "
-"selected review item, then resubmit a complete Core proposal. Core does not "
-"generate or edit missing draft fields."
-msgstr ""
-"返回 Toolbox Morning Brief，为选定的审阅条目起草标题和内容，然后重新提交完整"
-"的 Core 提案。Core 不生成或编辑缺失的草稿字段。"
-
 #: includes/Admin/Admin_Page.php:4021
 msgid "Raw proposal payload"
 msgstr "原始提案载荷"
@@ -2928,69 +2906,6 @@ msgid ""
 "Site Knowledge review action input must remain dry-run and must not request "
 "commit."
 msgstr "Site Knowledge 审阅动作输入必须保持试运行，且不得请求提交。"
-
-#: includes/Governance/Plan_Contract_Validator.php:710
-msgid ""
-"Nightly Inspection review plans must declare "
-"artifact_type=nightly_site_inspection_review_plan."
-msgstr ""
-"Nightly Inspection 审阅计划必须声明 "
-"artifact_type=nightly_site_inspection_review_plan。"
-
-#: includes/Governance/Plan_Contract_Validator.php:719
-msgid ""
-"Nightly Inspection review plans must use the v1 Core review plan contract."
-msgstr "Nightly Inspection 审阅计划必须使用 v1 Core 审阅计划契约。"
-
-#: includes/Governance/Plan_Contract_Validator.php:727
-msgid ""
-"Nightly Inspection review plans must not claim direct WordPress write "
-"authority."
-msgstr "Nightly Inspection 审阅计划不得声明直接 WordPress 写入权限。"
-
-#: includes/Governance/Plan_Contract_Validator.php:736
-msgid "Nightly Inspection review plans must preserve Cloud evidence_refs."
-msgstr "Nightly Inspection 审阅计划必须保留 Cloud evidence_refs。"
-
-#: includes/Governance/Plan_Contract_Validator.php:745
-msgid ""
-"Nightly Inspection review plans must preserve the selected Morning Brief "
-"review item."
-msgstr "Nightly Inspection 审阅计划必须保留选定的 Morning Brief 审阅条目。"
-
-#: includes/Governance/Plan_Contract_Validator.php:754
-msgid ""
-"Nightly Inspection review plans must contain exactly one blocked create-"
-"draft review action."
-msgstr ""
-"Nightly Inspection 审阅计划必须且只能包含一个受拦截的 create-draft 审阅动作。"
-
-#: includes/Governance/Plan_Contract_Validator.php:763
-msgid ""
-"Nightly Inspection review plans may target only create-draft as a non-ready "
-"review proposal."
-msgstr "Nightly Inspection 审阅计划只能以 create-draft 生成未就绪的审阅提案。"
-
-#: includes/Governance/Plan_Contract_Validator.php:771
-msgid ""
-"Nightly Inspection review plans must remain not ready until a human supplies "
-"draft fields."
-msgstr "Nightly Inspection 审阅计划在人工提供草稿字段之前必须保持未就绪。"
-
-#: includes/Governance/Plan_Contract_Validator.php:781
-msgid ""
-"Nightly Inspection review plans must require human title and content input."
-msgstr "Nightly Inspection 审阅计划必须要求人工输入标题和内容。"
-
-#: includes/Governance/Plan_Contract_Validator.php:795
-msgid "Nightly Inspection review plans may prepare draft proposals only."
-msgstr "Nightly Inspection 审阅计划只能准备草稿提案。"
-
-#: includes/Governance/Plan_Contract_Validator.php:803
-msgid ""
-"Nightly Inspection review action input must remain dry-run and must not "
-"request commit."
-msgstr "Nightly Inspection 审阅动作输入必须保持试运行，且不得请求提交。"
 
 #: includes/Governance/Plan_Contract_Validator.php:819
 msgid "Media ALT apply plans must declare media_alt_apply_plan.v1."
@@ -4474,3 +4389,7 @@ msgstr "无法存储应用密钥。"
 
 #~ msgid "Review flags"
 #~ msgstr "审核标记"
+
+#: includes/Audit/Audit_Log_Repository.php:190 includes/Governance/Proposal_Repository.php:531
+msgid "Governance evidence could not be verified."
+msgstr "无法核实治理记录。"

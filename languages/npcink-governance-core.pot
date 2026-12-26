@@ -1755,18 +1755,6 @@ msgstr ""
 msgid "Morning Brief handoff"
 msgstr ""
 
-#: includes/Admin/Admin_Page.php:3962
-msgid "Required next step"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:3964
-msgid "Review the completed Morning Brief draft in Core, approve only if the selected evidence and draft are acceptable, then run commit preflight before Adapter execution. Core still does not generate or edit draft fields."
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:3965
-msgid "Return to Toolbox Morning Brief, draft the title and content for the selected review item, then resubmit a complete Core proposal. Core does not generate or edit missing draft fields."
-msgstr ""
-
 #: includes/Admin/Admin_Page.php:4021
 msgid "Raw proposal payload"
 msgstr ""
@@ -2869,50 +2857,6 @@ msgstr ""
 msgid "Site Knowledge review action input must remain dry-run and must not request commit."
 msgstr ""
 
-#: includes/Governance/Plan_Contract_Validator.php:710
-msgid "Nightly Inspection review plans must declare artifact_type=nightly_site_inspection_review_plan."
-msgstr ""
-
-#: includes/Governance/Plan_Contract_Validator.php:719
-msgid "Nightly Inspection review plans must use the v1 Core review plan contract."
-msgstr ""
-
-#: includes/Governance/Plan_Contract_Validator.php:727
-msgid "Nightly Inspection review plans must not claim direct WordPress write authority."
-msgstr ""
-
-#: includes/Governance/Plan_Contract_Validator.php:736
-msgid "Nightly Inspection review plans must preserve Cloud evidence_refs."
-msgstr ""
-
-#: includes/Governance/Plan_Contract_Validator.php:745
-msgid "Nightly Inspection review plans must preserve the selected Morning Brief review item."
-msgstr ""
-
-#: includes/Governance/Plan_Contract_Validator.php:754
-msgid "Nightly Inspection review plans must contain exactly one blocked create-draft review action."
-msgstr ""
-
-#: includes/Governance/Plan_Contract_Validator.php:763
-msgid "Nightly Inspection review plans may target only create-draft as a non-ready review proposal."
-msgstr ""
-
-#: includes/Governance/Plan_Contract_Validator.php:771
-msgid "Nightly Inspection review plans must remain not ready until a human supplies draft fields."
-msgstr ""
-
-#: includes/Governance/Plan_Contract_Validator.php:781
-msgid "Nightly Inspection review plans must require human title and content input."
-msgstr ""
-
-#: includes/Governance/Plan_Contract_Validator.php:795
-msgid "Nightly Inspection review plans may prepare draft proposals only."
-msgstr ""
-
-#: includes/Governance/Plan_Contract_Validator.php:803
-msgid "Nightly Inspection review action input must remain dry-run and must not request commit."
-msgstr ""
-
 #: includes/Governance/Plan_Contract_Validator.php:819
 msgid "Media ALT apply plans must declare media_alt_apply_plan.v1."
 msgstr ""
@@ -3879,4 +3823,8 @@ msgstr ""
 
 #: includes/Security/App_Key_Repository.php:189
 msgid "App key could not be stored."
+msgstr ""
+
+#: includes/Audit/Audit_Log_Repository.php:190 includes/Governance/Proposal_Repository.php:531
+msgid "Governance evidence could not be verified."
 msgstr ""

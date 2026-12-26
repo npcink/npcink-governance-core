@@ -1,6 +1,10 @@
 # Governance Operation Envelope v1
 
-Status: static contract introduced in Phase 1. This document fixes the shape
+Status: **Archived, not an API.** The offline candidate and its dedicated tests
+were retired after Phase 2 found no production consumer or validated target
+binding. See the [decision and recovery point](governance-core-boundary-and-envelope-phase-0-2026-12-25.md#phase-2-decision-and-pre-removal-archive--2026-12-26).
+The following describes the Phase 1 experiment at `674565c`, not current code.
+ This document fixes the shape
 and lifecycle semantics; it does not add a REST route, database table, execution
 path, or migration of the existing `from-plan` compatibility adapter.
 
