@@ -1113,7 +1113,7 @@ final class Proposal_Repository {
 		if ( is_array( $value ) ) {
 			$clean = array();
 			foreach ( $value as $key => $item ) {
-				$clean_key = is_int( $key ) ? $key : $this->sanitize_block_payload_key( (string) $key );
+				$clean_key = is_int( $key ) ? $key : self::sanitize_block_payload_key( (string) $key );
 				if ( '' === $clean_key ) {
 					continue;
 				}
@@ -1138,12 +1138,29 @@ final class Proposal_Repository {
 	}
 
 	/**
+	 * Reject aliases before review instead of letting persistence rename keys.
+	 *
+	 * @param array<mixed> $payload Draft block payload.
+	 */
+	public static function has_stable_block_keys( array $payload ): bool {
+		foreach ( $payload as $key => $value ) {
+			if ( is_string( $key ) && ( '' === $key || self::sanitize_block_payload_key( $key ) !== $key ) ) {
+				return false;
+			}
+			if ( is_array( $value ) && ! self::has_stable_block_keys( $value ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
 	 * Sanitizes a Gutenberg block object key while preserving camelCase.
 	 *
 	 * @param string $key Raw key.
 	 * @return string
 	 */
-	private function sanitize_block_payload_key( string $key ): string {
+	private static function sanitize_block_payload_key( string $key ): string {
 		$key = preg_replace( '/[^A-Za-z0-9_-]/', '', $key );
 
 		return is_string( $key ) ? $key : '';

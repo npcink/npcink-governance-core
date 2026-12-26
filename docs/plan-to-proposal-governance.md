@@ -174,8 +174,9 @@ return `artifact_type=pattern_page_plan`, `pattern_id=openai-style-landing`,
 `npcink-abilities-toolkit/update-post-blocks` that uses
 `$outputs.create-pattern-page.post_id` and a non-empty Gutenberg `blocks` tree.
 
-The plan must include `allowed_classes`, and Core rejects block `className`
-values outside that allowlist. The generated batch proposal preserves
+The submitted `allowed_classes` must be a nonempty list drawn from the
+installed Toolkit pattern contract. It may narrow, never extend, the producer
+list. Nested `attrs.className` tokens must be in that submitted subset. The generated batch proposal preserves
 `preview.pattern_page` with the pattern id, style preset, block count, action
 count, and allowed class list. Core does not render the pattern, create the
 draft page, approve the proposal, execute the block update, or provide a
@@ -193,7 +194,14 @@ draft `post`, followed by `npcink-abilities-toolkit/update-post-blocks` that
 uses `$outputs.create-article-draft.post_id` and a non-empty Gutenberg `blocks`
 tree.
 
-The plan must report native editorial and responsive quality, including
+For both draft planners Core checks the two ordered targets and output binding
+before consulting Toolkit `Draft_Block_Contract`. Missing or unsupported
+validation returns 409 `npcink_governance_core_plan_review_unavailable`. Install
+Toolkit first. Core rejects block keys that change under storage normalization
+(422 `npcink_governance_core_block_key_invalid`) before creating a proposal.
+These checks cover structured attributes, not arbitrary rendered HTML.
+
+The article plan must report boolean native editorial and responsive quality, including
 `editorial_quality.uses_native_blocks=true` and
 `custom_css_required=false`. Core rejects custom block `className` values for
 this article plan because article visual structure should come from core

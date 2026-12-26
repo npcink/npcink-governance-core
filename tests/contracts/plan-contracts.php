@@ -15,6 +15,10 @@ npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, 'Plan
 npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'function pattern_page_preview(' ) && false === strpos( $plan_proposal_service, 'function media_optimization_preview(' ), 'Toolkit owns editorial and media review field selection.' );
 npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, 'Provider_Workflow_Plans_Service::review_facts(' ), 'Toolbox supplies its four existing review shapes.' );
 npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, '$this->flagged_media_removal_preview(' ), 'Deletion review, summary and intake audit share a single bounded projection.' );
+npcink_governance_core_assert( false !== strpos( $plan_contract_validator, 'Draft_Block_Contract::check(' ) && false !== strpos( $plan_contract_validator, 'Proposal_Repository::has_stable_block_keys(' ), 'Draft review binds installed choices and stable storage keys.' );
+foreach ( array( 'function block_class_names(', 'function sanitize_block_class_name(', 'editorial-longform', 'openai-style-landing', 'minimal-dark-light' ) as $removed_choice ) {
+	npcink_governance_core_assert( false === strpos( $plan_contract_validator, $removed_choice ), 'No copied planner choice in Core: ' . $removed_choice );
+}
 foreach ( array( 'article_workflow_preview', 'article_batch_workflow_preview', 'article_media_batch_workflow_preview', 'site_knowledge_review_preview' ) as $removed_builder ) {
 	npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'function ' . $removed_builder . '(' ), 'No host review builder: ' . $removed_builder );
 }
@@ -57,8 +61,7 @@ foreach (
 		'block_theme_site_allowed_blocks',
 		'block_theme_site_allowed_template_slugs',
 		'block_theme_site_block_contains_forbidden_html',
-		'block_class_names',
-		'sanitize_block_class_name',
+		'check_draft_presentation',
 		'is_exact_output_reference',
 		'is_valid_absolute_url',
 		'article_workflow_artifact_keys',

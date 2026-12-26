@@ -7,6 +7,7 @@
 
 namespace Npcink\GovernanceCore\Governance;
 
+use Npcink_Abilities_Toolkit\Support\Draft_Block_Contract;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -1945,48 +1946,6 @@ final class Plan_Contract_Validator {
 			);
 		}
 
-		$allowed_templates = array(
-			'editorial-longform' => true,
-			'how-to-guide'       => true,
-			'comparison-review'  => true,
-		);
-		$article_template = sanitize_key( (string) ( $plan['article_template'] ?? '' ) );
-		if ( ! isset( $allowed_templates[ $article_template ] ) ) {
-			return new WP_Error(
-				'npcink_governance_core_article_block_template_rejected',
-				__( 'Article block plans must use an allowlisted article template.', 'npcink-governance-core' ),
-				array(
-					'status'           => 422,
-					'article_template' => $article_template,
-				)
-			);
-		}
-
-		if ( 'article_standard' !== sanitize_key( (string) ( $plan['responsive_profile'] ?? '' ) ) ) {
-			return new WP_Error(
-				'npcink_governance_core_article_block_responsive_profile_rejected',
-				__( 'Article block plans must use the article_standard responsive profile.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		$editorial_quality = is_array( $plan['editorial_quality'] ?? null ) ? $plan['editorial_quality'] : array();
-		$responsive_quality = is_array( $plan['responsive_quality'] ?? null ) ? $plan['responsive_quality'] : array();
-		if ( true !== (bool) ( $editorial_quality['uses_native_blocks'] ?? false ) || true === (bool) ( $editorial_quality['custom_css_required'] ?? true ) ) {
-			return new WP_Error(
-				'npcink_governance_core_article_block_quality_rejected',
-				__( 'Article block plans must use native Gutenberg blocks without custom CSS requirements.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-		if ( true === (bool) ( $responsive_quality['custom_css_required'] ?? true ) ) {
-			return new WP_Error(
-				'npcink_governance_core_article_block_responsive_quality_rejected',
-				__( 'Article block responsive quality must not require custom CSS.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
 		$validated_actions = $this->validate_draft_blocks_batch_actions(
 			$plan,
 			array(
@@ -2015,16 +1974,7 @@ final class Plan_Contract_Validator {
 			return $validated_actions;
 		}
 
-		$blocks = $validated_actions['blocks'];
-		if ( ! empty( $this->block_class_names( $blocks ) ) ) {
-			return new WP_Error(
-				'npcink_governance_core_article_block_class_rejected',
-				__( 'Article block plans must not rely on custom CSS classes.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		return true;
+		return $this->check_draft_presentation( 'article_block', $plan, $validated_actions['blocks'] );
 	}
 
 	/**
@@ -2059,26 +2009,6 @@ final class Plan_Contract_Validator {
 			);
 		}
 
-		$allowed_patterns = array(
-			'openai-style-landing' => true,
-		);
-		$allowed_presets = array(
-			'minimal-dark-light' => true,
-		);
-		$pattern_id      = sanitize_key( (string) ( $plan['pattern_id'] ?? '' ) );
-		$style_preset    = sanitize_key( (string) ( $plan['style_preset'] ?? '' ) );
-		if ( ! isset( $allowed_patterns[ $pattern_id ] ) || ! isset( $allowed_presets[ $style_preset ] ) ) {
-			return new WP_Error(
-				'npcink_governance_core_pattern_page_style_rejected',
-				__( 'Pattern page plans must use an allowlisted pattern and style preset.', 'npcink-governance-core' ),
-				array(
-					'status'       => 422,
-					'pattern_id'   => $pattern_id,
-					'style_preset' => $style_preset,
-				)
-			);
-		}
-
 		$validated_actions = $this->validate_draft_blocks_batch_actions(
 			$plan,
 			array(
@@ -2107,38 +2037,7 @@ final class Plan_Contract_Validator {
 			return $validated_actions;
 		}
 
-		$blocks = $validated_actions['blocks'];
-
-		$allowed_classes = array_fill_keys(
-			array_values(
-				array_filter(
-					array_map( array( $this, 'sanitize_block_class_name' ), (array) ( $plan['allowed_classes'] ?? array() ) )
-				)
-			),
-			true
-		);
-		if ( empty( $allowed_classes ) ) {
-			return new WP_Error(
-				'npcink_governance_core_pattern_page_class_whitelist_missing',
-				__( 'Pattern page plans must include a CSS class allowlist.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		foreach ( $this->block_class_names( $blocks ) as $class_name ) {
-			if ( ! isset( $allowed_classes[ $class_name ] ) ) {
-				return new WP_Error(
-					'npcink_governance_core_pattern_page_class_rejected',
-					__( 'Pattern page blocks may use only allowlisted CSS classes.', 'npcink-governance-core' ),
-					array(
-						'status'     => 422,
-						'class_name' => $class_name,
-					)
-				);
-			}
-		}
-
-		return true;
+		return $this->check_draft_presentation( 'pattern_page', $plan, $validated_actions['blocks'] );
 	}
 
 	/**
@@ -2752,44 +2651,72 @@ final class Plan_Contract_Validator {
 	}
 
 	/**
-	 * Returns CSS class names used by Gutenberg block attrs.
+	 * Translate installed planner rejections without trusting submitted policy.
 	 *
-	 * @param array<int,mixed> $blocks Block tree.
-	 * @return array<int,string>
+	 * @param array<string,mixed> $plan   Artifact with host-validated actions.
+	 * @param array<int,mixed>    $blocks Exact update blocks.
+	 * @return true|WP_Error
 	 */
-	private function block_class_names( array $blocks ): array {
-		$class_names = array();
-		foreach ( $blocks as $block ) {
-			if ( ! is_array( $block ) ) {
-				continue;
-			}
-			$attrs = is_array( $block['attrs'] ?? null ) ? $block['attrs'] : array();
-			foreach ( preg_split( '/\s+/', (string) ( $attrs['className'] ?? '' ) ) ?: array() as $class_name ) {
-				$class_name = $this->sanitize_block_class_name( $class_name );
-				if ( '' !== $class_name ) {
-					$class_names[] = $class_name;
-				}
-			}
-			if ( is_array( $block['innerBlocks'] ?? null ) ) {
-				$class_names = array_merge( $class_names, $this->block_class_names( array_values( $block['innerBlocks'] ) ) );
-			}
+	private function check_draft_presentation( string $section, array $plan, array $blocks ) {
+		if ( ! Proposal_Repository::has_stable_block_keys( $blocks ) ) {
+			return new WP_Error(
+				'npcink_governance_core_block_key_invalid',
+				__( 'Reviewed block keys must survive storage unchanged.', 'npcink-governance-core' ),
+				array( 'status' => 422 )
+			);
 		}
-
-		return array_values( array_unique( $class_names ) );
-	}
-
-	/**
-	 * Sanitizes a CSS class token without requiring all WordPress admin helpers in tests.
-	 *
-	 * @param mixed $class_name Raw class token.
-	 * @return string
-	 */
-	public function sanitize_block_class_name( $class_name ): string {
-		if ( function_exists( 'sanitize_html_class' ) ) {
-			return sanitize_html_class( (string) $class_name );
+		$result = is_callable( array( Draft_Block_Contract::class, 'check' ) ) ? Draft_Block_Contract::check( $section, $plan, $blocks ) : null;
+		if ( true === $result ) {
+			return true;
 		}
-
-		return preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $class_name ) ?: '';
+		$reason = is_array( $result ) ? ( $result['reason'] ?? '' ) : '';
+		return match ( $reason ) {
+			'template' => new WP_Error(
+				'npcink_governance_core_article_block_template_rejected',
+				__( 'Article block plans must use an allowlisted article template.', 'npcink-governance-core' ),
+				array( 'status' => 422 ) + array_intersect_key( $result, array( 'article_template' => true ) )
+			),
+			'profile' => new WP_Error(
+				'npcink_governance_core_article_block_responsive_profile_rejected',
+				__( 'Article block plans must use the article_standard responsive profile.', 'npcink-governance-core' ),
+				array( 'status' => 422 )
+			),
+			'editorial' => new WP_Error(
+				'npcink_governance_core_article_block_quality_rejected',
+				__( 'Article block plans must use native Gutenberg blocks without custom CSS requirements.', 'npcink-governance-core' ),
+				array( 'status' => 422 )
+			),
+			'responsive' => new WP_Error(
+				'npcink_governance_core_article_block_responsive_quality_rejected',
+				__( 'Article block responsive quality must not require custom CSS.', 'npcink-governance-core' ),
+				array( 'status' => 422 )
+			),
+			'article_class' => new WP_Error(
+				'npcink_governance_core_article_block_class_rejected',
+				__( 'Article block plans must not rely on custom CSS classes.', 'npcink-governance-core' ),
+				array( 'status' => 422 )
+			),
+			'style' => new WP_Error(
+				'npcink_governance_core_pattern_page_style_rejected',
+				__( 'Pattern page plans must use an allowlisted pattern and style preset.', 'npcink-governance-core' ),
+				array( 'status' => 422 ) + array_intersect_key( $result, array( 'pattern_id' => true, 'style_preset' => true ) )
+			),
+			'allowlist' => new WP_Error(
+				'npcink_governance_core_pattern_page_class_whitelist_missing',
+				__( 'Pattern page plans must include a CSS class allowlist.', 'npcink-governance-core' ),
+				array( 'status' => 422 )
+			),
+			'pattern_class' => new WP_Error(
+				'npcink_governance_core_pattern_page_class_rejected',
+				__( 'Pattern page blocks may use only allowlisted CSS classes.', 'npcink-governance-core' ),
+				array( 'status' => 422 ) + array_intersect_key( $result, array( 'class_name' => true ) )
+			),
+			default => new WP_Error(
+				'npcink_governance_core_plan_review_unavailable',
+				__( 'The installed provider cannot supply review evidence for this plan.', 'npcink-governance-core' ),
+				array( 'status' => 409 )
+			),
+		};
 	}
 
 	/**

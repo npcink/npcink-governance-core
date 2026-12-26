@@ -152,3 +152,6 @@ Older history: `.sisyphus/archive/`.
   proposal each in stub storage. Dedicated safety validation stays in Core.
 - Step 7 archive `c76b1a5`: reuse deletion review for summary and bounded
   audit; both branch fixtures stayed pending and matched former outputs.
+- Step 8 archives `7e5d67d` / `bb4a747`: install Toolkit `de0c59c` before
+  Core. Draft article and page choices now come from the provider. Reject
+  self-listed classes and storage key aliases; no changes to older records.

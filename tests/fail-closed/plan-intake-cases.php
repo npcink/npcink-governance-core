@@ -445,6 +445,27 @@ npcink_governance_core_fail_closed_assert( 'npcink_governance_core_media_rename_
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $pattern_page_plan = npcink_governance_core_fail_closed_pattern_page_plan();
+$pattern_id = 'npcink-abilities-toolkit/build-pattern-page-plan';
+$missing_contract = $stack['service']->create_from_plan( $pattern_id, $pattern_page_plan );
+npcink_governance_core_fail_closed_assert( is_wp_error( $missing_contract ) && 'npcink_governance_core_plan_review_unavailable' === $missing_contract->get_error_code() && 409 === $missing_contract->get_error_data()['status'] && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Missing draft contract cannot create a generic proposal.' );
+// These must fail in Core even before the provider is available.
+foreach ( array( 'commit' => true, 'post_id' => 42 ) as $field => $value ) {
+	$changed = $pattern_page_plan;
+	$changed['write_actions'][1]['input'][ $field ] = $value;
+	$denied = $stack['service']->create_from_plan( $pattern_id, $changed );
+	$reason = 'commit' === $field ? 'commit_rejected' : 'output_reference_required';
+	npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && 'npcink_governance_core_pattern_page_' . $reason === $denied->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Core independently binds draft action: ' . $field );
+}
+require __DIR__ . '/draft-block-provider.php';
+$changed = $pattern_page_plan;
+$changed['write_actions'][1]['input']['blocks'][0]['attrs']['class.Name'] = 'unlisted';
+$denied = $stack['service']->create_from_plan( $pattern_id, $changed );
+npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && 'npcink_governance_core_block_key_invalid' === $denied->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Storage may not turn a different key into an approved className.' );
+$changed = $pattern_page_plan;
+$changed['allowed_classes'][] = 'unlisted';
+$changed['write_actions'][1]['input']['blocks'][0]['innerBlocks'][0]['attrs']['className'] = 'unlisted';
+$denied = $stack['service']->create_from_plan( $pattern_id, $changed );
+npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && 'npcink_governance_core_pattern_page_class_rejected' === $denied->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Self-declared nested classes cannot expand the installed pattern list.' );
 $pattern_page_result = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-pattern-page-plan', $pattern_page_plan, array(), array( 'source' => 'abilities_pattern_page' ) );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $pattern_page_result ), 'Valid pattern page plan creates a Core proposal.' );
 npcink_governance_core_fail_closed_assert( 1 === (int) ( $pattern_page_result['proposal_count'] ?? 0 ), 'Valid pattern page plan creates one batch proposal.' );

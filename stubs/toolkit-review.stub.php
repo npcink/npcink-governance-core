@@ -2,6 +2,15 @@
 /** Optional Toolkit provider, loaded by PHPStan only. */
 namespace Npcink_Abilities_Toolkit\Support;
 
+final class Draft_Block_Contract {
+	/**
+	 * @param array<string,mixed> $plan Reviewed artifact.
+	 * @param array<int,mixed> $blocks Bound update blocks.
+	 * @return true|array<string,string>
+	 */
+	public static function check( string $section, array $plan, array $blocks ) {}
+}
+
 final class Media_Replacement_Review {
 	/**
 	 * @param array<string,mixed> $input Exact proposed adoption input.
