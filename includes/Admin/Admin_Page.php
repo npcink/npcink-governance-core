@@ -245,6 +245,7 @@ final class Admin_Page {
 
 		$selected_id    = $this->admin_query_text( 'proposal_id' );
 		$selected       = '' !== $selected_id ? $this->find_proposal_for_lookup( $selected_id ) : null;
+		$lookup_failed  = '' !== $selected_id && null === $selected && $this->admin_query_failed();
 		$view           = $this->admin_query_key( 'view' );
 		$message        = $this->admin_query_key( 'npcink_governance_core_message' );
 		$error          = $this->admin_query_key( 'npcink_governance_core_error' );
@@ -273,18 +274,16 @@ final class Admin_Page {
 			<?php if ( null !== $selected ) : ?>
 				<?php $this->render_proposal_detail( $selected ); ?>
 			<?php elseif ( '' !== $selected_id ) : ?>
-				<div class="notice notice-warning">
-					<p><?php echo esc_html__( 'Selected proposal was not found.', 'npcink-governance-core' ); ?></p>
-				</div>
-				<?php $this->render_admin_tabs( 'review' ); ?>
-				<?php $this->render_review_workbench( $selected_id ); ?>
+				<?php $this->render_admin_tabs( 'archive' ); ?>
+				<?php if ( ! $lookup_failed ) : ?>
+					<div class="notice notice-warning inline"><p><?php echo esc_html__( 'Selected proposal was not found.', 'npcink-governance-core' ); ?></p></div>
+				<?php else : ?>
+					<?php $this->admin_read_failed( true ); ?>
+				<?php endif; ?>
+				<?php $this->render_archive_view( $selected_id ); ?>
 			<?php elseif ( 'audit' === $view ) : ?>
-				<?php $audit_filters = $this->audit_filters_from_request(); ?>
-				<?php $audit_total = $this->audit->count_filtered( $audit_filters ); ?>
-				<?php $audit_filters = $this->bounded_audit_filters( $audit_filters, $audit_total ); ?>
 				<?php $this->render_admin_tabs( 'audit' ); ?>
-				<?php $this->render_activity_overview( $audit_filters ); ?>
-				<?php $this->render_governance_audit( $this->audit->list_filtered( $audit_filters ), $audit_filters, $audit_total ); ?>
+				<?php $this->render_activity_log(); ?>
 			<?php elseif ( 'archive' === $view ) : ?>
 				<?php $this->render_admin_tabs( 'archive' ); ?>
 				<?php $this->render_archive_view(); ?>
@@ -309,17 +308,14 @@ final class Admin_Page {
 	 * @return void
 	 */
 	private function render_admin_tabs( string $active ): void {
-		$tabs = array(
+		$records = in_array( $active, array( 'audit', 'archive' ), true );
+		$tabs    = array(
 			'review'   => array(
 				'label' => __( 'Review Queue', 'npcink-governance-core' ),
 				'url'   => $this->admin_url(),
 			),
-			'audit'    => array(
-				'label' => __( 'Activity Log', 'npcink-governance-core' ),
-				'url'   => $this->view_url( 'audit' ),
-			),
 			'archive'  => array(
-				'label' => __( 'History', 'npcink-governance-core' ),
+				'label' => __( 'Operation records', 'npcink-governance-core' ),
 				'url'   => $this->view_url( 'archive' ),
 			),
 			'settings' => array(
@@ -330,12 +326,36 @@ final class Admin_Page {
 		?>
 		<nav class="npcink-ai-tabs npcink-governance-core-tabs" aria-label="<?php echo esc_attr__( 'Core admin sections', 'npcink-governance-core' ); ?>">
 			<?php foreach ( $tabs as $key => $tab ) : ?>
-				<a class="npcink-ai-tab <?php echo $active === $key ? 'npcink-ai-tab-active' : ''; ?>" href="<?php echo esc_url( (string) $tab['url'] ); ?>" <?php echo $active === $key ? 'aria-current="page"' : ''; ?>>
+				<?php $current = $active === $key || ( $records && 'archive' === $key ); ?>
+				<a class="npcink-ai-tab <?php echo $current ? 'npcink-ai-tab-active' : ''; ?>" href="<?php echo esc_url( (string) $tab['url'] ); ?>" <?php echo $current ? 'aria-current="page"' : ''; ?>>
 					<?php echo esc_html( (string) $tab['label'] ); ?>
 				</a>
 			<?php endforeach; ?>
 		</nav>
+		<?php if ( $records ) : ?>
+			<nav class="npcink-governance-core-record-tabs" aria-label="<?php echo esc_attr__( 'Operation records', 'npcink-governance-core' ); ?>">
+				<a href="<?php echo esc_url( $this->view_url( 'archive' ) ); ?>" <?php echo 'archive' === $active ? 'aria-current="page"' : ''; ?>><?php echo esc_html__( 'Proposals', 'npcink-governance-core' ); ?></a>
+				<a href="<?php echo esc_url( $this->view_url( 'audit' ) ); ?>" <?php echo 'audit' === $active ? 'aria-current="page"' : ''; ?>><?php echo esc_html__( 'Activity Log', 'npcink-governance-core' ); ?></a>
+			</nav>
+		<?php endif; ?>
 		<?php
+	}
+
+	/** Inspect a repository read before any subsequent SQL clears its error. */
+	private function admin_query_failed(): bool {
+		global $wpdb;
+		return '' !== ( $wpdb->last_error ?? '' );
+	}
+
+	/** Never present an unavailable list as a successful empty result. */
+	private function admin_read_failed( bool $inconsistent = false ): bool {
+		if ( ! $inconsistent && ! $this->admin_query_failed() ) {
+			return false;
+		}
+		?>
+		<div class="notice notice-error inline"><p><?php echo esc_html__( 'Records could not be loaded. Refresh to try again.', 'npcink-governance-core' ); ?></p></div>
+		<?php
+		return true;
 	}
 
 	/**
@@ -927,7 +947,7 @@ final class Admin_Page {
 		}
 
 		$proposal = $this->proposals->find( $lookup_id );
-		if ( null !== $proposal ) {
+		if ( null !== $proposal || $this->admin_query_failed() ) {
 			return $proposal;
 		}
 
@@ -1326,22 +1346,6 @@ final class Admin_Page {
 	}
 
 	/**
-	 * Returns a proposal age label.
-	 *
-	 * @param array<string,mixed> $proposal Proposal row.
-	 * @return string
-	 */
-	private function proposal_age_label( array $proposal ): string {
-		$created = strtotime( (string) ( $proposal['created_at'] ?? '' ) );
-		if ( false === $created ) {
-			return __( 'Unknown', 'npcink-governance-core' );
-		}
-
-		$seconds = max( 0, time() - $created );
-		return $this->duration_label( $seconds );
-	}
-
-	/**
 	 * Returns a proposal expiry label.
 	 *
 	 * @param array<string,mixed> $proposal Proposal row.
@@ -1467,6 +1471,9 @@ final class Admin_Page {
 	 * @return string
 	 */
 	private function detail_url( string $proposal_id ): string {
+		if ( 'archive' === $this->admin_query_key( 'view' ) ) {
+			return $this->admin_url( array_merge( $this->record_return_args(), array( 'proposal_id' => $proposal_id ) ) );
+		}
 		$args        = array( 'proposal_id' => $proposal_id );
 		$review_page = $this->page_from_request( 'review_page' );
 		if ( $review_page > 1 ) {

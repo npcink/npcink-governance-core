@@ -42,7 +42,11 @@ trait Admin_Proposal_Detail_View {
 			)
 		);
 		?>
-		<p><a href="<?php echo esc_url( $this->queue_url( max( 1, $this->page_from_request( 'review_page' ) ) ) ); ?>">&larr; <?php echo esc_html__( 'Back to review queue', 'npcink-governance-core' ); ?></a></p>
+		<?php if ( 'archive' === $this->admin_query_key( 'view' ) ) : ?>
+			<p><a href="<?php echo esc_url( $this->admin_url( $this->record_return_args() ) ); ?>">&larr; <?php echo esc_html__( 'Operation records', 'npcink-governance-core' ); ?></a></p>
+		<?php else : ?>
+			<p><a href="<?php echo esc_url( $this->queue_url( max( 1, $this->page_from_request( 'review_page' ) ) ) ); ?>">&larr; <?php echo esc_html__( 'Back to review queue', 'npcink-governance-core' ); ?></a></p>
+		<?php endif; ?>
 		<h2><?php echo esc_html__( 'Proposal Detail', 'npcink-governance-core' ); ?></h2>
 		<p class="npcink-governance-core-subtle npcink-governance-core-copy-width"><?php echo esc_html__( 'Review the governance record, action plan, and audit evidence for this proposal.', 'npcink-governance-core' ); ?></p>
 		<?php $this->render_proposal_summary_panel( $proposal ); ?>
@@ -225,12 +229,7 @@ trait Admin_Proposal_Detail_View {
 	 * @return string
 	 */
 	private function proposal_detail_tab_url( array $proposal, string $tab ): string {
-		return $this->admin_url(
-			array(
-				'proposal_id'  => (string) ( $proposal['proposal_id'] ?? '' ),
-				'proposal_tab' => $tab,
-			)
-		);
+		return add_query_arg( 'proposal_tab', $tab, $this->detail_url( (string) ( $proposal['proposal_id'] ?? '' ) ) );
 	}
 
 	/**

@@ -22,7 +22,7 @@ Status: MVP architecture.
 | `Request_Context` | Request-scoped app attribution for proposals and audit events. |
 | `Observability` | Local metadata-only action bridge for bounded operational collection by other local plugins. |
 | REST controllers | Minimal admin-facing REST API. |
-| `Admin_Page` and private view traits | Minimal WordPress admin screen for governance status, pending proposal review, focused proposal detail, recent activity, full audit inspection, and Core app-key management. |
+| `Admin_Page` and private view traits | Minimal WordPress admin screen for governance status, pending proposal review, focused proposal detail, read-only operation records, full audit inspection, and Core app-key management. |
 
 ## Data Tables
 

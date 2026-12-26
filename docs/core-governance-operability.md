@@ -109,7 +109,7 @@ pending proposals that have been superseded by a safer batch review.
 
 Pending proposals expire automatically after the Core pending review TTL. Core
 marks stale rows as `expired`, records `proposal.expired`, and removes them
-from the default review queue. The `History` admin tab keeps stale records
+from the default review queue. The expired/archived filter under `Operation records` keeps stale records
 visible without letting them crowd active review work.
 
 The current admin surface treats expired and previously archived proposals as
@@ -121,12 +121,11 @@ execute an ability or final WordPress mutation.
 
 ### Activity Log Admin View
 
-`Npcink AI -> Core` keeps recent activity on the default review workbench and
-links to a dedicated `Activity Log` view for full inspection. It is an operator
-view over Core audit records, not an AI request log viewer.
+`Npcink AI -> Core -> Operation records` lists one row per non-pending
+proposal. Approval is not execution. Filter by status, open a proposal by ID,
+or use the dedicated `Activity Log` for individual events, including sensitive
+reads and system events. The review queue does not fetch recent activity.
 
-The default view shows one latest recent activity row and links to the full
-activity log instead of rendering another audit table on the review workbench.
 The full activity view keeps low-value read/list events hidden by default,
 shows user-facing activity labels in the main table, and opens with a compact
 filter toolbar for:

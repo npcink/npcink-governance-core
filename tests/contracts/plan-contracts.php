@@ -414,7 +414,7 @@ foreach ( array_unique( $governance_event_literal_matches[0] ) as $governance_ev
 	$governance_event_name = trim( $governance_event_literal, "'" );
 	npcink_governance_core_assert( 2 <= preg_match_all( "/'" . preg_quote( $governance_event_name, '/' ) . "'\s*=> __\(/", $admin_page ), 'Admin audit surfaces label and filter every emitted governance event: ' . $governance_event_name );
 }
-npcink_governance_core_assert( false !== strpos( $admin_page, 'Expired unreviewed' ) && false !== strpos( $admin_page, "'audit_event_name' => 'proposal.expired'" ) && false !== strpos( $admin_page, 'Review expired requests' ) && false !== strpos( $admin_page, 'PENDING_TTL_SECONDS / HOUR_IN_SECONDS' ), 'Admin review queue surfaces expired-unreviewed proposals with a filtered activity link.' );
+npcink_governance_core_assert( false !== strpos( $admin_page, 'Expired or archived' ) && false !== strpos( $admin_page, 'Proposal_Repository::STATUS_EXPIRED, Proposal_Repository::STATUS_ARCHIVED' ) && false !== strpos( $admin_page, 'proposal.expired' ), 'Expired proposals remain discoverable in records and audit.' );
 
 
 npcink_governance_core_assert( false !== strpos( $rest_api_contract, "npcink_governance_core_evidence_query_failed" ), "Evidence lookup failures are distinct from missing handoffs." );

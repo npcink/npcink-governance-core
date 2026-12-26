@@ -55,10 +55,6 @@ msgstr "审核队列"
 msgid "Activity Log"
 msgstr "活动记录"
 
-#: includes/Admin/Admin_Page.php:322 includes/Admin/Admin_Page.php:2129
-msgid "History"
-msgstr "历史记录"
-
 #: includes/Admin/Admin_Page.php:326 includes/Admin/Admin_Page.php:642
 #: includes/Admin/Admin_Page.php:2024 includes/Plugin.php:311
 msgid "Settings"
@@ -67,18 +63,6 @@ msgstr "设置"
 #: includes/Admin/Admin_Page.php:331
 msgid "Core admin sections"
 msgstr "Core 管理区段"
-
-#: includes/Admin/Admin_Page.php:422
-msgid "Older than 24 hours"
-msgstr "超过 24 小时"
-
-#: includes/Admin/Admin_Page.php:423
-msgid "Older than 7 days"
-msgstr "超过 7 天"
-
-#: includes/Admin/Admin_Page.php:424
-msgid "Older than 30 days"
-msgstr "超过 30 天"
 
 #: includes/Admin/Admin_Page.php:429
 msgid "Ability"
@@ -108,68 +92,16 @@ msgstr "清除筛选"
 msgid "Needs review"
 msgstr "待审核"
 
-#: includes/Admin/Admin_Page.php:470
-msgid "Pending proposals waiting for an administrator decision."
-msgstr "等待管理员决策的待审提案。"
-
-#: includes/Admin/Admin_Page.php:472
-msgid "Expired unreviewed"
-msgstr "过期未审"
-
-#: includes/Admin/Admin_Page.php:472
-msgid ""
-"Proposals that expired while waiting for a decision. The filtered activity "
-"view lists each expiry."
-msgstr "在等待决策期间过期的提案。筛选后的活动视图列出每一次过期。"
-
 #: includes/Admin/Admin_Page.php:474 includes/Admin/Admin_Page.php:4350
 #: includes/Admin/Admin_Page.php:5222
 msgid "Approved"
 msgstr "已批准"
-
-#: includes/Admin/Admin_Page.php:474
-msgid ""
-"Approved proposals waiting for Adapter preflight or execution record. The "
-"activity log shows recent decision events."
-msgstr "等待 Adapter 预检或执行记录的已批准提案。活动记录显示最近的决策事件。"
 
 #: includes/Admin/Admin_Page.php:475 includes/Admin/Admin_Page.php:4374
 #: includes/Admin/Admin_Page.php:4736 includes/Admin/Admin_Page.php:4793
 #: includes/Admin/Admin_Page.php:5227
 msgid "Execution failed"
 msgstr "执行失败"
-
-#: includes/Admin/Admin_Page.php:475
-msgid ""
-"Adapter-reported failures that need operator follow-up. The activity log "
-"shows recent failure events."
-msgstr "需要操作员跟进的 Adapter 报告失败。活动记录显示最近的失败事件。"
-
-#: includes/Admin/Admin_Page.php:477
-msgid "Sensitive reads"
-msgstr "敏感读请求"
-
-#: includes/Admin/Admin_Page.php:477
-msgid ""
-"Pending sensitive read requests waiting for approval. The linked activity "
-"view lists every created request."
-msgstr "等待批准的敏感读请求。链接的活动视图列出所有已创建的请求。"
-
-#: includes/Admin/Admin_Page.php:479
-msgid "Audit events"
-msgstr "审计事件"
-
-#: includes/Admin/Admin_Page.php:479
-msgid "Governance events in the last 30 days, excluding list and view noise."
-msgstr "最近 30 天的治理事件（不含列表与查看噪音）。"
-
-#: includes/Admin/Admin_Page.php:536
-msgid "Proposal lookup"
-msgstr "提案查询"
-
-#: includes/Admin/Admin_Page.php:537
-msgid "Open a Core proposal by display ID or full proposal ID."
-msgstr "通过展示 ID 或完整提案 ID 打开 Core 提案。"
 
 #: includes/Admin/Admin_Page.php:541 includes/Admin/Admin_Page.php:1044
 #: includes/Admin/Admin_Page.php:3368 includes/Admin/Admin_Page.php:4462
@@ -306,40 +238,6 @@ msgstr "操作"
 #: includes/Admin/Admin_Page.php:690
 msgid "No pending requests match the current filters."
 msgstr "没有符合当前筛选的待处理请求。"
-
-#: includes/Admin/Admin_Page.php:701
-msgid "No requests need review."
-msgstr "无待审核请求。"
-
-#: includes/Admin/Admin_Page.php:702
-msgid ""
-"Find a proposal by ID, inspect recent activity, or open historical records "
-"when you need audit context."
-msgstr "可通过提案 ID 查找，查看最近活动，或打开历史记录获取审计上下文。"
-
-#. translators: 1: expired proposal count, 2: pending TTL hours.
-#: includes/Admin/Admin_Page.php:709
-#, php-format
-msgid ""
-"%1$d proposal expired without a review decision. Pending proposals expire "
-"after %2$d hours of waiting."
-msgid_plural ""
-"%1$d proposals expired without a review decision. Pending proposals expire "
-"after %2$d hours of waiting."
-msgstr[0] "%1$d 个提案未经审核即过期。待审核提案在等待 %2$d 小时后过期。"
-msgstr[1] "%1$d 个提案未经审核即过期。待审核提案在等待 %2$d 小时后过期。"
-
-#: includes/Admin/Admin_Page.php:714
-msgid "Review expired requests"
-msgstr "查看过期请求"
-
-#: includes/Admin/Admin_Page.php:719
-msgid "Open activity log"
-msgstr "打开活动日志"
-
-#: includes/Admin/Admin_Page.php:720
-msgid "Open history"
-msgstr "打开历史记录"
 
 #. translators: %s: full proposal id.
 #: includes/Admin/Admin_Page.php:736 includes/Admin/Admin_Page.php:2165
@@ -784,26 +682,10 @@ msgstr "Smoke 测试"
 msgid "Plan batch"
 msgstr "计划批次"
 
-#: includes/Admin/Admin_Page.php:1566
-msgid "Recent Activity"
-msgstr "最近活动"
-
-#: includes/Admin/Admin_Page.php:1567
-msgid "Latest Core governance events. Full audit is in its own tab."
-msgstr "最新 Core 治理事件。完整审计位于单独标签页。"
-
-#: includes/Admin/Admin_Page.php:1571
-msgid "No recent governance activity."
-msgstr "没有最近的治理活动。"
-
 #: includes/Admin/Admin_Page.php:1582 includes/Admin/Admin_Page.php:4520
 #: includes/Admin/Admin_Page.php:4836
 msgid "System"
 msgstr "系统"
-
-#: includes/Admin/Admin_Page.php:1589
-msgid "Open full audit"
-msgstr "打开完整审计"
 
 #: includes/Admin/Admin_Page.php:1604
 msgid "Client access tokens"
@@ -1014,19 +896,9 @@ msgstr "使令牌失效"
 msgid "No action"
 msgstr "无操作"
 
-#: includes/Admin/Admin_Page.php:2130
-msgid ""
-"Expired requests are kept as historical records after they leave the active "
-"review queue."
-msgstr "过期请求离开活动审核队列后会作为历史记录保留。"
-
 #: includes/Admin/Admin_Page.php:2148
 msgid "Proposal"
 msgstr "提案"
-
-#: includes/Admin/Admin_Page.php:2157
-msgid "No historical proposals."
-msgstr "没有历史提案。"
 
 #: includes/Admin/Admin_Page.php:2234
 msgid "Active"
@@ -4393,3 +4265,61 @@ msgstr "无法存储应用密钥。"
 #: includes/Audit/Audit_Log_Repository.php:190 includes/Governance/Proposal_Repository.php:531
 msgid "Governance evidence could not be verified."
 msgstr "无法核实治理记录。"
+
+#: build/npcink-governance-core/includes/Admin/Admin_Page.php:318
+#: build/npcink-governance-core/includes/Admin/Admin_Page.php:336
+#: build/npcink-governance-core/includes/Admin/Admin_Proposal_Detail_View.php:46
+#: includes/Admin/Admin_Page.php:318 includes/Admin/Admin_Page.php:336
+#: includes/Admin/Admin_Proposal_Detail_View.php:46
+msgid "Operation records"
+msgstr "操作记录"
+
+#: build/npcink-governance-core/includes/Admin/Admin_Page.php:337
+#: includes/Admin/Admin_Page.php:337
+msgid "Proposals"
+msgstr "操作提案"
+
+#: build/npcink-governance-core/includes/Admin/Admin_Page.php:356
+#: includes/Admin/Admin_Page.php:356
+msgid "Records could not be loaded. Refresh to try again."
+msgstr "无法加载记录，请刷新后重试。"
+
+#: build/npcink-governance-core/includes/Admin/Admin_Review_View.php:37
+#: includes/Admin/Admin_Review_View.php:37
+msgid "Pending sensitive reads"
+msgstr "待授权的敏感读取"
+
+#: build/npcink-governance-core/includes/Admin/Admin_Review_View.php:65
+#: includes/Admin/Admin_Review_View.php:65
+msgid "No proposals need review."
+msgstr "暂无待审核的操作"
+
+#: build/npcink-governance-core/includes/Admin/Admin_Review_View.php:66
+#: includes/Admin/Admin_Review_View.php:66
+msgid "View operation records"
+msgstr "查看操作记录"
+
+#: build/npcink-governance-core/includes/Admin/Admin_Review_View.php:170
+#: includes/Admin/Admin_Review_View.php:170
+msgid "Older than 1 hour"
+msgstr "超过 1 小时"
+
+#: build/npcink-governance-core/includes/Admin/Admin_Review_View.php:171
+#: includes/Admin/Admin_Review_View.php:171
+msgid "Older than 12 hours"
+msgstr "超过 12 小时"
+
+#: build/npcink-governance-core/includes/Admin/Admin_Settings_And_Archive_View.php:256
+#: includes/Admin/Admin_Settings_And_Archive_View.php:256
+msgid "All reviewed and expired proposals"
+msgstr "全部已审核及过期提案"
+
+#: build/npcink-governance-core/includes/Admin/Admin_Settings_And_Archive_View.php:258
+#: includes/Admin/Admin_Settings_And_Archive_View.php:258
+msgid "Expired or archived"
+msgstr "已过期或已归档"
+
+#: build/npcink-governance-core/includes/Admin/Admin_Settings_And_Archive_View.php:279
+#: includes/Admin/Admin_Settings_And_Archive_View.php:279
+msgid "No matching proposals."
+msgstr "没有符合条件的提案。"

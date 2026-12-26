@@ -57,11 +57,6 @@ msgstr ""
 msgid "Activity Log"
 msgstr ""
 
-#: includes/Admin/Admin_Page.php:322
-#: includes/Admin/Admin_Page.php:2129
-msgid "History"
-msgstr ""
-
 #: includes/Admin/Admin_Page.php:326
 #: includes/Admin/Admin_Page.php:642
 #: includes/Admin/Admin_Page.php:2024
@@ -71,18 +66,6 @@ msgstr ""
 
 #: includes/Admin/Admin_Page.php:331
 msgid "Core admin sections"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:422
-msgid "Older than 24 hours"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:423
-msgid "Older than 7 days"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:424
-msgid "Older than 30 days"
 msgstr ""
 
 #: includes/Admin/Admin_Page.php:429
@@ -115,26 +98,10 @@ msgstr ""
 msgid "Needs review"
 msgstr ""
 
-#: includes/Admin/Admin_Page.php:470
-msgid "Pending proposals waiting for an administrator decision."
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:472
-msgid "Expired unreviewed"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:472
-msgid "Proposals that expired while waiting for a decision. The filtered activity view lists each expiry."
-msgstr ""
-
 #: includes/Admin/Admin_Page.php:474
 #: includes/Admin/Admin_Page.php:4350
 #: includes/Admin/Admin_Page.php:5222
 msgid "Approved"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:474
-msgid "Approved proposals waiting for Adapter preflight or execution record. The activity log shows recent decision events."
 msgstr ""
 
 #: includes/Admin/Admin_Page.php:475
@@ -143,34 +110,6 @@ msgstr ""
 #: includes/Admin/Admin_Page.php:4793
 #: includes/Admin/Admin_Page.php:5227
 msgid "Execution failed"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:475
-msgid "Adapter-reported failures that need operator follow-up. The activity log shows recent failure events."
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:477
-msgid "Sensitive reads"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:477
-msgid "Pending sensitive read requests waiting for approval. The linked activity view lists every created request."
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:479
-msgid "Audit events"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:479
-msgid "Governance events in the last 30 days, excluding list and view noise."
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:536
-msgid "Proposal lookup"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:537
-msgid "Open a Core proposal by display ID or full proposal ID."
 msgstr ""
 
 #: includes/Admin/Admin_Page.php:541
@@ -304,34 +243,6 @@ msgstr ""
 
 #: includes/Admin/Admin_Page.php:690
 msgid "No pending requests match the current filters."
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:701
-msgid "No requests need review."
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:702
-msgid "Find a proposal by ID, inspect recent activity, or open historical records when you need audit context."
-msgstr ""
-
-#. translators: 1: expired proposal count, 2: pending TTL hours.
-#: includes/Admin/Admin_Page.php:709
-#, php-format
-msgid "%1$d proposal expired without a review decision. Pending proposals expire after %2$d hours of waiting."
-msgid_plural "%1$d proposals expired without a review decision. Pending proposals expire after %2$d hours of waiting."
-msgstr[0] ""
-msgstr[1] ""
-
-#: includes/Admin/Admin_Page.php:714
-msgid "Review expired requests"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:719
-msgid "Open activity log"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:720
-msgid "Open history"
 msgstr ""
 
 #. translators: %s: full proposal id.
@@ -803,26 +714,10 @@ msgstr ""
 msgid "Plan batch"
 msgstr ""
 
-#: includes/Admin/Admin_Page.php:1566
-msgid "Recent Activity"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:1567
-msgid "Latest Core governance events. Full audit is in its own tab."
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:1571
-msgid "No recent governance activity."
-msgstr ""
-
 #: includes/Admin/Admin_Page.php:1582
 #: includes/Admin/Admin_Page.php:4520
 #: includes/Admin/Admin_Page.php:4836
 msgid "System"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:1589
-msgid "Open full audit"
 msgstr ""
 
 #: includes/Admin/Admin_Page.php:1604
@@ -1024,16 +919,8 @@ msgstr ""
 msgid "No action"
 msgstr ""
 
-#: includes/Admin/Admin_Page.php:2130
-msgid "Expired requests are kept as historical records after they leave the active review queue."
-msgstr ""
-
 #: includes/Admin/Admin_Page.php:2148
 msgid "Proposal"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:2157
-msgid "No historical proposals."
 msgstr ""
 
 #: includes/Admin/Admin_Page.php:2234
@@ -3827,4 +3714,62 @@ msgstr ""
 
 #: includes/Audit/Audit_Log_Repository.php:190 includes/Governance/Proposal_Repository.php:531
 msgid "Governance evidence could not be verified."
+msgstr ""
+
+#: build/npcink-governance-core/includes/Admin/Admin_Page.php:318
+#: build/npcink-governance-core/includes/Admin/Admin_Page.php:336
+#: build/npcink-governance-core/includes/Admin/Admin_Proposal_Detail_View.php:46
+#: includes/Admin/Admin_Page.php:318 includes/Admin/Admin_Page.php:336
+#: includes/Admin/Admin_Proposal_Detail_View.php:46
+msgid "Operation records"
+msgstr ""
+
+#: build/npcink-governance-core/includes/Admin/Admin_Page.php:337
+#: includes/Admin/Admin_Page.php:337
+msgid "Proposals"
+msgstr ""
+
+#: build/npcink-governance-core/includes/Admin/Admin_Page.php:356
+#: includes/Admin/Admin_Page.php:356
+msgid "Records could not be loaded. Refresh to try again."
+msgstr ""
+
+#: build/npcink-governance-core/includes/Admin/Admin_Review_View.php:37
+#: includes/Admin/Admin_Review_View.php:37
+msgid "Pending sensitive reads"
+msgstr ""
+
+#: build/npcink-governance-core/includes/Admin/Admin_Review_View.php:65
+#: includes/Admin/Admin_Review_View.php:65
+msgid "No proposals need review."
+msgstr ""
+
+#: build/npcink-governance-core/includes/Admin/Admin_Review_View.php:66
+#: includes/Admin/Admin_Review_View.php:66
+msgid "View operation records"
+msgstr ""
+
+#: build/npcink-governance-core/includes/Admin/Admin_Review_View.php:170
+#: includes/Admin/Admin_Review_View.php:170
+msgid "Older than 1 hour"
+msgstr ""
+
+#: build/npcink-governance-core/includes/Admin/Admin_Review_View.php:171
+#: includes/Admin/Admin_Review_View.php:171
+msgid "Older than 12 hours"
+msgstr ""
+
+#: build/npcink-governance-core/includes/Admin/Admin_Settings_And_Archive_View.php:256
+#: includes/Admin/Admin_Settings_And_Archive_View.php:256
+msgid "All reviewed and expired proposals"
+msgstr ""
+
+#: build/npcink-governance-core/includes/Admin/Admin_Settings_And_Archive_View.php:258
+#: includes/Admin/Admin_Settings_And_Archive_View.php:258
+msgid "Expired or archived"
+msgstr ""
+
+#: build/npcink-governance-core/includes/Admin/Admin_Settings_And_Archive_View.php:279
+#: includes/Admin/Admin_Settings_And_Archive_View.php:279
+msgid "No matching proposals."
 msgstr ""

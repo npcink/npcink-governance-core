@@ -5,21 +5,6 @@ bounded: when it holds more than 10 session entries, move the oldest
 entries into `.sisyphus/archive/<session-month>.md` at closeout.
 Older history: `.sisyphus/archive/`.
 
-# 2026-10-17 - Two channel/reconciliation docs commits merged as PR183
-
-- **Published**: 210391f/c92707a, seven docs/evidence files; #183 protected
-  auto-merge6de76163, exact topic/squash trees equal; required Static/body pass.
-- **Review/gates**: Core55/207, metadata/wporg and docs checks pass. LocalOCR
-  180s timeout; CI2/2 failed zero tokens/comments. Coverage gap recorded; no
-  completed external review, retry, workflow/protection change or bypass.
-- **Preserve/next**: original branches, origin backups, all tags/fixedRC2;
-  other owner work and dated follow-ups independent. No sibling mutation,
-  owner message, runtime/acceptance/deployment/tag action. Published topic kept.
-- **Receipt**: docs/history/core-channel-weekly-publication-2026-10-17.md +JSON;
-  old two-commit backlog closed; one new local record for next weekly batch.
-  Merged-SHA Static contracts passed (run39018504300); local receipt gate
-  verification recorded at closeout.
-
 # 2026-10-17 - 16:52 follow-up: coverage intact, no new scan advancement
 
 - **Adapter**: API08:52:47Z still no0.4.3 offering; public info/package0.4.3.
@@ -150,3 +135,14 @@ Older history: `.sisyphus/archive/`.
   read only and correct the adoption planner ID. All 22 names verified against
   119 registration, not usage. Live site still POST-only; candidate smoke and
   real writes await an isolated window. See Phase 0 closeout for evidence.
+
+# 2026-12-26 - Review-first admin and operation records
+
+- Baseline `7faba34` includes #207. Previous pending note superseded: isolated
+  settings/receipt checks completed with Adapter #147, not a resident switch.
+- Removed dashboard reads, grouped proposals and activity under records,
+  preserved read/failure alerts, historical evidence and settings. No domain
+  policy, lifecycle, REST, schema or execution changes. See admin-surface-standard.
+- Local tests, static analysis, WP.org guard and isolated view fixtures passed.
+  Pending: coordinated development-site switch and authenticated PC acceptance.
+  Revert the admin change as a unit, never replay a proposal.

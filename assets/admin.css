@@ -1,4 +1,5 @@
-.npcink-governance-core-tabs {
+.npcink-ai-tabs.npcink-governance-core-tabs {
+	max-width: 1100px;
 	margin-bottom: 16px;
 }
 
@@ -177,43 +178,59 @@
 	line-height: 1.4;
 }
 
-.npcink-governance-core-workbench-toolbar {
-	display: grid;
-	grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr);
-	gap: 12px;
-	margin: 0 0 16px;
-}
-
-.npcink-governance-core-utility-panel {
+.npcink-governance-core-record-tabs,
+.npcink-governance-core-record-tools,
+.npcink-governance-core-record-tools form {
 	display: flex;
-	flex-direction: column;
-	gap: 10px;
-	box-sizing: border-box;
-	min-width: 0;
-	padding: 12px;
-	background: #fff;
-	border: 1px solid #dcdcde;
-}
-
-.npcink-governance-core-utility-panel-stretch {
-	height: 100%;
-}
-
-.npcink-governance-core-recent-activity-list {
-	margin: 0;
-	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	list-style: none;
-}
-
-.npcink-governance-core-recent-activity-list li {
-	display: flex;
+	align-items: center;
 	flex-wrap: wrap;
 	gap: 8px;
-	align-items: baseline;
+}
+
+.npcink-governance-core-record-tabs {
+	gap: 18px;
+	margin: 16px 0;
+}
+
+.npcink-governance-core-record-tabs [aria-current] {
+	font-weight: 600;
+	color: #1d2327;
+	text-decoration: none;
+}
+
+.npcink-governance-core-record-tools {
+	justify-content: space-between;
+	max-width: 1100px;
+	margin-bottom: 12px;
+}
+
+.npcink-governance-core-record-tools form {
 	margin: 0;
+	min-width: 0;
+}
+
+.npcink-governance-core-record-tools input,
+.npcink-governance-core-record-tools select,
+.npcink-governance-core-review-filters select {
+	max-width: 100%;
+	min-width: 0;
+}
+
+.npcink-governance-core-table-scroll {
+	max-width: 1100px;
+	overflow-x: auto;
+}
+
+.npcink-governance-core-table-scroll .npcink-governance-core-review-table {
+	min-width: 860px;
+}
+
+.npcink-governance-core-table-scroll .npcink-governance-core-archive-table {
+	min-width: 760px;
+}
+
+.npcink-governance-core-table-scroll td {
+	overflow-wrap: anywhere;
 }
 
 .npcink-governance-core-system-settings {
@@ -670,11 +687,6 @@
 	border: 1px solid #dcdcde;
 }
 
-.npcink-governance-core-secondary-row-main {
-	flex: 1;
-	min-width: 260px;
-}
-
 .npcink-governance-core-review-table {
 	table-layout: fixed;
 }
@@ -858,15 +870,20 @@
 .npcink-governance-core-empty-state {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-	padding: 18px;
-	text-align: left;
+	align-items: center;
+	gap: 12px;
+	max-width: 1100px;
+	box-sizing: border-box;
+	padding: 48px 16px;
+	border: 1px solid #dcdcde;
+	background: #fff;
+	text-align: center;
 }
 
-.npcink-governance-core-empty-actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 10px 16px;
+.npcink-governance-core-empty-state strong {
+	color: #1d2327;
+	font-size: 16px;
+	line-height: 1.5;
 }
 
 .npcink-governance-core-status-badge,
@@ -891,8 +908,13 @@
 	color: #553b00;
 }
 
+.npcink-governance-core-status-approved {
+	border-color: #72aee6;
+	background: #f0f6fc;
+	color: #135e96;
+}
+
 .npcink-governance-core-status-active,
-.npcink-governance-core-status-approved,
 .npcink-governance-core-status-executed,
 .npcink-governance-core-risk-read,
 .npcink-governance-core-risk-low {
@@ -1266,7 +1288,6 @@
 	.npcink-governance-core-token-form-grid,
 	.npcink-governance-core-token-advanced-grid,
 	.npcink-governance-core-token-rate-fields,
-	.npcink-governance-core-workbench-toolbar,
 	.npcink-governance-core-proposal-summary,
 	.npcink-governance-core-detail-groups,
 	.npcink-governance-core-audit-outcome-grid {
@@ -1362,5 +1383,5 @@
 }
 
 .npcink-governance-core-review-filters select {
-	min-width: 180px;
+	min-width: min(180px, 100%);
 }
