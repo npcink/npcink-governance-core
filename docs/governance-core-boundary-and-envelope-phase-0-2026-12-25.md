@@ -645,3 +645,23 @@ Scope: provider, plan intake, analysis stub, tests and docs only. No UI, data,
 authorization, runtime, Adapter, Toolkit, Cloud or site changes. Install Toolbox
 first; roll back Core first to the above baseline. Reopen host field selection
 only for proven governance requirements, not for missing installations.
+
+Step 6 local result: Core `0025cb4`, Toolbox `59f64ca4`, Toolkit `54847bc`,
+Adapter `64f7430` passed the clean four-repo matrix. All four snapshots match
+including key order. Two Toolbox producer test outputs (single and two-article
+batch) each created one stub proposal. Missing projector: 409, zero rows.
+Core and Toolbox PHPStan passed. Toolbox origin advanced to `51bde9e2` during
+checks; results are for the pinned candidate only, not the new upstream tree.
+
+### Step 7 — one bounded deletion description (before implementation)
+
+Core `0025cb4`: flagged_media_removal_preview currently scans validated actions
+three times: review, batch summary and plan_ingested audit. Reuse the one
+host-created review context for the latter two; no submitted preview override.
+Keep description-only audit, separate backup and no-backup proof, manual
+approval and independent preflight checks. No change to public fields, policy,
+providers, storage, execution, translations, UI or live data. Scope: plan
+service, shared test fixture, static and fault cases. Compare both branches
+with and without references, check pending and audit redaction, run Core gates
+and matrix. Revert this Core change alone on drift. Reopen separate extraction
+only if a consumer requires independently sourced evidence.
