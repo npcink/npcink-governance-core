@@ -595,3 +595,21 @@ paired fault suite, both test:all and PHPStan gates and Toolkit level-4 ratchet
 passed. No live execution. Discovered a separate contract gap: Toolkit's rename
 fixture also emits a reference patch; Core intentionally accepts one rename
 only. Keep multi-action denial until execution and rollback are proven.
+
+### Step 5 — remove divergent scope handling and repeated binding code
+
+Baseline Core `cfb5a01`, Toolkit `6722c5f`. Toolkit build_plan_action and Core
+per-action AND batch assembly apply sanitize_key to dotted scope evidence,
+while replacement has a special repair loop. Use text-preserving scope values
+from the planner; validate supplied lists before creating any proposals and
+reuse once in batch. Scope hints never grant authority. Remove the special
+repair loop only after checking replacement and ordinary cases. Separately,
+Proposal_Service and Commit_Preflight_Service have byte-identical ability
+fingerprints and share identical canonicalization with Read_Request_Service.
+Consolidate these methods in one pure helper; preserve persisted values,
+read grant semantics and the distinct order-sensitive Adapter handoff hash.
+No change to risk, routes, UI, schema, execution, site or other repositories.
+Gate: compare existing capability bindings, malformed scopes, unchanged read,
+replay, destructive and paired gates, matrix. Revert both code changes as a
+pair; don't rewrite old records. Reopen separate logic only for distinct
+contract semantics.
