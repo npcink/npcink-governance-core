@@ -563,3 +563,24 @@ switch, model call, index job or business-data write. Pending: confirm
 isolated 119 window; use disposable fixtures only, check in-flight receipts
 before rollback and discard only authorized test resources. The remaining
 planner decisions require call and permission evidence before retirement.
+
+### Step 4 — review facts, change envelope and removal archive
+
+Before implementation: Core `ee55135` Plan_Proposal_Service assembles the same
+plan evidence independently for each action and again for the batch. Nine
+Toolkit projections mix product field selection with host write-path labels:
+media optimization, adoption enhancement, rename, article optimization,
+article blocks, pattern page, block theme, content metadata and audio adoption.
+The existing `/proposals/from-plan` route, review clients, policy evaluator,
+Adapter and stored history consume these shapes. Captured 11 old projections
+(including three theme variants) before removing the private builders.
+
+Move field selection to an installed Toolkit `7b8b787` Support helper. Reuse
+one projection per validated plan; preserve action-only contexts, redaction,
+policy, host-controlled write labels and per-action ALT evidence. No dynamic
+callback from requests. Missing provider must stop new affected intake; no
+fallback, backfill, schema, UI, execution, site or other repo changes. Files:
+plan intake, provider helper, analysis stubs, docs and tests. Verify old/new
+fixtures, missing provider, denial, single/batch, both repo gates and clean
+matrix. Upgrade Toolkit first. Roll back Core to `ee55135` before reverting
+Toolkit. Reopen host projection only for demonstrated governance requirements.
