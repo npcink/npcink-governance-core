@@ -629,3 +629,19 @@ Roll back Steps 4–5 to Core `ee55135` first, then Toolkit `7b8b787`.
 Next: trace Toolbox article and knowledge review consumers and the remaining
 media summaries, specialized validators and persisted fields. Do not remove
 admission checks or start UI work before the architecture exit gate above.
+
+### Step 6 — Toolbox review fields (pre-change envelope)
+
+Core `8d35368` assembles four Toolbox sections in Plan_Proposal_Service after
+Plan_Contract_Validator admission. Toolbox `8b990633` still registers and builds
+all four; Adapter advertises them and Admin_Proposal_Detail_View consumes
+stored article evidence. Keep those shapes and routes. Replace the four host
+builders with a single projection on the installed Provider_Workflow_Plans_Service;
+no request callbacks or generic fallback. Core supplies and enforces limits,
+write posture, sanitization, validation and approval. Fail before persistence
+when unavailable. Compare all four old snapshots and producer fixtures, check
+missing provider and both standalone/paired gates, run clean four-repo matrix.
+Scope: provider, plan intake, analysis stub, tests and docs only. No UI, data,
+authorization, runtime, Adapter, Toolkit, Cloud or site changes. Install Toolbox
+first; roll back Core first to the above baseline. Reopen host field selection
+only for proven governance requirements, not for missing installations.
