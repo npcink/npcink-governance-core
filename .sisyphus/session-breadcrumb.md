@@ -150,3 +150,5 @@ Older history: `.sisyphus/archive/`.
 - Step 6 archive `b2b0070`: pair with Toolbox `59f64ca4` first. All four old
   review sections matched; ordinary and batch producer samples created one
   proposal each in stub storage. Dedicated safety validation stays in Core.
+- Step 7 archive `c76b1a5`: reuse deletion review for summary and bounded
+  audit; both branch fixtures stayed pending and matched former outputs.

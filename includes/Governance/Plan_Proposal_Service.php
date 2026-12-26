@@ -189,7 +189,7 @@ final class Plan_Proposal_Service {
 
 		if ( $this->plan_requires_batch_proposal( $plan, $write_actions ) ) {
 			if ( empty( $blocked_items ) && ! empty( $items ) ) {
-				$batch_item = $this->batch_proposal_payload_for_actions( $plan_ability_id, $plan, $caller, $items, $warnings );
+				$batch_item = $this->batch_proposal_payload_for_actions( $plan_ability_id, $plan, $caller, $items, $warnings, $review );
 				// These three sections belong only to individual actions in the existing contract.
 				unset( $review['article_workflow'], $review['article_optimization'], $review['site_knowledge_review'] );
 				$batch_item['preview'] += $review;
@@ -252,7 +252,7 @@ final class Plan_Proposal_Service {
 			'commit_execution' => false,
 		);
 		if ( Plan_Contract_Validator::FLAGGED_MEDIA_REMOVAL_PLAN_ABILITY === $plan_ability_id ) {
-			$plan_ingest_metadata['flagged_media_removal'] = $this->flagged_media_removal_audit_description( $plan );
+			$plan_ingest_metadata['flagged_media_removal'] = $this->flagged_media_removal_audit_description( $review['flagged_media_removal'] );
 		}
 		$plan_ingested_event_id = $this->audit->record(
 			'proposal.plan_ingested',
@@ -628,9 +628,10 @@ final class Plan_Proposal_Service {
 	 * @param array<string,mixed> $caller Caller metadata.
 	 * @param array<int,array<string,mixed>> $items Per-action proposal payloads.
 	 * @param array<string,mixed> $warnings Plan warnings.
+	 * @param array<string,mixed> $review Host-generated review context.
 	 * @return array<string,mixed>
 	 */
-	private function batch_proposal_payload_for_actions( string $plan_ability_id, array $plan, array $caller, array $items, array $warnings ): array {
+	private function batch_proposal_payload_for_actions( string $plan_ability_id, array $plan, array $caller, array $items, array $warnings, array $review ): array {
 		$first        = is_array( $items[0] ?? null ) ? $items[0] : array();
 		$first_preview = is_array( $first['preview'] ?? null ) ? $first['preview'] : array();
 		$batch_id     = sanitize_text_field( (string) ( $plan['batch_id'] ?? '' ) );
@@ -741,7 +742,7 @@ final class Plan_Proposal_Service {
 			$summary = $this->media_optimization_proposal_summary( $plan, count( $batch_actions ), $summary );
 		}
 		if ( Plan_Contract_Validator::FLAGGED_MEDIA_REMOVAL_PLAN_ABILITY === $plan_ability_id ) {
-			$summary = $this->flagged_media_removal_proposal_summary( $plan, count( $batch_actions ), $summary );
+			$summary = $this->flagged_media_removal_proposal_summary( $review['flagged_media_removal'], count( $batch_actions ), $summary );
 		}
 
 		return array(
@@ -973,13 +974,12 @@ final class Plan_Proposal_Service {
 	/**
 	 * Builds a human-readable approval summary for flagged media removal batches.
 	 *
-	 * @param array<string,mixed> $plan Plan payload.
+	 * @param array<string,mixed> $context Bounded host review facts.
 	 * @param int                 $action_count Batch action count.
 	 * @param string              $fallback Fallback summary.
 	 * @return string
 	 */
-	private function flagged_media_removal_proposal_summary( array $plan, int $action_count, string $fallback ): string {
-		$context = $this->flagged_media_removal_preview( $plan );
+	private function flagged_media_removal_proposal_summary( array $context, int $action_count, string $fallback ): string {
 		$attachment_id = absint( $context['attachment_id'] ?? 0 );
 		$branch        = sanitize_key( (string) ( $context['deletion_policy_branch'] ?? '' ) );
 		if ( $attachment_id <= 0 || '' === $branch ) {
@@ -1042,12 +1042,10 @@ final class Plan_Proposal_Service {
 	 * evidence presence. Deleted content and reference URLs are never
 	 * recorded.
 	 *
-	 * @param array<string,mixed> $plan Plan data.
+	 * @param array<string,mixed> $context Bounded host review facts.
 	 * @return array<string,mixed>
 	 */
-	private function flagged_media_removal_audit_description( array $plan ): array {
-		$context = $this->flagged_media_removal_preview( $plan );
-
+	private function flagged_media_removal_audit_description( array $context ): array {
 		return array(
 			'attachment_id'                    => absint( $context['attachment_id'] ?? 0 ),
 			'deletion_policy_branch'           => sanitize_key( (string) ( $context['deletion_policy_branch'] ?? '' ) ),

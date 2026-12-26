@@ -1,6 +1,38 @@
 <?php
 /** Plan intake cases test module. @package NpcinkGovernanceCore */
 
+// Exercise both manual-only branches through intake without any real deletion.
+require_once dirname( __DIR__ ) . '/flagged-media-plan-fixture.php';
+$planner_id = 'npcink-abilities-toolkit/build-flagged-media-removal-plan';
+$delete_id  = 'npcink-abilities-toolkit/delete-attachment';
+foreach ( array( 'governed_with_backup', 'illegal_content_no_backup' ) as $branch ) {
+	$wpdb = npcink_governance_core_fail_closed_reset_db();
+	$registry = npcink_abilities_toolkit_get_registered();
+	$registry[ $planner_id ] = array_replace( $registry['npcink-abilities-toolkit/build-media-rename-plan'], array( 'ability_id' => $planner_id ) );
+	$registry[ $delete_id ] = array_replace( $registry['npcink-abilities-toolkit/trash-post'], array( 'ability_id' => $delete_id, 'required_scopes' => array( 'media.write' ) ) );
+	$GLOBALS['npcink_governance_core_fail_closed_abilities'] = $registry;
+	$stack = npcink_governance_core_fail_closed_plan_stack();
+	$plan = npcink_governance_core_flagged_media_plan( $branch );
+	$plan['write_actions'] = array_slice( $plan['write_actions'], 0, 2 );
+	$result = $stack['service']->create_from_plan( $planner_id, $plan );
+	$proposal = is_array( $result ) ? $result['proposals'][0] : array();
+	npcink_governance_core_fail_closed_assert( 'pending' === ( $proposal['status'] ?? '' ) && 1 === count( $wpdb->rows( $stack['proposals']->table_name() ) ), 'Removal requires one pending proposal: ' . $branch );
+	$context = $proposal['preview']['flagged_media_removal'] ?? array();
+	$events = $wpdb->rows( $stack['audit']->table_name() );
+	$event = end( $events );
+	$description = json_decode( $event['metadata_json'], true )['flagged_media_removal'] ?? array();
+	$backup = 'governed_with_backup' === $branch;
+	npcink_governance_core_fail_closed_assert( $branch === $context['deletion_policy_branch'] && false !== strpos( $proposal['summary'], $branch ) && 1 === $context['post_reference_patches'], 'Branch and patch count agree with the summary: ' . $branch );
+	npcink_governance_core_fail_closed_assert( 'proposal.plan_ingested' === $event['event_name'] && array(
+		'attachment_id'                   => 42,
+		'deletion_policy_branch'          => $branch,
+		'reason'                          => $context['reason'],
+		'reference_patch_count'           => 1,
+		'backup_evidence_present'         => $backup,
+		'no_backup_attestation_confirmed' => ! $backup,
+	) === $description, 'Audit carries only the deletion description and proof flags: ' . $branch );
+}
+
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $article_plan = npcink_governance_core_fail_closed_article_write_plan();

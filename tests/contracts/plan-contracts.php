@@ -14,6 +14,7 @@ npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'privat
 npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, 'Plan_Review_Facts::project(' ) && 1 === substr_count( $plan_proposal_service, '$this->plan_review_context(' ), 'Validated plans project review facts once outside action and batch assembly.' );
 npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'function pattern_page_preview(' ) && false === strpos( $plan_proposal_service, 'function media_optimization_preview(' ), 'Toolkit owns editorial and media review field selection.' );
 npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, 'Provider_Workflow_Plans_Service::review_facts(' ), 'Toolbox supplies its four existing review shapes.' );
+npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, '$this->flagged_media_removal_preview(' ), 'Deletion review, summary and intake audit share a single bounded projection.' );
 foreach ( array( 'article_workflow_preview', 'article_batch_workflow_preview', 'article_media_batch_workflow_preview', 'site_knowledge_review_preview' ) as $removed_builder ) {
 	npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'function ' . $removed_builder . '(' ), 'No host review builder: ' . $removed_builder );
 }
