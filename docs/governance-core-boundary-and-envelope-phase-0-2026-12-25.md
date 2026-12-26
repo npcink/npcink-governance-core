@@ -665,3 +665,20 @@ service, shared test fixture, static and fault cases. Compare both branches
 with and without references, check pending and audit redaction, run Core gates
 and matrix. Revert this Core change alone on drift. Reopen separate extraction
 only if a consumer requires independently sourced evidence.
+
+Step 7 local result: Core `2032256`, Toolbox `59f64ca4`, Toolkit `54847bc`,
+Adapter `64f7430` passed the clean four-repo matrix again. One deletion
+projection instead of three. Both proof branches with zero or two reference
+patches matched all 12 old preview, summary and audit outputs. Intake with
+one reference patch created a single pending record per branch; the audit
+description contained exactly the six expected fields. No external execution.
+Core test:all and PHPStan passed. Additional local producer replay with stub
+WordPress services: one pending row each for article, batch, media batch and
+site knowledge; the knowledge proposal remained not ready. These are service
+calls, not Adapter HTTP, live Cloud, actual writes or site acceptance.
+
+For Steps 6–7 revert Core to `8d35368` before reverting Toolbox to `8b990633`
+(candidate baselines only, never reset shared branches). Reconcile Toolbox
+upstream and rerun before publication. Remaining: optimization summary,
+provider-specific validators, storage, caller/receipt checks and isolated WP
+acceptance. No PR, deployment, resident switch or layout changes here.
