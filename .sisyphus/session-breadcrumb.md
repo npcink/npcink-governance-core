@@ -146,3 +146,7 @@ Older history: `.sisyphus/archive/`.
   evidence remains readable. No replacement execution route or new state store.
 - Local tests cover failures and retired intake. Pending: joint 119 smoke and
   actual setting write/receipt verification. No site or release change.
+- Follow-up: `63bf091` and Adapter `54215ae` reconcile ambiguous receipts by
+  read only and correct the adoption planner ID. All 22 names verified against
+  119 registration, not usage. Live site still POST-only; candidate smoke and
+  real writes await an isolated window. See Phase 0 closeout for evidence.

@@ -397,3 +397,28 @@ removal of other planners or change of destructive-operation safeguards.
 119 smoke, PC review, real Toolkit side effects and deployed request/receipt
 counts remain unverified. No remote publication, CI or production acceptance.
 Revert individual code commits for rollback; do not replay uncertain operations.
+
+## Receipt reconciliation and plan callers — 2026-12-26
+
+`63bf091` adds a checked GET on the existing receipt path; no new truth store,
+retry, authorization or state transition. Adapter archive `2e6e13c` and fix
+`54215ae` compare the original attempt on ambiguous acknowledgment and later
+detail reads. In-memory joint probe using the Adapter transport and Core REST
+handlers with simulated response loss: per case one proposal, approval,
+handoff, one attempted final POST and one GET. Both recorded outcomes matched;
+audit query failure and expired missing evidence stayed unconfirmed. No actual
+ability execution, site write, Cloud request or charge in this probe. A late
+read is supported, not a late write. A crashed executor with no local record
+still requires external inspection. Roll back Adapter then Core; do not replay.
+
+119 read-only baseline: home matched, five plugins active, only POST on the
+receipt path. Toolkit image-candidate adoption registered, deployed Adapter
+rejected its ID and accepted the unregistered Toolbox ID. Local sets now match:
+18 Toolkit and four Toolbox plans in Core and Adapter, all registered on 119.
+The extra registered derivative batch planner is not admitted. No alias added.
+Toolbox `07dcb14f` Smart_Ask_Media_Preview::propose_replacement actually POSTs
+via Adapter; Provider_Workflow_Plans_Service supplies article and Site Knowledge
+handoff shapes and delegates to Toolkit. Registration and advertised request
+shapes do not establish use of every plan. No other plan or destructive policy
+removed. No live write window: 119 candidate smoke, live execution counts,
+real adoption flow and PC acceptance outstanding. No production claim.
