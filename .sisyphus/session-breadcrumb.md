@@ -158,3 +158,7 @@ Older history: `.sisyphus/archive/`.
 - Post-step 8: Phase 0 inventory supersedes automatic theme-map migration.
   Seven Toolbox request builders, not proof of live use. Prioritize failed
   pending-query handling before six private helper removals. No runtime edits.
+- `c14927d` closes both failed pending reads. Removed six private helpers and
+  the obsolete full reader after `4e4240d`. Core tests and PHPStan passed.
+  Toolbox now `8ee4ebe8`; keep Toolkit `622edfb`. Independent review before
+  protected merge, then 119; no more speculative migration or UI work.

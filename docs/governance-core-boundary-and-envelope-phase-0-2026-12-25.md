@@ -809,3 +809,22 @@ For subsequent removals restore affected files from the immediate pre-removal
 commit if a caller or regression surfaces; do not restore data or replay writes.
 Reopen frozen scope only for a concrete task, security defect or demonstrated
 maintenance cost. This decision changes no API, data, policy, UI or deployment.
+
+### Implementation after inventory `4e4240d`
+
+- Before `c14927d`, injected pending-list and duplicate-detail database errors
+  both failed the new assertions. Now each returns 503 without inserting;
+  a vanished duplicate returns 409. Confirmed empty creates one, equivalent
+  replay returns the same full record, and a distinct request at quota returns
+  429 without increasing the count. These are sequential stub cases, not a
+  guarantee against concurrent inserts. No external execution in this test.
+- Removed the six private helpers above and the full pending reader. An expanded
+  search across local npcink repositories (including scripts) found only its
+  declaration, old test and this archive. No old helper references in Core
+  implementation/tests. Retention and pending assertions now target live calls.
+  Both Core test:all runs and PHPStan passed; no browser or live WP claim.
+- Toolbox `8ee4ebe8` incorporates upstream `adb77912`; only its original three
+  governance files differ from upstream. Pair it and Toolkit `622edfb` before
+  Core; Adapter `64f7430` unchanged. Independent review, merge and 119 remain
+  separate gates. Revert cleanup alone to `c14927d`; do not re-enable creation
+  on unreadable evidence. No schema migration or data recovery required.

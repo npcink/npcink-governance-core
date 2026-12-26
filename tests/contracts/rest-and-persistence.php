@@ -212,7 +212,7 @@ npcink_governance_core_assert( false !== strpos( $proposal_repository, 'STATUS_E
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'list_stale_pending' ), 'Proposal repository can list stale pending proposals.' );
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'list_recent_summaries' ), 'Proposal repository supports payload-light proposal lists.' );
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'payload_included' ), 'Proposal repository marks payload-light list rows.' );
-npcink_governance_core_assert( false !== strpos( $proposal_repository, 'list_pending_for_guardrail' ), 'Proposal repository can list pending proposals for create guardrails.' );
+npcink_governance_core_assert( false !== strpos( $proposal_service, '$this->proposals->list_pending_guardrail_summaries(' ), 'Proposal creation uses the lightweight pending guardrail query.' );
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'list_pending_guardrail_summaries' ), 'Proposal repository supports payload-light pending guardrail checks.' );
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'SELECT proposal_id, ability_id, status, caller_json, created_by, created_at, updated_at' ), 'Pending guardrail summary query omits large input and preview payloads.' );
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'pending_quota_key' ), 'Proposal repository stores indexed pending quota keys.' );
