@@ -495,3 +495,20 @@ covers orphan, duplicate, drift, malformed expiry, late lookup, query error,
 sequential provisional replay and valid finalization. Conflicts made no
 fixture mutations. `composer test:all` (64/244 plus fault/contract suites)
 and PHPStan passed. Not a concurrency proof or an external execution test.
+
+### Step 2 change envelope / retirement record (before implementation)
+
+Core `5e02761` + Toolkit `3844c89` only. From-plan replacement currently
+reimplements the provider's Cloud_Derivative_Artifact checks and projects
+review rows in Plan_Proposal_Service. Adapter rechecks the planner before
+execution. Replace Core's per-image validation/projection with a fixed
+installed Toolkit review helper, not a caller callback. Keep Core action,
+scope, uniqueness, manual policy, exact input and preview binding. Reject
+replacement-specific direct requests and recheck before handoff. Preserve
+other adoption, history, receipt, read and trash paths. No changes to Adapter,
+Toolbox, Cloud, UI, schema, execution, files on site or public plan shape.
+Change governance intake/preflight, tests, stubs, docs. Test isolated absence,
+paired real provider, expiry, substituted targets and replay. Require both
+repo gates, matrix and isolated WP before rollout. Install Toolkit first;
+rollback Core before provider. Reopen local parsing only if installed provider
+cannot supply safe evidence; no automatic fallback.
