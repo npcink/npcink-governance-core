@@ -219,6 +219,18 @@ foreach ( array( 'approved_input_hash' => str_repeat( '0', 64 ), 'ability_id' =>
 	npcink_governance_core_fail_closed_assert( $before_conflict === $wpdb->tables, 'No lifecycle mutation on conflict.' );
 	$wpdb->tables = $clean;
 }
+$wpdb->fail_insert_event_names[] = 'proposal.execution_provisional';
+$failed = $stack['service']->record_provisional_execution( $pid, $receipt, $stack['preflight'] );
+npcink_governance_core_fail_closed_assert( is_wp_error( $failed ) && $clean === $wpdb->tables, 'A failed provisional insert leaves no receipt or read grants.' );
+$wpdb->fail_insert_event_names = array();
+$winner = null;
+$wpdb->before_event_insert['proposal.execution_provisional'] = static function () use ( &$winner, $stack, $pid, $receipt ) {
+	$winner = $stack['service']->record_provisional_execution( $pid, $receipt, $stack['preflight'] );
+};
+$loser = $stack['service']->record_provisional_execution( $pid, $receipt, $stack['preflight'] );
+npcink_governance_core_fail_closed_assert( is_array( $winner ) && is_wp_error( $loser ) && 409 === npcink_governance_core_fail_closed_error_http_status( $loser ) && 1 === count( npcink_governance_core_fail_closed_audit_rows( $pid, 'proposal.execution_provisional' ) ), 'Interleaved provisional requests have one winner after a failed insert.' );
+npcink_governance_core_fail_closed_assert( ! is_wp_error( $stack['service']->record_execution_result( $pid, $receipt ) ) && $stack['service']->execution_receipt( $pid )['recorded'], 'The provisional race leaves a usable final receipt.' );
+$wpdb->tables = $clean;
 $interim = $stack['service']->record_provisional_execution( $pid, $receipt );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $interim ) && is_wp_error( $stack['service']->record_provisional_execution( $pid, $receipt ) ), 'Provisional replay is denied.' );
 npcink_governance_core_fail_closed_assert( 'awaiting_receipt' === $stack['service']->execution_receipt( $pid )['observation'], 'Provisional evidence is not final.' );

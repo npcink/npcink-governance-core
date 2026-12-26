@@ -162,3 +162,8 @@ Older history: `.sisyphus/archive/`.
   the obsolete full reader after `4e4240d`. Core tests and PHPStan passed.
   Toolbox now `8ee4ebe8`; keep Toolkit `622edfb`. Independent review before
   protected merge, then 119; no more speculative migration or UI work.
+- Review of `0e62c22` stopped publication. Require server creation evidence
+  for new replacement handoffs, unique provisional insert before reads, only
+  roll back new pending rows, propagate interrupted plan queries. Standalone
+  and paired fault tests, Core test:all and PHPStan passed. Re-review exact
+  diff before merge. No 119 access (SSH timeout); no runtime switch.

@@ -129,16 +129,22 @@ final class Proposal_Repository {
 	 * Deletes a proposal by public id.
 	 *
 	 * @param string $proposal_id Proposal id.
+	 * @param bool $pending_only Guard aggregate rollback against concurrent review.
 	 * @return bool Whether a row was deleted.
 	 */
-	public function delete_by_proposal_id( string $proposal_id ): bool {
+	public function delete_by_proposal_id( string $proposal_id, bool $pending_only = false ): bool {
 		global $wpdb;
+
+		$where = array( 'proposal_id' => sanitize_text_field( $proposal_id ) );
+		if ( $pending_only ) {
+			$where['status'] = self::STATUS_PENDING;
+		}
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Core owns this custom governance table.
 		$deleted = $wpdb->delete(
 			$this->table_name(),
-			array( 'proposal_id' => sanitize_text_field( $proposal_id ) ),
-			array( '%s' )
+			$where,
+			array_fill( 0, count( $where ), '%s' )
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 

@@ -828,3 +828,21 @@ maintenance cost. This decision changes no API, data, policy, UI or deployment.
   Core; Adapter `64f7430` unchanged. Independent review, merge and 119 remain
   separate gates. Revert cleanup alone to `c14927d`; do not re-enable creation
   on unreadable evidence. No schema migration or data recovery required.
+
+### Independent review follow-up (candidate `0e62c22` held)
+
+Core only: protect intake, preflight and receipt evidence. No schema, provider,
+UI or execution changes. Retire the provisional event's post-mint aggregate
+counts: no code consumer found; recording them after grants left the receipt
+unprotected against concurrent submissions. The existing unique event ID now
+commits the provisional fact first. Use the existing response and read records
+for grant outcomes. Do not retry issuance on lost responses. Revisit only if
+a consumer needs durable aggregate counts independent of read records.
+
+Injected tests cover normalized direct aliases and missing creation provenance,
+failed and interleaved provisional inserts followed by a final receipt, mixed
+rollback (reused, advanced and new pending), batch and single lookup failure,
+and interruption after one result. These are not live SQL concurrency tests.
+Keep issued receipts resolvable; replace unissued stale reviews with a fresh
+plan after rejecting stale pending rows. Restore the prior source only with
+affected intake and issuance paused. Never delete or replay live records.

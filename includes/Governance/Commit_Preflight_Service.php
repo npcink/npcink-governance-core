@@ -307,10 +307,16 @@ final class Commit_Preflight_Service {
 
 		$planner = $proposal['preview']['source']['plan_ability_id'] ?? null;
 		if ( Media_Replacement_Plan_Contract::PLANNER === $planner || Media_Replacement_Plan_Contract::requires_plan( $input ) ) {
+			$creation = $this->audit->list_filtered_checked( array( 'proposal_id' => $proposal_id, 'event_name' => 'proposal.created', 'limit' => 2 ) );
+			if ( is_wp_error( $creation ) ) {
+				return $creation;
+			}
 			$provider = $this->abilities->find( Media_Replacement_Plan_Contract::PLANNER );
 			$rows     = Media_Replacement_Plan_Contract::review( (array) ( $input['write_actions'] ?? array() ) );
 			$json     = wp_json_encode( Governance_Binding::normalize_payload_for_hash( $input ) );
-			if ( Media_Replacement_Plan_Contract::PLANNER !== $planner || 'ready' !== ( $provider['intake_status'] ?? null )
+			if ( 1 !== count( $creation ) || $planner !== ( $creation[0]['metadata']['validated_planner'] ?? null )
+				|| $approved_input_hash !== ( $creation[0]['metadata']['validated_input_hash'] ?? null )
+				|| Media_Replacement_Plan_Contract::PLANNER !== $planner || 'ready' !== ( $provider['intake_status'] ?? null )
 				|| 'read' !== ( $provider['risk_level'] ?? null ) || false !== ( $provider['requires_approval'] ?? null )
 				|| 'wp_abilities_rest' !== ( $provider['execution_surface'] ?? null )
 				|| ! in_array( $provider['governance_mode'] ?? null, array( 'direct_read', 'core_read_authorization_required' ), true )

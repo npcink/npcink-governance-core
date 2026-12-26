@@ -187,6 +187,8 @@ final class Plan_Proposal_Service {
 			$items[] = $item;
 		}
 
+		$interruption = null;
+		$interrupted_index = null;
 		if ( $this->plan_requires_batch_proposal( $plan, $write_actions ) ) {
 			if ( empty( $blocked_items ) && ! empty( $items ) ) {
 				$batch_item = $this->batch_proposal_payload_for_actions( $plan_ability_id, $plan, $caller, $items, $warnings, $review );
@@ -201,6 +203,9 @@ final class Plan_Proposal_Service {
 				}
 				$proposal = $this->proposals->create( $batch_item, $plan_ability_id );
 				if ( is_wp_error( $proposal ) ) {
+					if ( 503 === ( $proposal->get_error_data()['status'] ?? null ) ) {
+						return $proposal;
+					}
 					$blocked_items[] = array(
 						'index'  => 0,
 						'code'   => $proposal->get_error_code(),
@@ -221,6 +226,14 @@ final class Plan_Proposal_Service {
 			foreach ( $items as $item ) {
 				$proposal = $this->proposals->create( $item );
 				if ( is_wp_error( $proposal ) ) {
+					if ( 503 === ( $proposal->get_error_data()['status'] ?? null ) ) {
+						if ( ! $created ) {
+							return $proposal;
+						}
+						$interruption = $proposal;
+						$interrupted_index = absint( $item['preview']['action_index'] ?? 0 );
+						break;
+					}
 					$blocked_items[] = array(
 						'index'     => absint( $item['preview']['action_index'] ?? 0 ),
 						'action_id' => sanitize_key( (string) ( $item['preview']['action_id'] ?? '' ) ),
@@ -254,6 +267,10 @@ final class Plan_Proposal_Service {
 		if ( Plan_Contract_Validator::FLAGGED_MEDIA_REMOVAL_PLAN_ABILITY === $plan_ability_id ) {
 			$plan_ingest_metadata['flagged_media_removal'] = $this->flagged_media_removal_audit_description( $review['flagged_media_removal'] );
 		}
+		if ( null !== $interruption ) {
+			$plan_ingest_metadata['interrupted_index'] = $interrupted_index;
+			$plan_ingest_metadata['error_code'] = $interruption->get_error_code();
+		}
 		$plan_ingested_event_id = $this->audit->record(
 			'proposal.plan_ingested',
 			$plan_ingest_metadata
@@ -264,6 +281,20 @@ final class Plan_Proposal_Service {
 				'npcink_governance_core_plan_ingest_audit_failed',
 				__( 'Plan intake could not be audited.', 'npcink-governance-core' ),
 				array( 'status' => 500 )
+			);
+		}
+
+		if ( null !== $interruption ) {
+			return new WP_Error(
+				$interruption->get_error_code(),
+				$interruption->get_error_message(),
+				array(
+					'status' => 503,
+					'processed_proposal_ids' => array_column( $created, 'proposal_id' ),
+					'reused_proposal_ids' => array_column( array_filter( $created, static fn( $row ) => ! empty( $row['deduplicated'] ) ), 'proposal_id' ),
+					'interrupted_index' => $interrupted_index,
+					'retry_safe' => false,
+				)
 			);
 		}
 
@@ -319,7 +350,7 @@ final class Plan_Proposal_Service {
 		return $data;
 	}
 
-																							/**
+	/**
 	 * Deletes proposal rows created by a failed aggregate plan ingest.
 	 *
 	 * @param array<int,array<string,mixed>> $created Created proposal rows.
@@ -327,7 +358,7 @@ final class Plan_Proposal_Service {
 	 */
 	private function delete_created_proposals( array $created ): void {
 		foreach ( $created as $proposal ) {
-			if ( ! is_array( $proposal ) ) {
+			if ( ! is_array( $proposal ) || ! empty( $proposal['deduplicated'] ) ) {
 				continue;
 			}
 

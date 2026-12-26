@@ -881,6 +881,13 @@ Audit events:
 
 ## `POST /proposals/from-plan`
 
+A failed pending or duplicate query returns 503, not a successful blocked
+item. On interruption after earlier items, `processed_proposal_ids` includes
+both new and reused rows, `reused_proposal_ids` identifies the latter,
+`interrupted_index` locates the failed action, and `retry_safe=false` means
+reconcile before resubmitting. Later items are not attempted. Aggregate audit
+failure only rolls back newly inserted rows still pending at deletion time.
+
 Purpose: convert a read-only planning ability output into one or more Core
 proposal records. This route does not run the planning ability and does not
 execute any target write ability. It only accepts the current plan bridge
@@ -1521,7 +1528,11 @@ as GET. Duplicate handoffs, orphan results, invalid Core timestamps, changed
 input or ability and conflicting bindings stop transitions with HTTP 409
 (`npcink_governance_core_execution_evidence_inconsistent`). A provisional
 verification record is not a final receipt; a repeated provisional POST is
-blocked, but a matching final POST remains possible before expiry.
+blocked, but a matching final POST remains possible before expiry. The unique
+provisional event is committed before minting any verification reads. It proves
+receipt, not read issuance; the response and individual read records, not
+provisional event counters, report grants. A failed insert grants nothing;
+a lost response after insertion does not authorize reminting.
 
 ## `POST /proposals/{proposal_id}/record-execution`
 
@@ -1605,7 +1616,9 @@ an uncertain write with the original evidence; do not resubmit it automatically.
 
 `build-media-replacement-plan` remains a manual-only `/proposals/from-plan`
 operation. Direct `/proposals` cannot substitute caller or preview provenance
-for plan validation. Exact reference counting and temporary backup fields are
+for plan validation. Before a new replacement handoff, the single server-written
+creation event must bind the validated planner and stored input hash. Reject
+and recreate older unissued reviews missing this evidence. Exact reference counting and temporary backup fields are
 reserved for this reviewed path. Toolkit `Support\Media_Replacement_Review`
 provides per-action facts; a missing provider or invalid facts reject intake
 (422). Core preserves `media.write` verbatim, compares the persisted input

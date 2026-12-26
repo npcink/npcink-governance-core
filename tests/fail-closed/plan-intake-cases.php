@@ -45,6 +45,46 @@ npcink_governance_core_fail_closed_assert( 1 === (int) ( $article_result['propos
 npcink_governance_core_fail_closed_assert( 'npcink-abilities-toolkit/create-draft' === (string) ( $article_result['proposals'][0]['ability_id'] ?? '' ), 'Valid Toolbox article write plan targets create-draft.' );
 npcink_governance_core_fail_closed_assert( is_array( $article_result['proposals'][0]['preview']['article_workflow'] ?? null ), 'Valid Toolbox article write plan preserves article workflow preview.' );
 
+$before_rows = $wpdb->rows( $proposal_table );
+$wpdb->fail_insert_event_names[] = 'proposal.plan_ingested';
+$duplicate_error = $stack['service']->create_from_plan( 'npcink-toolbox/build-article-write-plan', $article_plan );
+npcink_governance_core_fail_closed_assert( is_wp_error( $duplicate_error ) && $before_rows === $wpdb->rows( $proposal_table ), 'Aggregate audit failure preserves the original pending proposal.' );
+$wpdb->fail_insert_event_names = array();
+$wpdb->fail_lookup = 'pending';
+$plan_controller = npcink_governance_core_fail_closed_proposals_controller_stack()['controller'];
+$unreadable = $plan_controller->create_proposals_from_plan( new WP_REST_Request( array( 'plan_ability_id' => 'npcink-toolbox/build-article-write-plan', 'plan' => $article_plan ) ) );
+npcink_governance_core_fail_closed_assert( is_wp_error( $unreadable ) && 503 === npcink_governance_core_fail_closed_error_http_status( $unreadable ) && $before_rows === $wpdb->rows( $proposal_table ), 'From-plan propagates unreadable pending evidence instead of returning HTTP 200.' );
+$wpdb->fail_lookup = '';
+$generic = 'npcink-abilities-toolkit/build-content-inventory-fix-plan';
+$registry = npcink_abilities_toolkit_get_registered();
+$registry[ $generic ] = array_replace( $registry['npcink-abilities-toolkit/build-media-rename-plan'], array( 'ability_id' => $generic ) );
+$GLOBALS['npcink_governance_core_fail_closed_abilities'] = $registry;
+$mixed = $article_plan;
+foreach ( array( 1, 2 ) as $index ) {
+	$action = $article_plan['write_actions'][0];
+	$action['action_id'] = 'another_' . $index;
+	$action['input']['title'] = 'Additional draft ' . $index;
+	$mixed['write_actions'][] = $action;
+}
+$stack = npcink_governance_core_fail_closed_plan_stack();
+$wpdb->fail_insert_event_names[] = 'proposal.plan_ingested';
+$wpdb->before_event_insert['proposal.plan_ingested'] = static function () use ( $wpdb, $proposal_table ) {
+	$rows = $wpdb->rows( $proposal_table );
+	if ( 3 === count( $rows ) ) {
+		$wpdb->update( $proposal_table, array( 'status' => 'approved' ), array( 'proposal_id' => $rows[1]['proposal_id'] ) );
+	}
+};
+$failure = $stack['service']->create_from_plan( $generic, $mixed );
+$remaining = $wpdb->rows( $proposal_table );
+npcink_governance_core_fail_closed_assert( is_wp_error( $failure ) && 2 === count( $remaining ) && $before_rows[0] === $remaining[0] && 'approved' === $remaining[1]['status'], 'Mixed rollback deletes only a new pending row, never reused or advanced rows.' );
+$wpdb = npcink_governance_core_fail_closed_reset_db();
+$GLOBALS['npcink_governance_core_fail_closed_abilities'] = $registry;
+$wpdb->fail_on_pending_read = 2;
+$partial = $stack['service']->create_from_plan( $generic, $mixed );
+$processed = $wpdb->rows( $proposal_table );
+npcink_governance_core_fail_closed_assert( is_wp_error( $partial ) && 503 === npcink_governance_core_fail_closed_error_http_status( $partial ) && 1 === count( $processed ) && array_column( $processed, 'proposal_id' ) === $partial->get_error_data()['processed_proposal_ids'] && false === $partial->get_error_data()['retry_safe'], 'Partial intake reports known IDs and stops before the next action.' );
+unset( $GLOBALS['npcink_governance_core_fail_closed_abilities'] );
+
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $wpdb->fail_insert_event_names[] = 'proposal.plan_ingested';
@@ -858,6 +898,15 @@ foreach ( array( $fixture_input, $stripped, array( 'write_actions' => $media_rep
 	$denied = $direct->create_proposal( $request );
 	npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && 'npcink_governance_core_media_replacement_plan_invalid' === $denied->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Direct REST cannot manufacture replacement plan provenance.' );
 }
+$aliases = array_change_key_case( $fixture_input, CASE_UPPER );
+foreach ( array( array( 'input' => $aliases ), array( 'input' => array( 'Write_Actions' => array( array( 'Input' => $aliases ) ) ) ), array( 'preview' => array( 'Source' => array( 'Plan_Ability_Id' => 'npcink-abilities-toolkit/build-media-replacement-plan' ) ) ) ) as $alias ) {
+	$denied = $direct->create_proposal( new WP_REST_Request( $alias + array( 'ability_id' => 'npcink-abilities-toolkit/adopt-cloud-media-derivative' ) ) );
+	npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && 'npcink_governance_core_media_replacement_plan_invalid' === $denied->get_error_code() && ! $wpdb->rows( $proposal_table ), 'Normalized aliases cannot manufacture reviewed replacement provenance.' );
+}
+$wpdb->fail_lookup = 'pending';
+$blocked_batch = $direct->create_proposals_from_plan( new WP_REST_Request( array( 'plan_ability_id' => 'npcink-abilities-toolkit/build-media-replacement-plan', 'plan' => $media_replacement_plan ) ) );
+npcink_governance_core_fail_closed_assert( is_wp_error( $blocked_batch ) && 503 === npcink_governance_core_fail_closed_error_http_status( $blocked_batch ) && ! $wpdb->rows( $proposal_table ), 'Batch plan propagates the pending query failure.' );
+$wpdb->fail_lookup = '';
 $media_replacement_result = $stack['service']->create_from_plan(
 	'npcink-abilities-toolkit/build-media-replacement-plan',
 	$media_replacement_plan,
@@ -894,6 +943,10 @@ $revoked = $stack['preflight']->preflight( $proposal_id );
 unset( $GLOBALS['npcink_governance_core_fail_closed_abilities'] );
 npcink_governance_core_fail_closed_assert( is_wp_error( $revoked ) && ! npcink_governance_core_fail_closed_audit_rows( $proposal_id, 'commit.preflighted' ), 'Removing planner after review blocks handoff.' );
 $clean = $wpdb->tables;
+$wpdb->update( $stack['audit']->table_name(), array( 'metadata_json' => '{}' ), array( 'proposal_id' => $proposal_id, 'event_name' => 'proposal.created' ) );
+$unbound = $stack['preflight']->preflight( $proposal_id );
+npcink_governance_core_fail_closed_assert( is_wp_error( $unbound ) && ! npcink_governance_core_fail_closed_audit_rows( $proposal_id, 'commit.preflighted' ), 'Approval and preview alone cannot authorize an old unbound replacement.' );
+$wpdb->tables = $clean;
 foreach ( array( 'expired', 'swapped', 'preview', 'rebound' ) as $mutation ) {
 	$input = $approved['input'];
 	$preview = $approved['preview'];

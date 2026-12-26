@@ -11,6 +11,7 @@ use Npcink\GovernanceCore\Audit\Audit_Log_Repository;
 use Npcink\GovernanceCore\Governance\Commit_Preflight_Service;
 use Npcink\GovernanceCore\Capabilities\Ability_Registry_Adapter;
 use Npcink\GovernanceCore\Security\Request_Context;
+use Npcink\GovernanceCore\Security\Sensitive_Data_Redactor;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -146,7 +147,9 @@ final class Proposal_Service {
 		$preview = is_array( $payload['preview'] ?? null ) ? $payload['preview'] : array();
 		if ( Media_Replacement_Plan_Contract::PLANNER !== $validated_planner
 			&& ( Media_Replacement_Plan_Contract::PLANNER === ( $preview['source']['plan_ability_id'] ?? null )
-				|| Media_Replacement_Plan_Contract::requires_plan( $input ) ) ) {
+				|| Media_Replacement_Plan_Contract::PLANNER === ( Sensitive_Data_Redactor::sanitize_payload( $preview )['source']['plan_ability_id'] ?? null )
+				|| Media_Replacement_Plan_Contract::requires_plan( $input )
+				|| Media_Replacement_Plan_Contract::requires_plan( $this->proposals->sanitize_input_for_ability( $ability_id, $input ) ) ) ) {
 			return Media_Replacement_Plan_Contract::invalid();
 		}
 		$caller = is_array( $payload['caller'] ?? null ) ? $payload['caller'] : array();
@@ -258,9 +261,14 @@ final class Proposal_Service {
 			return $proposal;
 		}
 
+		$creation = $this->policy_audit_metadata( $proposal, $policy, false );
+		if ( Media_Replacement_Plan_Contract::PLANNER === $validated_planner ) {
+			$creation['validated_planner'] = $validated_planner;
+			$creation['validated_input_hash'] = Handoff_Evidence::payload_hash( $proposal['input'] );
+		}
 		$event_id = $this->audit->record(
 			'proposal.created',
-			$this->policy_audit_metadata( $proposal, $policy, false ),
+			$creation,
 			(string) $proposal['proposal_id']
 		);
 
@@ -645,26 +653,26 @@ final class Proposal_Service {
 			);
 		}
 
+		// The unique audit insert is the receipt itself. Only its winner may mint reads.
+		$event_id = $this->audit->record_with_event_id(
+			hash( 'sha256', 'provisional:' . $proposal_id . ':' . $correlation_id ),
+			'proposal.execution_provisional',
+			array(
+				'proposal_id'         => $proposal_id,
+				'correlation_id'      => $correlation_id,
+				'approved_input_hash' => $approved_input_hash,
+			),
+			$proposal_id
+		);
+		if ( '' === $event_id ) {
+			$retry_status = $this->preflight_handoff_status( $existing, $approved_input_hash, $correlation_id, true );
+			return is_wp_error( $retry_status ) ? $retry_status : $this->audit_failed_error( 'npcink_governance_core_provisional_record_audit_failed' );
+		}
+
 		$verification_reads = array( 'granted' => array(), 'denied' => array() );
 		if ( null !== $preflight ) {
 			$actions = is_array( $metadata['actions'] ?? null ) ? array_values( (array) $metadata['actions'] ) : array();
 			$verification_reads = $preflight->mint_result_bound_verification_reads( $proposal_id, $correlation_id, $actions, is_array( $existing ) ? $existing : array() );
-		}
-
-		$event_id = $this->audit->record(
-			'proposal.execution_provisional',
-			array(
-				'proposal_id'          => $proposal_id,
-				'correlation_id'       => $correlation_id,
-				'approved_input_hash'  => $approved_input_hash,
-				'verification_granted' => count( (array) $verification_reads['granted'] ),
-				'verification_denied'  => count( (array) $verification_reads['denied'] ),
-			),
-			$proposal_id
-		);
-
-		if ( '' === $event_id ) {
-			return $this->audit_failed_error( 'npcink_governance_core_provisional_record_audit_failed' );
 		}
 
 		return array(
@@ -1285,7 +1293,7 @@ final class Proposal_Service {
 	 * @return bool
 	 */
 	public function delete_created_proposal( string $proposal_id ): bool {
-		return $this->proposals->delete_by_proposal_id( $proposal_id );
+		return $this->proposals->delete_by_proposal_id( $proposal_id, true );
 	}
 
 	/**

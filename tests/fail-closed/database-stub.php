@@ -14,6 +14,8 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 	public $last_error = '';
 	public $fail_lookup = '';
 	public $fail_on_row_read = 0;
+	public $fail_on_pending_read = 0;
+	public $before_event_insert = array();
 
 	/**
 	 * Stored rows by table.
@@ -65,6 +67,12 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 	 * @return int|false
 	 */
 	public function insert( string $table, array $record, array $format = array() ) {
+		$name = $record['event_name'] ?? '';
+		if ( isset( $this->before_event_insert[ $name ] ) ) {
+			$callback = $this->before_event_insert[ $name ];
+			unset( $this->before_event_insert[ $name ] );
+			$callback();
+		}
 		if ( in_array( $table, $this->fail_insert_tables, true ) ) {
 			return false;
 		}
@@ -238,7 +246,7 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 		$args = is_array( $query ) ? (array) ( $query['args'] ?? array() ) : array();
 
 		if ( false !== strpos( $sql, 'pending_quota_key = %s' ) ) {
-			if ( 'pending' === $this->fail_lookup ) {
+			if ( 'pending' === $this->fail_lookup || ( $this->fail_on_pending_read > 0 && 0 === --$this->fail_on_pending_read ) ) {
 				$this->last_error = 'injected query failure';
 				return array();
 			}
