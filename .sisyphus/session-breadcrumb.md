@@ -5,21 +5,6 @@ bounded: when it holds more than 10 session entries, move the oldest
 entries into `.sisyphus/archive/<session-month>.md` at closeout.
 Older history: `.sisyphus/archive/`.
 
-# 2026-10-17 - 16:52 follow-up: coverage intact, no new scan advancement
-
-- **Adapter**: API08:52:47Z still no0.4.3 offering; public info/package0.4.3.
-- **Fresh read-only**: stable1999/1999, no gap/chunk/embedding absence. Cursor
-  ID588/status08:10:45/total8458 unchanged; next08:47:21Z now320s overdue,
-  no newer sync run/active task.50 public keys at/before cursor,1949 beyond.
-- **Limits**: prior callback progress real; full pass/direct natural-trigger
-  source unproved, no callback-failure diagnosis. Generated access_log off,
-  old error logs/null source fields. No trigger/logging/automation/message.
-- **Preserve**: Addon new upstream41a78454 (#286) stays owner-held; site3e650d1b.
-  All original refs/resources/tags/RC2 retained. Append in existing channel/
-  reconciliation report+JSON, plan/breadcrumb/archive; local weekly batching.
-  Core gates55/207, metadata, JSON/links/breadcrumb/diff passed; original
-  refs/resources/tags, sibling HEAD/status and fixedRC2 unchanged at recheck.
-
 # 2026-10-17 - Two scan-checkpoint docs commits published via PR184
 
 - **Published**: 7fa4c33/75466f6, seven docs/evidence files; #184 squash a0d26847,
@@ -146,3 +131,10 @@ Older history: `.sisyphus/archive/`.
 - Local tests, static analysis, WP.org guard and isolated view fixtures passed.
   Pending: coordinated development-site switch and authenticated PC acceptance.
   Revert the admin change as a unit, never replay a proposal.
+
+# 2026-12-26 - Architecture before further UI or resident rollout
+
+- #208 is merged (`394f89c`), not resident acceptance. Defer layout and
+  shared-site switching. See the Phase 0 boundary document's architecture-first
+  decision. Check receipt evidence, then migrate the live media replacement
+  producer path before generalizing. No runtime or data changes in this note.

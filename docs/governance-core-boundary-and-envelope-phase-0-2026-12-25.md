@@ -422,3 +422,52 @@ handoff shapes and delegates to Toolkit. Registration and advertised request
 shapes do not establish use of every plan. No other plan or destructive policy
 removed. No live write window: 119 candidate smoke, live execution counts,
 real adoption flow and PC acceptance outstanding. No production claim.
+
+## Architecture before presentation — 2026-12-26 (decision, not migration)
+
+This supersedes prioritizing the resident UI switch after #208. Keep its
+merged work, freeze further layout changes and defer shared-site rollout.
+Scope now: Core boundary inventory and exit gates only, in this file and
+breadcrumb. No runtime, REST, schema, policy, sibling or site changes. Verify
+against actual producers, routes and static contracts. Revert this note to
+undo planning only. Baselines inspected: Core `394f89c`, Adapter `64f7430`,
+Toolkit `3844c89`, Toolbox `8b990633` (remote-tracking snapshot).
+
+1. Establish lifecycle evidence first. Approval is a decision, not a result.
+   Distinguish no handoff, issued/unconfirmed, expired missing receipt,
+   inconsistent evidence, recorded success/failure and failed reads using
+   existing proposal/audit facts and `Proposal_Service::execution_receipt`.
+   No second status store, retry, backfill or age-based success inference.
+   Check direct proposals, plan intake and sensitive reads separately. Do not
+   expose a new bypass via the direct route or a client-supplied policy flag.
+2. First vertical migration: Toolbox `Smart_Ask_Media_Preview::propose_replacement`
+   calls Toolkit's replacement planner and sends the artifact to Adapter.
+   Adapter `Rest/Controller` skips generic batch metadata for this exact ID,
+   then forwards to Core `/proposals/from-plan`. Core `Plan_Contract_Validator`
+   calls `Media_Replacement_Plan_Contract`; `Approval_Policy_Evaluator` binds
+   manual review. These are live code paths, not permission to delete them.
+   Move artifact shape, source facts, filename and media preview semantics to
+   the owning trusted installed provider, not user-supplied evidence. Reuse
+   the existing ability and proposal contracts first. Core must independently
+   enforce admission, actor, site, exact targets/inputs, strictest risk and
+   approval, expiry, preflight and receipt binding. Missing provider, drift or
+   unsupported operations must stop, never fall back to generic approval.
+   Test direct, forwarded, stale, swapped target, missing provider, revoked,
+   replay and lost response sequences before retiring dedicated branches.
+3. Reconcile all 22 admitted planners across producers, actual clients,
+   preview consumers, execution profiles and in-flight evidence. Registration
+   is not use; absence in one site's history is not proof of dead code.
+   For each keep/migrate/retire decision use the existing removal sections.
+   Include domain-specific input persistence in Proposal_Repository, policy
+   exceptions, preflight, and historical presentation, not just the two plan
+   classes. Preserve single-target human-only trash, native-only restore and
+   permanent deletion, sensitive-read grants and attached verification reads.
+   Do not retire from-plan until the last real caller and advertised route move.
+4. Exit gate before UI: exercise an ordinary provider change without changing
+   Core domain switches, validators, persistence or preview assembly. Prove a
+   destructive operation cannot bypass human review. Demonstrate one write at
+   most per authorized attempt and zero on denial/replay, including missing
+   receipts and query faults. Run per-repo gates and Toolbox clean matrix,
+   isolated WordPress regression and rollback checks. Revert matched consumer
+   and provider versions together; preserve all outstanding evidence. Any
+   unverified path stays open, never counted as a completed migration.
