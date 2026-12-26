@@ -271,6 +271,7 @@ $after_wrong_correlation = $stack['proposals']->find( (string) $proposal['propos
 npcink_governance_core_fail_closed_assert( is_array( $after_wrong_correlation ) && 'approved' === (string) ( $after_wrong_correlation['status'] ?? '' ), 'Execution record wrong correlation leaves proposal approved.' );
 npcink_governance_core_fail_closed_assert( 1 === count( npcink_governance_core_fail_closed_audit_rows( (string) $proposal['proposal_id'], 'commit.preflighted' ) ), 'Mismatched execution records do not add another preflight handoff.' );
 
+$wpdb->fail_on_row_read = 2;
 $recorded = $stack['service']->record_execution_result(
 	(string) $proposal['proposal_id'],
 	array(
@@ -283,6 +284,8 @@ $recorded = $stack['service']->record_execution_result(
 		'failed_count'        => 0,
 	)
 );
+npcink_governance_core_fail_closed_assert( 1 === $wpdb->fail_on_row_read, 'Success audit does not depend on a second proposal read.' );
+$wpdb->fail_on_row_read = 0;
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $recorded ) && 'executed' === (string) ( $recorded['status'] ?? '' ), 'Execution record moves approved proposal to executed.' );
 npcink_governance_core_fail_closed_assert( 1 === count( npcink_governance_core_fail_closed_audit_rows( (string) $proposal['proposal_id'], 'proposal.executed' ) ), 'Execution record success is audited.' );
 
@@ -350,12 +353,15 @@ $pid = $proposal['proposal_id'];
 npcink_governance_core_fail_closed_assert( 'not_issued' === $stack['service']->execution_receipt( $pid )['observation'], 'A pending proposal has no handoff.' );
 $stack['service']->approve( $pid, array( 'reason' => 'failed_receipt' ) );
 $preflight = $stack['preflight']->preflight( $pid );
+$wpdb->fail_on_row_read = 2;
 $stack['service']->record_execution_result( $pid, array(
 	'execution_status' => 'failed',
 	'correlation_id' => $preflight['correlation_id'],
 	'approved_input_hash' => $preflight['approval_context']['approved_input_hash'],
 	'adapter_request_id' => 'failed-receipt',
 ) );
+npcink_governance_core_fail_closed_assert( 1 === $wpdb->fail_on_row_read, 'Failure audit does not depend on a second proposal read.' );
+$wpdb->fail_on_row_read = 0;
 $found = $stack['service']->execution_receipt( $pid );
 npcink_governance_core_fail_closed_assert( $found['recorded'] && 'execution_failed' === $found['status'], 'A recorded failure is not a missing or successful execution.' );
 

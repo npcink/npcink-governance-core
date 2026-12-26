@@ -591,7 +591,7 @@ final class Proposal_Service {
 			);
 		}
 
-		$proposal = $this->proposals->update_status_when( $proposal_id, Proposal_Repository::STATUS_APPROVED, $target_status );
+		$proposal = $this->proposals->update_status_when( $proposal_id, Proposal_Repository::STATUS_APPROVED, $target_status, $existing );
 		if ( null === $proposal ) {
 			return $this->transition_failed_error();
 		}

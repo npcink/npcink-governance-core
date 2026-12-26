@@ -611,9 +611,10 @@ final class Proposal_Repository {
 	 * @param string $proposal_id Proposal id.
 	 * @param string $expected_status Expected current status.
 	 * @param string $status New status.
+	 * @param array<string,mixed>|null $checked_row Already checked preimage for an audited transition.
 	 * @return array<string,mixed>|null
 	 */
-	public function update_status_when( string $proposal_id, string $expected_status, string $status ): ?array {
+	public function update_status_when( string $proposal_id, string $expected_status, string $status, ?array $checked_row = null ): ?array {
 		global $wpdb;
 
 		$proposal_id     = sanitize_text_field( $proposal_id );
@@ -625,13 +626,18 @@ final class Proposal_Repository {
 			return null;
 		}
 
+		if ( null !== $checked_row && ( ( $checked_row['proposal_id'] ?? null ) !== $proposal_id || ( $checked_row['status'] ?? null ) !== $expected_status ) ) {
+			return null;
+		}
+		$changes = array(
+			'status'     => $status,
+			'updated_at' => current_time( 'mysql', true ),
+		);
+
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Core owns this custom governance table.
 		$updated = $wpdb->update(
 			$this->table_name(),
-			array(
-				'status'     => $status,
-				'updated_at' => current_time( 'mysql', true ),
-			),
+			$changes,
 			array(
 				'proposal_id' => $proposal_id,
 				'status'      => $expected_status,
@@ -641,7 +647,11 @@ final class Proposal_Repository {
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
-		return 1 === $updated ? $this->find( $proposal_id ) : null;
+		if ( 1 !== $updated ) {
+			return null;
+		}
+		// Do not put a fallible SELECT between a successful transition and its audit.
+		return null === $checked_row ? $this->find( $proposal_id ) : array_replace( $checked_row, $changes );
 	}
 
 	/**

@@ -13,6 +13,7 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 	public $prefix = 'wp_';
 	public $last_error = '';
 	public $fail_lookup = '';
+	public $fail_on_row_read = 0;
 
 	/**
 	 * Stored rows by table.
@@ -186,7 +187,7 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 	 */
 	public function get_row( $query, string $output = ARRAY_A ) {
 		$this->last_error = '';
-		if ( 'proposal' === $this->fail_lookup ) {
+		if ( 'proposal' === $this->fail_lookup || ( $this->fail_on_row_read > 0 && 0 === --$this->fail_on_row_read ) ) {
 			$this->last_error = 'injected query failure';
 			return null;
 		}
