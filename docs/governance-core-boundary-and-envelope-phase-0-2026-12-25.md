@@ -372,3 +372,28 @@ access checks, pagination, filters, selected detail, audit, history and settings
 no public API change. Verify two call sites and no eager lookup via static tests
 and both repository gates; PC checks still needed. Restore the two view files
 from this baseline only if a verified non-review consumer requires those rows.
+
+## Local outcome (2026-12-26)
+
+Core `684729a` implements checked reads for handoff and provisional/final
+receipts. `77834fe` removes the candidate, retired plan intake and obsolete
+instructions, retaining historical review evidence. `46fa8e1` defers queue
+queries to review views and reuses the unfiltered count. Adapter `547eb11`
+removes retired admission and verifies settings receipts. The scoped Toolbox
+matrix with `--fail-on-dirty` passed both code heads. Core test:all (61/226
+plus fault cases), PHPStan, Adapter test:all, analysis and standards passed.
+
+Offline production AJAX handlers with stub REST: both setting types dispatched
+one create and one approve-and-execute on success, failed readback or receipt
+failure; zero calls on permission denial. No retry. Independent in-memory
+bridge check (synthetic setting capability and transport, real Core proposal,
+approval, handoff and receipt service + Adapter receipt mapper): success
+confirmed, duplicate denied, failed outcome recorded as execution_failed,
+proposal/audit lookup errors and empty 200 responses not confirmed. No actual
+setting writes, external calls or charges in these fixtures. This does not
+establish deployed counters. No persistence of new states, late-receipt repair,
+removal of other planners or change of destructive-operation safeguards.
+
+119 smoke, PC review, real Toolkit side effects and deployed request/receipt
+counts remain unverified. No remote publication, CI or production acceptance.
+Revert individual code commits for rollback; do not replay uncertain operations.
