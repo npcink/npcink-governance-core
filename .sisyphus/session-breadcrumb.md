@@ -5,53 +5,6 @@ bounded: when it holds more than 10 session entries, move the oldest
 entries into `.sisyphus/archive/<session-month>.md` at closeout.
 Older history: `.sisyphus/archive/`.
 
-# 2026-10-17 - Renewed Addon request completed; two gaps recovered and accepted
-
-- **Scope**: one newly authorized continuation message; owner reread original
-  human scope. Existing request_article_refresh singleton called once per
-  post282639/page282641; both Cloud runs succeeded, no error codes.
-- **Accepted**: 08:08:49–51Z stable public 1999/covered1999, no gap; two targets
-  each document+chunk+1024-dimensional embedding. Core independently checked
-  stable exact sets, run/content-hash links and all 44 evidence file hashes.
-- **Boundary**: clean Addon3e650d1b, backups/original refs/other owner work and
-  tags/RC2 retained. Natural scan not proved; F01/F02/F03, quality/production
-  and other resources remain independent. No rewind/flush/rebuild/deploy/tag.
-- **Record**: docs/history/addon-bounded-recovery-closeout-2026-10-17.md + JSON;
-  local weekly batching with three prior commits, no new PR or stack matrix.
-  Core gates 55/207, metadata, JSON/links/breadcrumb/diff and original-ref/tag
-  preservation checks passed; no new tag, remote publication or sibling edit.
-
-# 2026-10-17 - Four recovery documentation commits published through PR182
-
-- **Published**: 5a03ada/c7a1abf/d5b526f/d7950a3, 11 docs/evidence files;
-  #182 protected auto-merge c63b7b7a, exact topic/squash trees equal.
-- **Checks**: required Static/body, Core 55/207, metadata/wporg and docs
-  integrity passed. Local OCR180s timeout; CI4/4 failed with zero tokens/comments.
-  Gap retained in PR/receipt; no completed external review or bypass claimed.
-- **Preserved**: original branches, remote source anchors, complete Core tags
-  and fixed RC2; other owner work/natural scan independent of accepted gaps.
-  No sibling mutation, owner message, runtime/acceptance/deploy/tag operation.
-- **Receipt**: docs/history/core-addon-recovery-weekly-publication-2026-10-17.md
-  + JSON. Old four-commit backlog published; one new local record for next
-  weekly batch, no recursive PR. Published source topic retained.
-  Merged-SHA Static contracts passed (run39016832880); final receipt docs
-  metadata/default/wporg and integrity gates recorded at closeout.
-
-# 2026-10-17 - Adapter channel pending; reconciliation state now progresses
-
-- **Read-only**: update API16:23 still offers0.4.2/no entry, info/package0.4.3.
-  WP SHORTINIT/Cloud read-only snapshots16:24 show stable1999/1999 and no gap.
-- **Scan**: last_reconciled08:10:45Z/cursor2018-07-12 ID588, next08:47:21Z;
-  total_sent+50, buffer empty, no active run. Callback progress now evidenced;
-  1949 public keys beyond cursor. Full scan/direct natural-trigger provenance
-  not proved; newer succeeded Cloud runs have null operation-source projection.
-- **Record**: docs/history/adapter-channel-natural-reconciliation-2026-10-17.md
-  + JSON, weekly batch with post-#182 receipt. Two-target recovery stays closed;
-  other owner work/original refs/tags/RC2 retained. No task/cron/refresh/flush,
-  deployment, owner message, automation or tag operation performed.
-  Core gates55/207, metadata, JSON/links/breadcrumb/diff/manifest passed;
-  original branch/tag/resource and sibling HEAD/status recheck unchanged.
-
 # 2026-10-17 - Two channel/reconciliation docs commits merged as PR183
 
 - **Published**: 210391f/c92707a, seven docs/evidence files; #183 protected
@@ -156,3 +109,44 @@ Older history: `.sisyphus/archive/`.
 - **Next**: build trusted source/reference evidence in the Toolkit planner;
   wire Adapter preflight, approved per-item execution/readback and recovery in
   an isolated test. This candidate adds no production planner or execution path.
+
+# 2026-12-25 - Governance Core Phase 0 boundary and consumer archive
+
+- **Baseline**: Core `master` is clean at `8599113`; `wp119 option get home`
+  returned `http://127.0.0.1:18020`. No site, sibling, database, paid-model,
+  deployment, or index operation was performed.
+- **Finding**: Core's indexed audit columns are local audit query support; Site
+  Knowledge/embedding/vector indexes belong to Cloud/Addon and are explicitly
+  out of scope. Adapter and Toolbox are direct runtime consumers of Core routes.
+- **Record**: `docs/governance-core-boundary-and-envelope-phase-0-2026-12-25.md`
+  archives the change envelope, REST/module/consumer matrix, and four domain-plan
+  removal records. No code or route was removed; Phase 1 waits for owner review.
+
+# 2026-12-26 - Governance Operation Envelope v1 static contract
+
+- **Scope**: Core-only Phase 1; added a pure internal envelope contract and
+  lifecycle graph for requested/approval/handoff/external receipt semantics.
+- **Boundary**: no new route, table, execution path, domain branch, sibling edit,
+  119 write, Cloud/Addon index change, or removal of legacy plan adapters.
+- **Evidence**: Core computes input/target/site binding hashes from normalized
+  context; caller authority fields are not accepted; unknown/missing receipt/
+  replay/query-failure semantics are documented fail-closed.
+- **Follow-up**: Aligned the runnable contract example with candidate output;
+  pinned one source-derived Adapter settings request offline. Candidate targets
+  remain unverified, and a failed lookup never confirms a missing receipt.
+- **Checks**: `composer test:all` passed (68 tests, 296 assertions); PHPStan
+  passed. Runtime admission, cross-repo execution/receipt verification, and
+  persistence of `execution_unknown` / `revoked` remain outside this phase.
+
+# 2026-12-26 - Reuse proposal receipts and retire inspection intake
+
+- Phase 2 supersedes the unused Phase 1 candidate; Git `674565c` retains it.
+  Archive `54395ac` and `270b7b7`; `684729a` stops transitions on failed
+  proposal/audit reads. Retired inspection plans now fail closed; historical
+  evidence remains readable. No replacement execution route or new state store.
+- Local tests cover failures and retired intake. Pending: joint 119 smoke and
+  actual setting write/receipt verification. No site or release change.
+- Follow-up: `63bf091` and Adapter `54215ae` reconcile ambiguous receipts by
+  read only and correct the adoption planner ID. All 22 names verified against
+  119 registration, not usage. Live site still POST-only; candidate smoke and
+  real writes await an isolated window. See Phase 0 closeout for evidence.

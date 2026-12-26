@@ -547,3 +547,10 @@ npcink_governance_core_assert( false !== strpos( $admin_page, 'Lifecycle summary
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Audit timeline' ), 'Admin proposal detail folds audit timeline behind a secondary disclosure.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'scope_decision' ), 'Admin proposal detail shows scope decision attribution.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'correlation_id' ), 'Admin proposal detail shows correlation id attribution.' );
+
+$router_source = npcink_governance_core_read( $root . '/includes/Admin/Admin_Page.php' );
+$queue_source  = npcink_governance_core_read( $root . '/includes/Admin/Admin_Review_View.php' );
+foreach ( array( 'count_pending_filtered(', 'list_pending_filtered(' ) as $lookup ) {
+	npcink_governance_core_assert( false === strpos( $router_source, $lookup ) && 1 === substr_count( $queue_source, $lookup ), 'Pending queries run only inside the review view: ' . $lookup );
+}
+npcink_governance_core_assert( 2 === substr_count( $router_source, '->render_review_workbench(' ) && false !== strpos( $router_source, 'render_review_workbench( $selected_id )' ), 'Default and failed lookups retain the review queue.' );

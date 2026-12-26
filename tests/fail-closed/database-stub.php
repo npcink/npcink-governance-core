@@ -11,6 +11,9 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 	 * @var string
 	 */
 	public $prefix = 'wp_';
+	public $last_error = '';
+	public $fail_lookup = '';
+	public $fail_on_row_read = 0;
 
 	/**
 	 * Stored rows by table.
@@ -183,6 +186,11 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 	 * @return array<string,mixed>|null
 	 */
 	public function get_row( $query, string $output = ARRAY_A ) {
+		$this->last_error = '';
+		if ( 'proposal' === $this->fail_lookup || ( $this->fail_on_row_read > 0 && 0 === --$this->fail_on_row_read ) ) {
+			$this->last_error = 'injected query failure';
+			return null;
+		}
 		$sql  = is_array( $query ) ? (string) ( $query['query'] ?? '' ) : (string) $query;
 		$args = is_array( $query ) ? (array) ( $query['args'] ?? array() ) : array();
 
@@ -218,6 +226,11 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public function get_results( $query = null, string $output = ARRAY_A ): array {
+		$this->last_error = '';
+		if ( 'audit' === $this->fail_lookup ) {
+			$this->last_error = 'injected query failure';
+			return array();
+		}
 		$sql  = is_array( $query ) ? (string) ( $query['query'] ?? '' ) : (string) $query;
 		$args = is_array( $query ) ? (array) ( $query['args'] ?? array() ) : array();
 

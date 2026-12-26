@@ -105,7 +105,6 @@ Core may consume these read-only planning ability outputs:
 - `npcink-abilities-toolkit/build-image-candidate-adoption-plan`
 - `npcink-abilities-toolkit/build-article-audio-adoption-plan`
 - `npcink-toolbox/build-site-knowledge-review-plan`
-- `npcink-toolbox/build-nightly-inspection-review-plan`
 - `npcink-abilities-toolkit/build-content-metadata-apply-plan`
 - `npcink-abilities-toolkit/build-media-alt-apply-plan`
 - `npcink-abilities-toolkit/build-flagged-media-removal-plan`

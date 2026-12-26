@@ -107,6 +107,7 @@ Governance truth:
 - [Product Positioning](docs/product-positioning.md)
 - [Architecture](docs/architecture.md)
 - [Governance Contract](docs/governance-contract.md)
+- [Archived experiment: Governance Operation Envelope v1](docs/governance-operation-envelope-v1.md)
 - [REST API Contract](docs/rest-api-contract.md)
 - [Database Schema](docs/database-schema.md)
 - [Security Model](docs/security-model.md)
@@ -304,8 +305,7 @@ The reviewed metadata choice handoff
 `npcink-abilities-toolkit/build-content-metadata-apply-plan` packages accepted
 excerpt, category, and tag choices as dry-run write actions without creating
 terms or mutating SEO fields. The Cloud Site Knowledge agent handoff
-`npcink-toolbox/build-site-knowledge-review-plan` and the Morning Brief bridge
-`npcink-toolbox/build-nightly-inspection-review-plan` each create only one
+`npcink-toolbox/build-site-knowledge-review-plan` creates only one
 blocked create-draft review proposal that still requires human `title` and
 `content` input. Core validates each plan's contract and target ability, stores
 either one pending proposal per `write_action` or one `plan_to_proposal_batch`

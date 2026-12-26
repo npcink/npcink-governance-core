@@ -49,7 +49,6 @@ final class Plan_Contract_Validator {
 		'npcink-abilities-toolkit/build-image-candidate-adoption-plan'        => true,
 		'npcink-abilities-toolkit/build-article-audio-adoption-plan'         => true,
 		'npcink-toolbox/build-site-knowledge-review-plan'                    => true,
-		'npcink-toolbox/build-nightly-inspection-review-plan'                => true,
 		'npcink-abilities-toolkit/build-content-metadata-apply-plan'         => true,
 		'npcink-abilities-toolkit/build-media-alt-apply-plan'               => true,
 		'npcink-abilities-toolkit/build-flagged-media-removal-plan'         => true,
@@ -236,8 +235,6 @@ final class Plan_Contract_Validator {
 				return $this->validate_article_audio_adoption_plan_contract( $plan );
 			case 'npcink-toolbox/build-site-knowledge-review-plan':
 				return $this->validate_site_knowledge_review_plan_contract( $plan );
-			case 'npcink-toolbox/build-nightly-inspection-review-plan':
-				return $this->validate_nightly_inspection_review_plan_contract( $plan );
 			case 'npcink-abilities-toolkit/build-content-metadata-apply-plan':
 				return $this->validate_content_metadata_apply_plan_contract( $plan );
 			case 'npcink-abilities-toolkit/build-media-alt-apply-plan':
@@ -806,118 +803,6 @@ final class Plan_Contract_Validator {
 			return new WP_Error(
 				'npcink_governance_core_site_knowledge_commit_rejected',
 				__( 'Site Knowledge review action input must remain dry-run and must not request commit.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		return true;
-	}
-
-	/**
-	 * Validates a Nightly Site Inspection review plan from Cloud runtime handoff.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return true|WP_Error
-	 */
-	private function validate_nightly_inspection_review_plan_contract( array $plan ) {
-		$artifact_type = sanitize_key( (string) ( $plan['artifact_type'] ?? ( $plan['plan_type'] ?? '' ) ) );
-		if ( 'nightly_site_inspection_review_plan' !== $artifact_type ) {
-			return new WP_Error(
-				'npcink_governance_core_nightly_inspection_plan_invalid',
-				__( 'Nightly Inspection review plans must declare artifact_type=nightly_site_inspection_review_plan.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		$contract_version = sanitize_text_field( (string) ( $plan['contract_version'] ?? '' ) );
-		if ( '' !== $contract_version && 'nightly_site_inspection_core_review_plan.v1' !== $contract_version ) {
-			return new WP_Error(
-				'npcink_governance_core_nightly_inspection_contract_rejected',
-				__( 'Nightly Inspection review plans must use the v1 Core review plan contract.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		if ( true === (bool) ( $plan['direct_wordpress_write'] ?? false ) ) {
-			return new WP_Error(
-				'npcink_governance_core_nightly_inspection_direct_write_rejected',
-				__( 'Nightly Inspection review plans must not claim direct WordPress write authority.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		$evidence_refs = is_array( $plan['evidence_refs'] ?? null ) ? array_values( $plan['evidence_refs'] ) : array();
-		if ( empty( $evidence_refs ) ) {
-			return new WP_Error(
-				'npcink_governance_core_nightly_inspection_evidence_missing',
-				__( 'Nightly Inspection review plans must preserve Cloud evidence_refs.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		$selected_items = $this->nightly_inspection_selected_review_items( $plan );
-		if ( empty( $selected_items ) ) {
-			return new WP_Error(
-				'npcink_governance_core_nightly_inspection_review_item_missing',
-				__( 'Nightly Inspection review plans must preserve the selected Morning Brief review item.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		$write_actions = is_array( $plan['write_actions'] ?? null ) ? array_values( $plan['write_actions'] ) : array();
-		if ( 1 !== count( $write_actions ) || ! is_array( $write_actions[0] ?? null ) ) {
-			return new WP_Error(
-				'npcink_governance_core_nightly_inspection_action_count_rejected',
-				__( 'Nightly Inspection review plans must contain exactly one blocked create-draft review action.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		$action = $write_actions[0];
-		if ( 'npcink-abilities-toolkit/create-draft' !== sanitize_text_field( (string) ( $action['target_ability_id'] ?? '' ) ) ) {
-			return new WP_Error(
-				'npcink_governance_core_nightly_inspection_target_rejected',
-				__( 'Nightly Inspection review plans may target only create-draft as a non-ready review proposal.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		if ( true === (bool) ( $action['proposal_ready'] ?? true ) ) {
-			return new WP_Error(
-				'npcink_governance_core_nightly_inspection_ready_rejected',
-				__( 'Nightly Inspection review plans must remain not ready until a human supplies draft fields.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		$requires_input = array_values( array_map( 'sanitize_key', (array) ( $action['requires_input'] ?? array() ) ) );
-		foreach ( array( 'title', 'content' ) as $field ) {
-			if ( ! in_array( $field, $requires_input, true ) ) {
-				return new WP_Error(
-					'npcink_governance_core_nightly_inspection_required_input_missing',
-					__( 'Nightly Inspection review plans must require human title and content input.', 'npcink-governance-core' ),
-					array(
-						'status' => 422,
-						'field'  => $field,
-					)
-				);
-			}
-		}
-
-		$input  = is_array( $action['input'] ?? null ) ? $action['input'] : array();
-		$status = sanitize_key( (string) ( $input['status'] ?? ( $input['post_status'] ?? 'draft' ) ) );
-		if ( '' !== $status && 'draft' !== $status ) {
-			return new WP_Error(
-				'npcink_governance_core_nightly_inspection_publish_rejected',
-				__( 'Nightly Inspection review plans may prepare draft proposals only.', 'npcink-governance-core' ),
-				array( 'status' => 422 )
-			);
-		}
-
-		if ( true === (bool) ( $input['commit'] ?? false ) || false === (bool) ( $input['dry_run'] ?? true ) ) {
-			return new WP_Error(
-				'npcink_governance_core_nightly_inspection_commit_rejected',
-				__( 'Nightly Inspection review action input must remain dry-run and must not request commit.', 'npcink-governance-core' ),
 				array( 'status' => 422 )
 			);
 		}
@@ -3164,77 +3049,6 @@ final class Plan_Contract_Validator {
 			'discoverability_pack',
 			'article_risk_report',
 		);
-	}
-
-	/**
-	 * Returns the Core intake package embedded by Cloud or Toolbox.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return array<string,mixed>
-	 */
-	public function nightly_inspection_core_intake_package( array $plan ): array {
-		$source_context = is_array( $plan['source_context'] ?? null ) ? $plan['source_context'] : array();
-		if ( is_array( $source_context['cloud_core_intake_package'] ?? null ) ) {
-			return $source_context['cloud_core_intake_package'];
-		}
-
-		if ( is_array( $plan['core_intake_package'] ?? null ) ) {
-			return $plan['core_intake_package'];
-		}
-
-		$handoff = is_array( $plan['handoff'] ?? null ) ? $plan['handoff'] : array();
-		if ( is_array( $handoff['core_intake_package'] ?? null ) ) {
-			return $handoff['core_intake_package'];
-		}
-
-		return array();
-	}
-
-	/**
-	 * Returns selected Morning Brief review items from the v1 Core handoff shape.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return array<int,array<string,mixed>>
-	 */
-	public function nightly_inspection_selected_review_items( array $plan ): array {
-		$core_intake_package = $this->nightly_inspection_core_intake_package( $plan );
-		$selected_items      = is_array( $core_intake_package['selected_review_items'] ?? null ) ? array_values( $core_intake_package['selected_review_items'] ) : array();
-
-		if ( empty( $selected_items ) ) {
-			$selected_items = is_array( $plan['selected_review_items'] ?? null ) ? array_values( $plan['selected_review_items'] ) : array();
-		}
-
-		if ( empty( $selected_items ) ) {
-			$selected_items = is_array( $plan['evidence_refs'] ?? null ) ? array_values( $plan['evidence_refs'] ) : array();
-		}
-
-		$items = array();
-		foreach ( $selected_items as $item ) {
-			if ( ! is_array( $item ) ) {
-				continue;
-			}
-
-			$action_id = sanitize_text_field( (string) ( $item['action_id'] ?? ( $item['item_id'] ?? ( $item['id'] ?? '' ) ) ) );
-			if ( '' === $action_id ) {
-				continue;
-			}
-
-			$items[] = array(
-				'action_id'               => $action_id,
-				'title'                   => sanitize_text_field( (string) ( $item['title'] ?? __( 'Morning Brief review item', 'npcink-governance-core' ) ) ),
-				'object_type'             => sanitize_key( (string) ( $item['object_type'] ?? '' ) ),
-				'object_id'               => sanitize_text_field( (string) ( $item['object_id'] ?? '' ) ),
-				'post_id'                 => absint( $item['post_id'] ?? 0 ),
-				'score'                   => is_numeric( $item['score'] ?? null ) ? (float) $item['score'] : null,
-				'severity'                => sanitize_key( (string) ( $item['severity'] ?? '' ) ),
-				'reason_codes'            => array_values( array_map( 'sanitize_key', (array) ( $item['reason_codes'] ?? array() ) ) ),
-				'evidence_summary'        => sanitize_textarea_field( (string) ( $item['evidence_summary'] ?? '' ) ),
-				'recommended_next_action' => sanitize_key( (string) ( $item['recommended_next_action'] ?? '' ) ),
-				'direct_wordpress_write'  => false,
-			);
-		}
-
-		return array_slice( $items, 0, 5 );
 	}
 
 	/**

@@ -299,6 +299,11 @@ final class Proposals_Controller {
 			'/proposals/(?P<proposal_id>[A-Za-z0-9_-]+)/record-execution',
 			array(
 				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'get_execution_receipt' ),
+					'permission_callback' => array( $this->auth, 'can_read_proposals' ),
+				),
+				array(
 					'methods'             => 'POST',
 					'callback'            => array( $this, 'record_execution' ),
 					'permission_callback' => array( $this->auth, 'can_record_execution' ),
@@ -620,6 +625,17 @@ final class Proposals_Controller {
 		}
 
 		return new WP_REST_Response( $result, 200 );
+	}
+
+	/**
+	 * Reads receipt evidence without accepting execution metadata.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|\WP_Error
+	 */
+	public function get_execution_receipt( WP_REST_Request $request ) {
+		$result = $this->service->execution_receipt( (string) $request->get_url_params()['proposal_id'] );
+		return is_wp_error( $result ) ? $result : new WP_REST_Response( $result, 200 );
 	}
 
 	/**

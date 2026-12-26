@@ -1303,13 +1303,6 @@ trait Admin_Proposal_Detail_View {
 				'cloud_scheduler_truth'        => ! empty( $nightly_review['cloud_scheduler_truth'] ) ? __( 'yes', 'npcink-governance-core' ) : __( 'no', 'npcink-governance-core' ),
 			)
 		);
-
-		$this->render_review_value_row(
-			__( 'Required next step', 'npcink-governance-core' ),
-			$completed_submitted || true === $proposal_ready
-				? __( 'Review the completed Morning Brief draft in Core, approve only if the selected evidence and draft are acceptable, then run commit preflight before Adapter execution. Core still does not generate or edit draft fields.', 'npcink-governance-core' )
-				: __( 'Return to Toolbox Morning Brief, draft the title and content for the selected review item, then resubmit a complete Core proposal. Core does not generate or edit missing draft fields.', 'npcink-governance-core' )
-		);
 	}
 
 	/**

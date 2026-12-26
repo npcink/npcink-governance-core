@@ -38,6 +38,7 @@ scope map is:
 | `POST /proposals/{proposal_id}/approve` | `proposals:approve` |
 | `POST /proposals/{proposal_id}/reject` | `proposals:reject` |
 | `POST /proposals/{proposal_id}/commit-preflight` | `commit:preflight` |
+| `GET /proposals/{proposal_id}/record-execution` | `proposals:read` |
 | `POST /proposals/{proposal_id}/record-execution` | `commit:record_execution` |
 | `POST /read-requests` | `read_requests:create` |
 | `GET /read-requests`, `GET /read-requests/{request_id}` | `read_requests:read` |
@@ -899,7 +900,6 @@ abilities:
 - `npcink-abilities-toolkit/build-image-candidate-adoption-plan`
 - `npcink-abilities-toolkit/build-article-audio-adoption-plan`
 - `npcink-toolbox/build-site-knowledge-review-plan`
-- `npcink-toolbox/build-nightly-inspection-review-plan`
 - `npcink-abilities-toolkit/build-content-metadata-apply-plan`
 - `npcink-abilities-toolkit/build-media-alt-apply-plan`
 - `npcink-abilities-toolkit/build-flagged-media-removal-plan`
@@ -964,25 +964,6 @@ For `npcink-toolbox/build-site-knowledge-review-plan`, the plan must declare
 `direct_wordpress_write=false`. This creates a Core review proposal only; it
 does not generate article content, approve the proposal, pass commit preflight,
 or execute WordPress writes.
-
-For `npcink-toolbox/build-nightly-inspection-review-plan`, the plan must
-declare `artifact_type=nightly_site_inspection_review_plan`, use
-`contract_version=nightly_site_inspection_core_review_plan.v1`, preserve
-non-empty `evidence_refs`, preserve the selected Morning Brief review item from
-`source_context.cloud_core_intake_package.selected_review_items` or equivalent
-plan evidence, and contain exactly one blocked
-`npcink-abilities-toolkit/create-draft` review action. The action must remain
-`proposal_ready=false`, require human `title` and `content` input, stay
-`status=draft`, and keep `dry_run=true`, `commit=false`, and
-`direct_wordpress_write=false`. Core stores the selected review item under
-`preview.nightly_inspection_review` for proposal review, but it does not run
-Nightly Inspection, organize Morning Brief output, schedule or retry Cloud
-jobs, approve the proposal, pass commit preflight, or execute WordPress writes.
-The preview must identify `needs_input_resolution_owner` as
-`toolbox_morning_brief_operator`, set `resubmission_required=true`, and set
-`core_amendment_supported=false`. The required operator path is to return to
-Toolbox Morning Brief, draft the title and content, and resubmit a complete
-Core proposal; Core does not generate or edit missing draft fields.
 
 For `npcink-abilities-toolkit/build-content-metadata-apply-plan`, the plan must declare
 `artifact_type=content_metadata_apply_plan`, `proposal_mode=batch`,
@@ -1515,6 +1496,22 @@ token and does not make Core execute the target ability. Core issues at most one
 successful handoff per approved proposal input; replay attempts fail with
 `npcink_governance_core_commit_preflight_already_issued`.
 
+## `GET /proposals/{proposal_id}/record-execution`
+
+Read-only reconciliation under the same authorization as proposal detail.
+The URL identifies the proposal on this site; no execution parameters. Returns
+`proposal_id`, `ability_id`, proposal `status`, `recorded` and `observation`.
+Only `recorded=true` with observation `recorded` includes `correlation_id`,
+`approved_input_hash` and `adapter_request_id` for comparison with the local
+attempt. One issued handoff and exactly one consistent terminal audit event
+are required. An accepted receipt remains readable after handoff expiry.
+
+`not_issued`, `awaiting_receipt`, `missing_late` (deadline passed without a
+terminal event), and `inconsistent` are not execution outcomes. Missing proposal
+is 404; evidence query failure is 503, not absence. Never retry a write, issue
+another handoff, or infer success from the site value. No lifecycle mutation,
+new stored status, delayed POST exception, or repair job.
+
 ## `POST /proposals/{proposal_id}/record-execution`
 
 Purpose: record the Adapter-owned execution outcome after Core approval and
@@ -1584,3 +1581,11 @@ These are not implemented yet:
 
 Commit execution must not be added until idempotency and failure contracts are
 documented and tested.
+
+### Evidence lookup failure
+
+Commit preflight and provisional/final execution recording return HTTP 503
+`npcink_governance_core_evidence_query_failed` on a failed proposal or required
+audit SELECT. This is not a confirmed missing proposal (404) or an unmatched
+handoff (409). No new handoff or execution transition is authorized. Reconcile
+an uncertain write with the original evidence; do not resubmit it automatically.

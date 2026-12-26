@@ -21,7 +21,6 @@ foreach (
 		'validate_image_candidate_adoption_action',
 		'validate_article_audio_adoption_plan_contract',
 		'validate_site_knowledge_review_plan_contract',
-		'validate_nightly_inspection_review_plan_contract',
 		'validate_content_metadata_apply_plan_contract',
 		'validate_media_alt_apply_plan_contract',
 		'validate_media_optimization_plan_contract',
@@ -56,8 +55,6 @@ foreach (
 		'is_exact_output_reference',
 		'is_valid_absolute_url',
 		'article_workflow_artifact_keys',
-		'nightly_inspection_core_intake_package',
-		'nightly_inspection_selected_review_items',
 	) as $validator_helper
 ) {
 	npcink_governance_core_assert( false !== strpos( $plan_contract_validator, 'function ' . $validator_helper . '(' ), 'Plan contract validator owns helper: ' . $validator_helper );
@@ -85,7 +82,6 @@ foreach (
 		'npcink-abilities-toolkit/build-image-candidate-adoption-plan',
 		'npcink-abilities-toolkit/build-article-audio-adoption-plan',
 		'npcink-toolbox/build-site-knowledge-review-plan',
-		'npcink-toolbox/build-nightly-inspection-review-plan',
 		'npcink-abilities-toolkit/build-content-metadata-apply-plan',
 		'npcink-abilities-toolkit/build-media-alt-apply-plan',
 		'npcink-abilities-toolkit/build-flagged-media-removal-plan',
@@ -115,7 +111,6 @@ foreach (
 		'validate_article_media_batch_write_plan_contract',
 		'validate_image_candidate_adoption_plan_contract',
 		'validate_site_knowledge_review_plan_contract',
-		'validate_nightly_inspection_review_plan_contract',
 		'validate_content_metadata_apply_plan_contract',
 		'validate_media_alt_apply_plan_contract',
 		'validate_media_optimization_plan_contract',
@@ -135,9 +130,6 @@ foreach (
 		'pattern_page_preview',
 		'block_theme_site_preview',
 		'site_knowledge_review_preview',
-		'nightly_inspection_review_preview',
-		'nightly_inspection_core_intake_package',
-		'nightly_inspection_selected_review_items',
 		'content_metadata_apply_preview',
 		'article_workflow_artifact_keys',
 		'article_write_plan',
@@ -148,8 +140,6 @@ foreach (
 		'block_theme_site_plan',
 		'image_candidate_adoption_plan',
 		'site_knowledge_review_plan',
-		'nightly_site_inspection_review_plan',
-		'nightly_site_inspection_core_review_plan.v1',
 		'content_metadata_apply_plan',
 		'media_alt_apply_plan.v1',
 		'expected_current_alt',
@@ -157,13 +147,6 @@ foreach (
 		'image_candidate.v1',
 		'npcink_governance_core_site_knowledge_ready_rejected',
 		'npcink_governance_core_site_knowledge_evidence_missing',
-		'npcink_governance_core_nightly_inspection_ready_rejected',
-		'npcink_governance_core_nightly_inspection_evidence_missing',
-		'npcink_governance_core_nightly_inspection_review_item_missing',
-		'draft_selected_review_item_before_commit_preflight',
-		'selected_review_item_ids',
-		'selected_review_items',
-		'cloud_core_intake_package',
 		'npcink_governance_core_content_metadata_create_missing_rejected',
 		'npcink_governance_core_content_metadata_authorization_rejected',
 		'npcink_governance_core_content_metadata_update_field_rejected',
@@ -260,10 +243,6 @@ foreach (
 		'core-batch-review-summary-v1',
 		'operator_next_action',
 		'resolve_blocked_items_before_commit_preflight',
-		'needs_input_resolution_owner',
-		'toolbox_morning_brief_operator',
-		'resubmission_required',
-		'core_amendment_supported',
 		'final_execution_owner',
 		'plan_requires_batch_proposal',
 		'plan_to_proposal_batch',
@@ -325,7 +304,6 @@ $canonical_plan_ability_ids = array(
 	'npcink-abilities-toolkit/build-image-candidate-adoption-plan',
 	'npcink-abilities-toolkit/build-article-audio-adoption-plan',
 	'npcink-toolbox/build-site-knowledge-review-plan',
-	'npcink-toolbox/build-nightly-inspection-review-plan',
 	'npcink-abilities-toolkit/build-content-metadata-apply-plan',
 	'npcink-abilities-toolkit/build-flagged-media-removal-plan',
 );
@@ -342,13 +320,10 @@ npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'npcink
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'npcink-toolbox/build-article-batch-write-plan' ), 'Plan-to-proposal docs include the Toolbox article batch writing handoff.' );
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'npcink-toolbox/build-article-media-batch-write-plan' ), 'Plan-to-proposal docs include the Toolbox article media batch handoff.' );
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'npcink-toolbox/build-site-knowledge-review-plan' ), 'Plan-to-proposal docs include the Toolbox Site Knowledge review handoff.' );
-npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'npcink-toolbox/build-nightly-inspection-review-plan' ), 'Plan-to-proposal docs include the Toolbox Nightly Inspection review handoff.' );
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'npcink-abilities-toolkit/build-content-metadata-apply-plan' ), 'Plan-to-proposal docs include the Toolkit content metadata apply handoff.' );
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'npcink-abilities-toolkit/build-media-alt-apply-plan' ), 'Plan-to-proposal docs include the Toolkit missing-ALT apply handoff.' );
 npcink_governance_core_assert( false !== strpos( $media_alt_governance, 'media_alt_apply_plan.v1' ) && false !== strpos( $media_alt_governance, 'expected_current_alt' ) && false !== strpos( $media_alt_governance, 'requires_live_value_check=true' ), 'Missing media ALT scenario documents the shared contract, old-value guard, and live Adapter check.' );
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'blocked draft-review proposal' ), 'Plan-to-proposal docs keep Site Knowledge review non-executable before human input.' );
-npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'review this Morning Brief item in Core' ) && false !== strpos( $plan_to_proposal_docs, 'preview.nightly_inspection_review' ) && false !== strpos( $plan_to_proposal_docs, 'selected Morning Brief review item ids/items' ), 'Plan-to-proposal docs preserve Nightly Morning Brief selected-item review context.' );
-npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'needs_input_resolution_owner=toolbox_morning_brief_operator' ) && false !== strpos( $plan_to_proposal_docs, 'Return to Toolbox Morning Brief' ) && false !== strpos( $plan_to_proposal_docs, 'Core does not generate or edit missing draft fields' ), 'Plan-to-proposal docs route Nightly missing-input resolution back to Toolbox Morning Brief.' );
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'npcink-abilities-toolkit/build-media-optimization-plan' ), 'Plan-to-proposal docs include the media optimization handoff.' );
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'npcink-abilities-toolkit/build-media-adoption-enhancement-plan' ), 'Plan-to-proposal docs include the media adoption enhancement handoff.' );
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'npcink-abilities-toolkit/build-media-rename-plan' ), 'Plan-to-proposal docs include the media rename handoff.' );
@@ -408,22 +383,16 @@ npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'Core n
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'Recipe orchestration and Cloud-writing' ), 'Plan-to-proposal docs keep recipe and Cloud-writing details outside Core.' );
 
 $rest_api_contract = npcink_governance_core_read( $root . '/docs/rest-api-contract.md' );
-npcink_governance_core_assert( false !== strpos( $rest_api_contract, 'npcink-toolbox/build-nightly-inspection-review-plan' ) && false !== strpos( $rest_api_contract, 'source_context.cloud_core_intake_package.selected_review_items' ) && false !== strpos( $rest_api_contract, 'preview.nightly_inspection_review' ), 'REST API contract documents Nightly Morning Brief Core intake shape.' );
-npcink_governance_core_assert( false !== strpos( $rest_api_contract, 'needs_input_resolution_owner' ) && false !== strpos( $rest_api_contract, 'toolbox_morning_brief_operator' ) && false !== strpos( $rest_api_contract, 'Core does not generate or edit missing draft fields' ), 'REST API contract documents Nightly Morning Brief needs-input resubmission path.' );
 npcink_governance_core_assert( false !== strpos( $rest_api_contract, 'recording external execution results' ), 'REST API contract defines record-execution as external execution result recording.' );
 npcink_governance_core_assert( false !== strpos( $rest_api_contract, 'not as Core execution' ), 'REST API contract keeps record-execution wording out of Core execution ownership.' );
 $approval_commit_contract = npcink_governance_core_read( $root . '/docs/approval-commit-contract.md' );
 npcink_governance_core_assert( false !== strpos( $approval_commit_contract, 'records an external execution result only' ), 'Approval commit contract limits record-execution to external execution result recording.' );
 npcink_governance_core_assert( false !== strpos( $approval_commit_contract, 'not a Core execute' ), 'Approval commit contract rejects Core execute semantics for record-execution.' );
 $ability_intake_contract = npcink_governance_core_read( $root . '/docs/ability-intake-contract.md' );
-npcink_governance_core_assert( false !== strpos( $ability_intake_contract, 'npcink-toolbox/build-nightly-inspection-review-plan' ) && false !== strpos( $ability_intake_contract, 'selected Morning Brief review item' ) && false !== strpos( $ability_intake_contract, 'Cloud scheduling, retry state' ), 'Ability intake contract documents Nightly Inspection as selected-item review handoff only.' );
-npcink_governance_core_assert( false !== strpos( $ability_intake_contract, 'Toolbox Morning Brief operator' ) && false !== strpos( $ability_intake_contract, 'complete proposal resubmission' ) && false !== strpos( $ability_intake_contract, 'Core does not generate or edit missing draft fields' ), 'Ability intake contract documents Nightly missing-input owner and Core non-amendment boundary.' );
 
 $admin_page = npcink_governance_core_admin_sources( $root );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'render_nightly_inspection_review_context' ) && false !== strpos( $admin_page, 'Nightly review item' ) && false !== strpos( $admin_page, 'Morning Brief handoff' ), 'Admin proposal detail renders Nightly Morning Brief selected review item context.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'Required next step' ) && false !== strpos( $admin_page, 'Return to Toolbox Morning Brief' ) && false !== strpos( $admin_page, 'resubmit a complete Core proposal' ) && false !== strpos( $admin_page, 'Core does not generate or edit missing draft fields' ), 'Admin proposal detail gives explicit Nightly needs-input recovery guidance.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Morning Brief source' ) && false !== strpos( $admin_page, 'Selected review items' ) && false !== strpos( $admin_page, 'Evidence refs' ) && false !== strpos( $admin_page, 'Completed draft input' ), 'Admin proposal detail exposes Nightly source, selected review items, evidence refs, and completed draft input.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'Review the completed Morning Brief draft in Core' ) && false !== strpos( $admin_page, 'run commit preflight before Adapter execution' ) && false !== strpos( $admin_page, 'Core still does not generate or edit draft fields' ), 'Admin proposal detail gives explicit completed Nightly draft review guidance.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'npcink-toolbox/build-nightly-inspection-review-plan' ) && false !== strpos( $admin_page, 'Nightly Inspection' ) && false !== strpos( $admin_page, 'Morning Brief' ), 'Admin review queue summarizes Nightly Inspection proposal source as Morning Brief.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'render_activity_overview' ) && false !== strpos( $admin_page, 'count_grouped_by_event_name' ) && false !== strpos( $admin_page, 'npcink-governance-core-activity-overview' ), 'Admin audit view renders a linked AI activity overview strip.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Requests created' ) && false !== strpos( $admin_page, 'Preflight checks' ) && false !== strpos( $admin_page, 'Approved writes completed through Adapter execution profiles' ), 'Admin activity overview summarizes creation, approval, preflight, and execution outcomes.' );
@@ -447,3 +416,7 @@ foreach ( array_unique( $governance_event_literal_matches[0] ) as $governance_ev
 }
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Expired unreviewed' ) && false !== strpos( $admin_page, "'audit_event_name' => 'proposal.expired'" ) && false !== strpos( $admin_page, 'Review expired requests' ) && false !== strpos( $admin_page, 'PENDING_TTL_SECONDS / HOUR_IN_SECONDS' ), 'Admin review queue surfaces expired-unreviewed proposals with a filtered activity link.' );
 
+
+npcink_governance_core_assert( false !== strpos( $rest_api_contract, "npcink_governance_core_evidence_query_failed" ), "Evidence lookup failures are distinct from missing handoffs." );
+npcink_governance_core_assert( false === strpos( $plan_contract_components, 'nightly_inspection' ) && false === strpos( $plan_contract_components, 'build-nightly-inspection-review-plan' ), 'Retired inspection plans have no intake or projection.' );
+npcink_governance_core_assert( false === strpos( $admin_page, 'Return to Toolbox Morning Brief' ), 'Historical reviews never direct users to retired entry points.' );
