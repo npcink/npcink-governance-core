@@ -839,8 +839,8 @@ final class Proposal_Service {
 			'pending_quota_limit'   => $limit,
 			'input_hash'            => $input_hash,
 			'dedupe_hash'           => $dedupe_hash,
-			'ability_contract_hash' => $this->ability_contract_hash( $capability ),
-			'ability_contract'      => $this->ability_contract_fingerprint( $capability ),
+			'ability_contract_hash' => Governance_Binding::ability_contract_hash( $capability ),
+			'ability_contract'      => Governance_Binding::ability_contract_fingerprint( $capability ),
 		);
 	}
 
@@ -887,14 +887,14 @@ final class Proposal_Service {
 	 */
 	private function validate_proposal_payload_size( string $ability_id, array $payload, array $input, array $preview, array $caller ) {
 		$encoded = wp_json_encode(
-			$this->normalize_payload_for_hash(
+			Governance_Binding::normalize_payload_for_hash(
 				array(
 					'ability_id' => $ability_id,
 					'title'      => sanitize_text_field( (string) ( $payload['title'] ?? '' ) ),
 					'summary'    => sanitize_textarea_field( (string) ( $payload['summary'] ?? '' ) ),
 					'input'      => $this->proposals->sanitize_input_for_ability( $ability_id, $input ),
-					'preview'    => $this->sanitize_payload_for_hash( $preview ),
-					'caller'     => $this->sanitize_payload_for_hash( $caller ),
+					'preview'    => Governance_Binding::sanitize_payload_for_hash( $preview ),
+					'caller'     => Governance_Binding::sanitize_payload_for_hash( $caller ),
 				)
 			)
 		);
@@ -1032,44 +1032,6 @@ final class Proposal_Service {
 	}
 
 	/**
-	 * Returns the stable contract hash for a normalized ability row.
-	 *
-	 * @param array<string,mixed> $capability Normalized capability row.
-	 * @return string
-	 */
-	private function ability_contract_hash( array $capability ): string {
-		$json = wp_json_encode( $this->ability_contract_fingerprint( $capability ) );
-
-		return hash( 'sha256', is_string( $json ) ? $json : '' );
-	}
-
-	/**
-	 * Returns the governance-relevant part of a normalized ability row.
-	 *
-	 * @param array<string,mixed> $capability Normalized capability row.
-	 * @return array<string,mixed>
-	 */
-	private function ability_contract_fingerprint( array $capability ): array {
-		$required_scopes = array_values( array_map( 'sanitize_text_field', (array) ( $capability['required_scopes'] ?? array() ) ) );
-		sort( $required_scopes );
-
-		return array(
-			'ability_id'        => sanitize_text_field( (string) ( $capability['ability_id'] ?? '' ) ),
-			'risk_level'        => sanitize_key( (string) ( $capability['risk_level'] ?? '' ) ),
-			'requires_approval' => (bool) ( $capability['requires_approval'] ?? false ),
-			'intake_status'     => sanitize_key( (string) ( $capability['intake_status'] ?? '' ) ),
-			'intake_reasons'    => array_values( array_map( 'sanitize_key', (array) ( $capability['intake_reasons'] ?? array() ) ) ),
-			'governance_mode'   => sanitize_key( (string) ( $capability['governance_mode'] ?? '' ) ),
-			'execution_surface' => sanitize_key( (string) ( $capability['execution_surface'] ?? '' ) ),
-			'capability'        => sanitize_key( (string) ( $capability['capability'] ?? '' ) ),
-			'required_scope'    => sanitize_text_field( (string) ( $capability['required_scope'] ?? '' ) ),
-			'required_scopes'   => $required_scopes,
-			'implementation_posture' => $this->normalize_payload_for_hash( is_array( $capability['implementation_posture'] ?? null ) ? $capability['implementation_posture'] : array() ),
-			'input_schema'      => $this->normalize_payload_for_hash( $this->sanitize_payload_for_hash( $capability['input_schema'] ?? array() ) ),
-		);
-	}
-
-	/**
 	 * Finds an equivalent pending proposal for the same caller.
 	 *
 	 * @param array<int,array<string,mixed>> $pending Pending proposals.
@@ -1145,7 +1107,7 @@ final class Proposal_Service {
 	 * @return string
 	 */
 	private function stable_input_hash( string $ability_id, array $input ): string {
-		$json = wp_json_encode( $this->normalize_payload_for_hash( $this->proposals->sanitize_input_for_ability( $ability_id, $input ) ) );
+		$json = wp_json_encode( Governance_Binding::normalize_payload_for_hash( $this->proposals->sanitize_input_for_ability( $ability_id, $input ) ) );
 
 		return hash( 'sha256', is_string( $json ) ? $json : '' );
 	}
@@ -1157,7 +1119,7 @@ final class Proposal_Service {
 	 * @return string
 	 */
 	private function stable_payload_hash( $payload ): string {
-		$json = wp_json_encode( $this->normalize_payload_for_hash( $this->sanitize_payload_for_hash( $payload ) ) );
+		$json = wp_json_encode( Governance_Binding::normalize_payload_for_hash( Governance_Binding::sanitize_payload_for_hash( $payload ) ) );
 
 		return hash( 'sha256', is_string( $json ) ? $json : '' );
 	}
@@ -1284,52 +1246,6 @@ final class Proposal_Service {
 		}
 
 		return $description;
-	}
-
-	/**
-	 * Normalizes array key order before hashing.
-	 *
-	 * @param mixed $value Value.
-	 * @return mixed
-	 */
-	private function normalize_payload_for_hash( $value ) {
-		if ( ! is_array( $value ) ) {
-			return $value;
-		}
-
-		$normalized = array();
-		foreach ( $value as $key => $item ) {
-			$normalized[ $key ] = $this->normalize_payload_for_hash( $item );
-		}
-		ksort( $normalized );
-
-		return $normalized;
-	}
-
-	/**
-	 * Sanitizes structured payloads before hashing.
-	 *
-	 * @param mixed $value Value.
-	 * @return mixed
-	 */
-	private function sanitize_payload_for_hash( $value ) {
-		if ( is_array( $value ) ) {
-			$clean = array();
-			foreach ( $value as $key => $item ) {
-				$clean[ sanitize_key( (string) $key ) ] = $this->sanitize_payload_for_hash( $item );
-			}
-			return $clean;
-		}
-
-		if ( is_string( $value ) ) {
-			return sanitize_textarea_field( $value );
-		}
-
-		if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) || null === $value ) {
-			return $value;
-		}
-
-		return sanitize_text_field( (string) $value );
 	}
 
 	/**

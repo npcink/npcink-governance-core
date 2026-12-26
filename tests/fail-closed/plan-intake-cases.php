@@ -191,12 +191,20 @@ $media_optimization_plan = npcink_governance_core_fail_closed_media_optimization
 $unavailable = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-optimization-plan', $media_optimization_plan );
 npcink_governance_core_fail_closed_assert( is_wp_error( $unavailable ) && 'npcink_governance_core_plan_review_unavailable' === $unavailable->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Missing review provider must not degrade into generic intake.' );
 require __DIR__ . '/plan-review-provider.php';
+foreach ( array( null, 'media.write', array( 1 ), array( array() ), array( 'key' => 'media.write' ), array( '' ), array( 'media write' ), array( '<b>media.write</b>' ) ) as $bad_scopes ) {
+	$invalid_plan = $media_optimization_plan;
+	$invalid_plan['write_actions'][1]['required_scopes'] = $bad_scopes;
+	$error = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-optimization-plan', $invalid_plan );
+	npcink_governance_core_fail_closed_assert( is_wp_error( $error ) && 'npcink_governance_core_plan_scopes_invalid' === $error->get_error_code() && 422 === $error->get_error_data()['status'] && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Malformed scope hints reject the entire plan before persistence.' );
+}
+$media_optimization_plan['write_actions'][0]['required_scopes'] = array( 'media.write' );
 $media_optimization_plan['direct_wordpress_write'] = true;
 $media_optimization_plan['final_write_path'] = 'execute';
 $media_optimization_result = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-optimization-plan', $media_optimization_plan, array(), array( 'source' => 'toolbox_media_optimization' ) );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $media_optimization_result ), 'Valid media optimization plan creates a Core proposal.' );
 npcink_governance_core_fail_closed_assert( 1 === (int) ( $media_optimization_result['proposal_count'] ?? 0 ), 'Valid media optimization plan creates one batch proposal.' );
 $media_optimization_proposal = is_array( $media_optimization_result['proposals'][0] ?? null ) ? $media_optimization_result['proposals'][0] : array();
+npcink_governance_core_fail_closed_assert( array( 'media.write' ) === $media_optimization_proposal['input']['write_actions'][0]['required_scopes'] && array( 'media.write' ) === $media_optimization_proposal['preview']['actions'][0]['preview']['required_scopes'], 'Batch input and preview preserve dotted scope identifiers.' );
 npcink_governance_core_fail_closed_assert( 'plan_to_proposal_batch' === (string) ( $media_optimization_proposal['preview']['source']['type'] ?? '' ), 'Media optimization plan stores batch proposal source.' );
 npcink_governance_core_fail_closed_assert( 2 === count( (array) ( $media_optimization_proposal['input']['write_actions'] ?? array() ) ), 'Media optimization proposal stores metadata and derivative actions.' );
 npcink_governance_core_fail_closed_assert( is_array( $media_optimization_proposal['preview']['media_optimization'] ?? null ), 'Media optimization proposal preserves optimization preview.' );
@@ -374,10 +382,12 @@ npcink_governance_core_fail_closed_assert( 'npcink_governance_core_media_adoptio
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $media_rename_plan = npcink_governance_core_fail_closed_media_rename_plan();
+$media_rename_plan['write_actions'][0]['required_scopes'] = array( 'media.write' );
 $media_rename_result = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-rename-plan', $media_rename_plan, array(), array( 'source' => 'abilities_media_rename' ) );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $media_rename_result ), 'Valid media rename plan creates a Core proposal.' );
 npcink_governance_core_fail_closed_assert( 1 === (int) ( $media_rename_result['proposal_count'] ?? 0 ), 'Valid media rename plan creates one proposal.' );
 $media_rename_proposal = is_array( $media_rename_result['proposals'][0] ?? null ) ? $media_rename_result['proposals'][0] : array();
+npcink_governance_core_fail_closed_assert( array( 'media.write' ) === $media_rename_proposal['preview']['required_scopes'], 'Single action review preserves dotted scope identifiers.' );
 npcink_governance_core_fail_closed_assert( 'npcink-abilities-toolkit/rename-media-file' === (string) ( $media_rename_proposal['ability_id'] ?? '' ), 'Media rename plan creates a rename-media-file proposal.' );
 npcink_governance_core_fail_closed_assert( is_array( $media_rename_proposal['preview']['media_rename'] ?? null ), 'Media rename proposal preserves rename preview.' );
 

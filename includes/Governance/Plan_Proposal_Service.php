@@ -196,11 +196,6 @@ final class Plan_Proposal_Service {
 					if ( ! is_array( $contract_result ) || array_column( $write_actions, 'input' ) !== array_column( $batch_item['input']['write_actions'], 'input' ) ) {
 						return Media_Replacement_Plan_Contract::invalid();
 					}
-					// Preserve the validated scope verbatim: sanitize_key strips its dot.
-					foreach ( $write_actions as $index => $action ) {
-						$batch_item['input']['write_actions'][ $index ]['required_scopes'] = $action['required_scopes'];
-						$batch_item['preview']['actions'][ $index ]['preview']['required_scopes'] = $action['required_scopes'];
-					}
 					$batch_item['preview']['media_replacement'] = $contract_result;
 				}
 				$proposal = $this->proposals->create( $batch_item, $plan_ability_id );
@@ -604,7 +599,7 @@ final class Plan_Proposal_Service {
 				'plan_level'       => $plan_risk,
 				'target_risk_level' => sanitize_key( (string) ( $target['risk_level'] ?? '' ) ),
 			),
-			'required_scopes'     => array_values( array_map( 'sanitize_key', (array) ( $action['required_scopes'] ?? array() ) ) ),
+			'required_scopes'     => $action['required_scopes'] ?? array(),
 			'requires_approval'   => true,
 			'dry_run'             => true,
 			'commit'              => false,
@@ -750,7 +745,7 @@ final class Plan_Proposal_Service {
 				'proposal_ready'    => $action_ready,
 				'requires_input'    => $action_needs_input,
 				'preflight_blockers' => $action_blockers,
-				'required_scopes'   => array_values( array_map( 'sanitize_key', (array) ( $preview['required_scopes'] ?? array() ) ) ),
+				'required_scopes'   => $preview['required_scopes'] ?? array(),
 				'reason'            => sanitize_textarea_field( (string) ( $preview['reason'] ?? '' ) ),
 			);
 			$action_previews[] = array(

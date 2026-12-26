@@ -330,6 +330,24 @@ final class Plan_Contract_Validator {
 			);
 		}
 
+		// These are review hints, never authorization. Reject malformed hints
+		// before any individual proposal is persisted; do not rewrite identifiers.
+		foreach ( $write_actions as $action ) {
+			if ( ! is_array( $action ) || ! array_key_exists( 'required_scopes', $action ) ) {
+				continue;
+			}
+			$scopes = $action['required_scopes'];
+			if ( ! is_array( $scopes ) || array_values( $scopes ) !== $scopes || array_filter( $scopes, static function ( $scope ): bool {
+				return ! is_string( $scope ) || '' === $scope || sanitize_text_field( $scope ) !== $scope || preg_match( '/\s/', $scope );
+			} ) ) {
+				return new WP_Error(
+					'npcink_governance_core_plan_scopes_invalid',
+					__( 'Plan action scopes must be a list of scope identifiers.', 'npcink-governance-core' ),
+					array( 'status' => 422 )
+				);
+			}
+		}
+
 		return true;
 	}
 

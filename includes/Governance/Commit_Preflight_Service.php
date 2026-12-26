@@ -309,7 +309,7 @@ final class Commit_Preflight_Service {
 		if ( Media_Replacement_Plan_Contract::PLANNER === $planner || Media_Replacement_Plan_Contract::requires_plan( $input ) ) {
 			$provider = $this->abilities->find( Media_Replacement_Plan_Contract::PLANNER );
 			$rows     = Media_Replacement_Plan_Contract::review( (array) ( $input['write_actions'] ?? array() ) );
-			$json     = wp_json_encode( $this->normalize_payload_for_hash( $input ) );
+			$json     = wp_json_encode( Governance_Binding::normalize_payload_for_hash( $input ) );
 			if ( Media_Replacement_Plan_Contract::PLANNER !== $planner || 'ready' !== ( $provider['intake_status'] ?? null )
 				|| 'read' !== ( $provider['risk_level'] ?? null ) || false !== ( $provider['requires_approval'] ?? null )
 				|| 'wp_abilities_rest' !== ( $provider['execution_surface'] ?? null )
@@ -478,7 +478,7 @@ final class Commit_Preflight_Service {
 				continue;
 			}
 
-			$hash_input    = $this->normalize_payload_for_hash( $read_input );
+			$hash_input    = Governance_Binding::normalize_payload_for_hash( $read_input );
 			$encoded_input = wp_json_encode( $hash_input );
 			if ( false === $encoded_input ) {
 				$denied[] = array(
@@ -635,7 +635,7 @@ final class Commit_Preflight_Service {
 				continue;
 			}
 
-			$hash_input    = $this->normalize_payload_for_hash( $read_input );
+			$hash_input    = Governance_Binding::normalize_payload_for_hash( $read_input );
 			$encoded_input = wp_json_encode( $hash_input );
 			if ( false === $encoded_input ) {
 				$denied[] = array(
@@ -1013,14 +1013,14 @@ final class Commit_Preflight_Service {
 		$caller       = is_array( $proposal['caller'] ?? null ) ? $proposal['caller'] : array();
 		$guardrails   = is_array( $caller['core_guardrails'] ?? null ) ? $caller['core_guardrails'] : array();
 		$approved     = sanitize_text_field( (string) ( $guardrails['ability_contract_hash'] ?? '' ) );
-		$current      = $this->ability_contract_hash( $capability );
+		$current      = Governance_Binding::ability_contract_hash( $capability );
 
 		return array(
 			'contract_matches'       => '' !== $approved && $approved === $current,
 			'approved_contract_hash' => $approved,
 			'current_contract_hash'  => $current,
 			'approved_contract'      => is_array( $guardrails['ability_contract'] ?? null ) ? $guardrails['ability_contract'] : array(),
-			'current_contract'       => $this->ability_contract_fingerprint( $capability ),
+			'current_contract'       => Governance_Binding::ability_contract_fingerprint( $capability ),
 		);
 	}
 
@@ -1057,7 +1057,7 @@ final class Commit_Preflight_Service {
 			}
 			$target_id = sanitize_text_field( (string) ( $action['target_ability_id'] ?? '' ) );
 			$capability = $this->abilities->find( $target_id );
-			$hash = null !== $capability ? $this->ability_contract_hash( $capability ) : '';
+			$hash = null !== $capability ? Governance_Binding::ability_contract_hash( $capability ) : '';
 			$match = is_array( $approved_row )
 				&& $target_id === (string) ( $approved_row['target_ability_id'] ?? '' )
 				&& $hash === (string) ( $approved_row['ability_contract_hash'] ?? '' );
@@ -1205,89 +1205,5 @@ final class Commit_Preflight_Service {
 				$data
 			)
 		);
-	}
-
-	/**
-	 * Returns the stable contract hash for a normalized ability row.
-	 *
-	 * @param array<string,mixed> $capability Normalized capability row.
-	 * @return string
-	 */
-	private function ability_contract_hash( array $capability ): string {
-		$json = wp_json_encode( $this->ability_contract_fingerprint( $capability ) );
-
-		return hash( 'sha256', is_string( $json ) ? $json : '' );
-	}
-
-	/**
-	 * Returns the governance-relevant part of a normalized ability row.
-	 *
-	 * @param array<string,mixed> $capability Normalized capability row.
-	 * @return array<string,mixed>
-	 */
-	private function ability_contract_fingerprint( array $capability ): array {
-		$required_scopes = array_values( array_map( 'sanitize_text_field', (array) ( $capability['required_scopes'] ?? array() ) ) );
-		sort( $required_scopes );
-
-		return array(
-			'ability_id'        => sanitize_text_field( (string) ( $capability['ability_id'] ?? '' ) ),
-			'risk_level'        => sanitize_key( (string) ( $capability['risk_level'] ?? '' ) ),
-			'requires_approval' => (bool) ( $capability['requires_approval'] ?? false ),
-			'intake_status'     => sanitize_key( (string) ( $capability['intake_status'] ?? '' ) ),
-			'intake_reasons'    => array_values( array_map( 'sanitize_key', (array) ( $capability['intake_reasons'] ?? array() ) ) ),
-			'governance_mode'   => sanitize_key( (string) ( $capability['governance_mode'] ?? '' ) ),
-			'execution_surface' => sanitize_key( (string) ( $capability['execution_surface'] ?? '' ) ),
-			'capability'        => sanitize_key( (string) ( $capability['capability'] ?? '' ) ),
-			'required_scope'    => sanitize_text_field( (string) ( $capability['required_scope'] ?? '' ) ),
-			'required_scopes'   => $required_scopes,
-			'implementation_posture' => $this->normalize_payload_for_hash( is_array( $capability['implementation_posture'] ?? null ) ? $capability['implementation_posture'] : array() ),
-			'input_schema'      => $this->normalize_payload_for_hash( $this->sanitize_payload_for_hash( $capability['input_schema'] ?? array() ) ),
-		);
-	}
-
-	/**
-	 * Normalizes array key order before hashing.
-	 *
-	 * @param mixed $value Value.
-	 * @return mixed
-	 */
-	private function normalize_payload_for_hash( $value ) {
-		if ( ! is_array( $value ) ) {
-			return $value;
-		}
-
-		$normalized = array();
-		foreach ( $value as $key => $item ) {
-			$normalized[ $key ] = $this->normalize_payload_for_hash( $item );
-		}
-		ksort( $normalized );
-
-		return $normalized;
-	}
-
-	/**
-	 * Sanitizes structured payloads before hashing.
-	 *
-	 * @param mixed $value Value.
-	 * @return mixed
-	 */
-	private function sanitize_payload_for_hash( $value ) {
-		if ( is_array( $value ) ) {
-			$clean = array();
-			foreach ( $value as $key => $item ) {
-				$clean[ sanitize_key( (string) $key ) ] = $this->sanitize_payload_for_hash( $item );
-			}
-			return $clean;
-		}
-
-		if ( is_string( $value ) ) {
-			return sanitize_textarea_field( $value );
-		}
-
-		if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) || null === $value ) {
-			return $value;
-		}
-
-		return sanitize_text_field( (string) $value );
 	}
 }

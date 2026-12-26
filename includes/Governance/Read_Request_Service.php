@@ -655,10 +655,10 @@ final class Read_Request_Service {
 	 */
 	private function stable_input_hash( string $ability_id, array $input ): string {
 		$json = wp_json_encode(
-			$this->normalize_payload_for_hash(
+			Governance_Binding::normalize_payload_for_hash(
 				array(
 					'ability_id' => sanitize_text_field( $ability_id ),
-					'input'      => $this->sanitize_payload_for_hash( $input ),
+					'input'      => Governance_Binding::sanitize_payload_for_hash( $input ),
 				)
 			)
 		);
@@ -912,52 +912,6 @@ final class Read_Request_Service {
 	 */
 	private function normalize_url( string $url ): string {
 		return rtrim( $url, '/' );
-	}
-
-	/**
-	 * Normalizes array key order before hashing.
-	 *
-	 * @param mixed $value Value.
-	 * @return mixed
-	 */
-	private function normalize_payload_for_hash( $value ) {
-		if ( ! is_array( $value ) ) {
-			return $value;
-		}
-
-		$normalized = array();
-		foreach ( $value as $key => $item ) {
-			$normalized[ $key ] = $this->normalize_payload_for_hash( $item );
-		}
-		ksort( $normalized );
-
-		return $normalized;
-	}
-
-	/**
-	 * Sanitizes payload for hashing.
-	 *
-	 * @param mixed $value Value.
-	 * @return mixed
-	 */
-	private function sanitize_payload_for_hash( $value ) {
-		if ( is_array( $value ) ) {
-			$clean = array();
-			foreach ( $value as $key => $item ) {
-				$clean[ sanitize_key( (string) $key ) ] = $this->sanitize_payload_for_hash( $item );
-			}
-			return $clean;
-		}
-
-		if ( is_string( $value ) ) {
-			return sanitize_textarea_field( $value );
-		}
-
-		if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) || null === $value ) {
-			return $value;
-		}
-
-		return sanitize_text_field( (string) $value );
 	}
 
 	/**

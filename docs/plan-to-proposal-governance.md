@@ -478,7 +478,11 @@ Generated proposal previews preserve:
 - `risk.level`;
 - `risk.plan_level`;
 - `risk.target_risk_level`;
-- `required_scopes`;
+- `required_scopes`: optional on incoming actions unless the specific planner
+  requires it. Supply a list of nonempty text identifiers without whitespace.
+  Core rejects malformed lists with `npcink_governance_core_plan_scopes_invalid`
+  (422) before persistence. Dots in identifiers such as `media.write` survive
+  single and batch review. These hints never grant permissions;
 - `requires_approval=true`;
 - `dry_run=true`;
 - `commit=false`;
