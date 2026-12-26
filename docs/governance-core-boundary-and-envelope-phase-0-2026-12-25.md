@@ -322,3 +322,37 @@ Governance Operation Envelope v1 and lifecycle semantics:
 
 No code deletion, route removal, cross-repository migration, or index operation
 is part of this Phase 0 document.
+
+## Phase 2 decision and pre-removal archive — 2026-12-26
+
+Baseline Core `674565c`, Adapter `4204370`, Toolbox `07dcb14f`, Toolkit
+`3844c895` (local refs). Scope: one governance handoff, its receipt and
+retired intake dependencies. No new endpoint, table, executor or Cloud work.
+
+* Smart Ask `posts_per_page` uses Adapter `Site_Setting_Action` → `/proposals`
+  → `approve-and-execute` → Core preflight → Toolkit `Site_Settings` → Core
+  `record-execution` and local readback. A setting matching the requested value
+  cannot prove an execution receipt. Audit SELECT errors must stop preflight and
+  receipt transitions, not look like misses. Preserve locks, TTL, user checks,
+  stale-value checks, terminal replay denial and sensitive-read authorization.
+* `Operation_Envelope` is referenced only by its own tests. The offline
+  `patch-setting-value` sample is not this setting route. It provides no trusted
+  target validation or replacement for any of the above. Retire this unused
+  candidate and its dedicated tests, keep the example in its archived document;
+  use the existing proposal lifecycle. Reopen only on a demonstrated consumer
+  gap, not as a prerequisite to cleaning up unused plans.
+* Toolbox ADR-023 removed the Nightly Inspection producer. No matching provider
+  in Toolbox mainline includes/assets. Adapter `Supported_Plan_Abilities` and
+  Core `Plan_Contract_Validator` still admit its ID; `Plan_Proposal_Service`
+  assembles its Morning Brief preview. Retire this intake only, reject even if
+  re-registered. Manual Site Check replaces the product entry. Preserve stored
+  reviews and their detail presentation until historical dependencies are ruled
+  out. Other plans, including Site Knowledge, remain supported. Reopen only
+  with an approved producer and renewed safety contract.
+
+Expected changes: audit repository, preflight and proposal receipt services,
+plan intake, dedicated tests and contract docs; Adapter changes isolated.
+Validate query failure vs miss, replay, no duplicate handoff, failed receipts,
+retired plan denial and retained plans; run both suites and central matrix.
+WordPress smoke requires an authorized 119 window. Revert scoped commits in
+reverse order to the above Git baselines; no data migration or replay.
