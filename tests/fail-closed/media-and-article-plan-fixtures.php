@@ -308,11 +308,15 @@ function npcink_governance_core_fail_closed_media_derivative_artifact( array $ov
  * @return array<string,mixed>
  */
 function npcink_governance_core_fail_closed_media_replacement_plan(): array {
+	// Reuse the same reviewed evidence across fault cases, even across a clock tick.
+	static $expiry = null;
+	$expiry = $expiry ?? gmdate( 'Y-m-d\TH:i:s\Z', time() + 600 );
 	$actions = array();
 	foreach ( array( 1493, 1494 ) as $index => $attachment_id ) {
 		$source = 'sha256:' . hash( 'sha256', 'core-media-source-' . $attachment_id );
 		$artifact = npcink_governance_core_fail_closed_media_derivative_artifact(
 			array(
+				'expires_at' => $expiry,
 				'artifact_id' => 'art_' . str_pad( (string) $attachment_id, 32, '0', STR_PAD_LEFT ),
 				'sha256'     => hash( 'sha256', 'core-media-derivative-' . $attachment_id ),
 				'transform_facts' => array(

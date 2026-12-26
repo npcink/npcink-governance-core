@@ -9,6 +9,7 @@ parameters:
 
     scanFiles:
         - stubs/npcink-abilities-toolkit.stub.php
+        - stubs/media-replacement-review.stub.php
 
     excludePaths:
         analyse:

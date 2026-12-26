@@ -214,7 +214,7 @@ final class Plan_Contract_Validator {
 	 *
 	 * @param string              $plan_ability_id Planning ability id.
 	 * @param array<string,mixed> $plan Plan data.
-	 * @return true|WP_Error
+	 * @return true|array<int,array<string,mixed>>|WP_Error Validated provider rows when applicable.
 	 */
 	public function validate( string $plan_ability_id, array $plan ) {
 		$contract_error = $this->validate_plan_contract( $plan );

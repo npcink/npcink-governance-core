@@ -1596,3 +1596,16 @@ Commit preflight and provisional/final execution recording return HTTP 503
 audit SELECT. This is not a confirmed missing proposal (404) or an unmatched
 handoff (409). No new handoff or execution transition is authorized. Reconcile
 an uncertain write with the original evidence; do not resubmit it automatically.
+
+### Reviewed media replacement intake
+
+`build-media-replacement-plan` remains a manual-only `/proposals/from-plan`
+operation. Direct `/proposals` cannot substitute caller or preview provenance
+for plan validation. Exact reference counting and temporary backup fields are
+reserved for this reviewed path. Toolkit `Support\Media_Replacement_Review`
+provides per-action facts; a missing provider or invalid facts reject intake
+(422). Core preserves `media.write` verbatim, compares the persisted input
+binding and projected rows before a new handoff, and rejects drift (409).
+Previously sanitized `mediawrite` is not a valid new grant. Rebuild an
+unissued stale review; never replay an issued operation. Existing receipt
+lookup and finalization do not require the provider or a still-live artifact.

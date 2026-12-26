@@ -127,9 +127,9 @@ final class Plan_Proposal_Service {
 			return $article_rejection;
 		}
 
-		$contract_error = $this->validator->validate( $plan_ability_id, $plan );
-		if ( is_wp_error( $contract_error ) ) {
-			return $contract_error;
+		$contract_result = $this->validator->validate( $plan_ability_id, $plan );
+		if ( is_wp_error( $contract_result ) ) {
+			return $contract_result;
 		}
 		$preview_rows  = is_array( $plan['preview'] ?? null ) ? array_values( $plan['preview'] ) : array();
 		$manual_review = is_array( $plan['manual_review'] ?? null ) ? array_values( $plan['manual_review'] ) : array();
@@ -183,7 +183,18 @@ final class Plan_Proposal_Service {
 		if ( $this->plan_requires_batch_proposal( $plan, $write_actions ) ) {
 			if ( empty( $blocked_items ) && ! empty( $items ) ) {
 				$batch_item = $this->batch_proposal_payload_for_actions( $plan_ability_id, $plan, $caller, $items, $warnings );
-				$proposal   = $this->proposals->create( $batch_item );
+				if ( Media_Replacement_Plan_Contract::PLANNER === $plan_ability_id ) {
+					if ( ! is_array( $contract_result ) || array_column( $write_actions, 'input' ) !== array_column( $batch_item['input']['write_actions'], 'input' ) ) {
+						return Media_Replacement_Plan_Contract::invalid();
+					}
+					// Preserve the validated scope verbatim: sanitize_key strips its dot.
+					foreach ( $write_actions as $index => $action ) {
+						$batch_item['input']['write_actions'][ $index ]['required_scopes'] = $action['required_scopes'];
+						$batch_item['preview']['actions'][ $index ]['preview']['required_scopes'] = $action['required_scopes'];
+					}
+					$batch_item['preview']['media_replacement'] = $contract_result;
+				}
+				$proposal = $this->proposals->create( $batch_item, $plan_ability_id );
 				if ( is_wp_error( $proposal ) ) {
 					$blocked_items[] = array(
 						'index'  => 0,
@@ -1014,27 +1025,6 @@ final class Plan_Proposal_Service {
 		}
 		if ( 'npcink-toolbox/build-article-media-batch-write-plan' === $plan_ability_id ) {
 			$preview['article_media_batch_workflow'] = $this->article_media_batch_workflow_preview( $plan );
-		}
-		if ( Media_Replacement_Plan_Contract::PLANNER === $plan_ability_id ) {
-			// Derive the review rows from the actions Core will bind to approval.
-			$preview['media_replacement'] = array_map(
-				static function ( array $action ): array {
-					$input    = $action['input'];
-					$artifact = $input['derivative_artifact'];
-					return array(
-						'attachment_id'    => $input['attachment_id'],
-						'artifact_id'      => $artifact['artifact_id'],
-						'expires_at'       => $artifact['expires_at'],
-						'format'           => $artifact['format'],
-						'width'            => $artifact['width'],
-						'height'           => $artifact['height'],
-						'filesize_bytes'   => $artifact['filesize_bytes'],
-						'reference_posts'  => $input['expected_content_reference_post_ids'],
-						'reference_count'  => $input['expected_content_reference_replacement_count'],
-					);
-				},
-				$batch_actions
-			);
 		}
 		if ( 'npcink-abilities-toolkit/build-media-optimization-plan' === $plan_ability_id ) {
 			$preview['media_optimization'] = $this->media_optimization_preview( $plan );

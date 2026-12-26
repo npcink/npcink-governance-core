@@ -305,6 +305,22 @@ final class Commit_Preflight_Service {
 			return $this->already_issued_error( $proposal_id, $approved_input_hash, $proposal, $prior_handoff );
 		}
 
+		$planner = $proposal['preview']['source']['plan_ability_id'] ?? null;
+		if ( Media_Replacement_Plan_Contract::PLANNER === $planner || Media_Replacement_Plan_Contract::requires_plan( $input ) ) {
+			$provider = $this->abilities->find( Media_Replacement_Plan_Contract::PLANNER );
+			$rows     = Media_Replacement_Plan_Contract::review( (array) ( $input['write_actions'] ?? array() ) );
+			$json     = wp_json_encode( $this->normalize_payload_for_hash( $input ) );
+			if ( Media_Replacement_Plan_Contract::PLANNER !== $planner || 'ready' !== ( $provider['intake_status'] ?? null )
+				|| 'read' !== ( $provider['risk_level'] ?? null ) || false !== ( $provider['requires_approval'] ?? null )
+				|| 'wp_abilities_rest' !== ( $provider['execution_surface'] ?? null )
+				|| ! in_array( $provider['governance_mode'] ?? null, array( 'direct_read', 'core_read_authorization_required' ), true )
+				|| is_wp_error( $rows ) || $rows !== ( $proposal['preview']['media_replacement'] ?? null )
+				|| ! is_string( $json ) || hash( 'sha256', $json ) !== ( $proposal['caller']['core_guardrails']['input_hash'] ?? null ) ) {
+				$error = Media_Replacement_Plan_Contract::invalid();
+				return $this->preflight_error( $error->get_error_code(), $error->get_error_message(), 409, $proposal_id );
+			}
+		}
+
 		$correlation_id = $this->new_correlation_id();
 		$approved_preview_hash = Handoff_Evidence::payload_hash( $proposal['preview'] ?? array() );
 		$policy_version        = 'core-preflight-v1';

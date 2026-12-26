@@ -85,9 +85,10 @@ final class Proposal_Service {
 	 * Creates a proposal.
 	 *
 	 * @param array<string,mixed> $payload Payload.
+	 * @param string $validated_planner Internal plan intake only, never populated from REST fields.
 	 * @return array<string,mixed>|WP_Error
 	 */
-	public function create( array $payload ) {
+	public function create( array $payload, string $validated_planner = '' ) {
 		$ability_id = sanitize_text_field( (string) ( $payload['ability_id'] ?? '' ) );
 		if ( '' === $ability_id || false === strpos( $ability_id, '/' ) ) {
 			return new WP_Error(
@@ -143,6 +144,11 @@ final class Proposal_Service {
 			return $article_rejection;
 		}
 		$preview = is_array( $payload['preview'] ?? null ) ? $payload['preview'] : array();
+		if ( Media_Replacement_Plan_Contract::PLANNER !== $validated_planner
+			&& ( Media_Replacement_Plan_Contract::PLANNER === ( $preview['source']['plan_ability_id'] ?? null )
+				|| Media_Replacement_Plan_Contract::requires_plan( $input ) ) ) {
+			return Media_Replacement_Plan_Contract::invalid();
+		}
 		$caller = is_array( $payload['caller'] ?? null ) ? $payload['caller'] : array();
 		if ( Request_Context::is_app() ) {
 			$caller['auth'] = Request_Context::audit_metadata();

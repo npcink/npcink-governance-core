@@ -750,6 +750,34 @@ npcink_governance_core_fail_closed_assert( 'npcink_governance_core_content_metad
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $media_replacement_plan = npcink_governance_core_fail_closed_media_replacement_plan();
+$absent = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-replacement-plan', $media_replacement_plan );
+npcink_governance_core_fail_closed_assert( is_wp_error( $absent ) && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Registered planner without review provider cannot use generic intake.' );
+require __DIR__ . '/replacement-provider.php';
+foreach ( $media_replacement_plan['write_actions'] as $fixture_action ) {
+	$fixture_input = $fixture_action['input'];
+	$GLOBALS['core_review_fixture'][] = array(
+		'input' => $fixture_input,
+		'row' => array(
+			'attachment_id' => $fixture_input['attachment_id'],
+			'artifact_id' => $fixture_input['derivative_artifact']['artifact_id'],
+			'reference_posts' => $fixture_input['expected_content_reference_post_ids'],
+			'reference_count' => $fixture_input['expected_content_reference_replacement_count'],
+		),
+	);
+}
+$direct = npcink_governance_core_fail_closed_proposals_controller_stack()['controller'];
+$stripped = $fixture_input;
+unset( $stripped['expected_content_reference_counting'] );
+foreach ( array( $fixture_input, $stripped, array( 'write_actions' => $media_replacement_plan['write_actions'] ) ) as $direct_input ) {
+	$request = new WP_REST_Request( array(
+		'ability_id' => 'npcink-abilities-toolkit/adopt-cloud-media-derivative',
+		'input' => $direct_input,
+		'validated_planner' => 'npcink-abilities-toolkit/build-media-replacement-plan',
+		'caller' => array( 'plan_ability_id' => 'npcink-abilities-toolkit/build-media-replacement-plan' ),
+	) );
+	$denied = $direct->create_proposal( $request );
+	npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && 'npcink_governance_core_media_replacement_plan_invalid' === $denied->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Direct REST cannot manufacture replacement plan provenance.' );
+}
 $media_replacement_result = $stack['service']->create_from_plan(
 	'npcink-abilities-toolkit/build-media-replacement-plan',
 	$media_replacement_plan,
@@ -766,7 +794,7 @@ npcink_governance_core_fail_closed_assert( 2 === count( (array) ( $media_replace
 foreach ( $media_replacement_plan['write_actions'] as $index => $reviewed ) {
 	$stored = $media_replacement_proposal['input']['write_actions'][ $index ] ?? array();
 	$row    = $media_replacement_proposal['preview']['media_replacement'][ $index ] ?? array();
-	npcink_governance_core_fail_closed_assert( $reviewed['input'] === ( $stored['input'] ?? null ) && $reviewed['target_ability_id'] === ( $stored['target_ability_id'] ?? null ), 'Pure media replacement stores the exact reviewed action.' );
+	npcink_governance_core_fail_closed_assert( $reviewed['required_scopes'] === ( $stored['required_scopes'] ?? null ) && $reviewed['input'] === ( $stored['input'] ?? null ) && $reviewed['target_ability_id'] === ( $stored['target_ability_id'] ?? null ), 'Pure media replacement stores the exact reviewed action.' );
 	npcink_governance_core_fail_closed_assert(
 		$reviewed['input']['attachment_id'] === ( $row['attachment_id'] ?? null )
 		&& $reviewed['input']['derivative_artifact']['artifact_id'] === ( $row['artifact_id'] ?? null )
@@ -779,8 +807,36 @@ $proposal_id = (string) ( $media_replacement_proposal['proposal_id'] ?? '' );
 $pending = $stack['preflight']->preflight( $proposal_id );
 npcink_governance_core_fail_closed_assert( is_wp_error( $pending ) && 'npcink_governance_core_proposal_not_approved' === $pending->get_error_code(), 'Pending media replacement cannot receive an execution handoff.' );
 $approved = $stack['proposal_service']->approve( $proposal_id, array( 'note' => 'Fixture review; no execution.' ) );
+$registered = npcink_abilities_toolkit_get_registered();
+unset( $registered['npcink-abilities-toolkit/build-media-replacement-plan'] );
+$GLOBALS['npcink_governance_core_fail_closed_abilities'] = $registered;
+$revoked = $stack['preflight']->preflight( $proposal_id );
+unset( $GLOBALS['npcink_governance_core_fail_closed_abilities'] );
+npcink_governance_core_fail_closed_assert( is_wp_error( $revoked ) && ! npcink_governance_core_fail_closed_audit_rows( $proposal_id, 'commit.preflighted' ), 'Removing planner after review blocks handoff.' );
+$clean = $wpdb->tables;
+foreach ( array( 'expired', 'swapped', 'preview', 'rebound' ) as $mutation ) {
+	$input = $approved['input'];
+	$preview = $approved['preview'];
+	if ( 'expired' === $mutation ) {
+		$input['write_actions'][0]['input']['derivative_artifact']['expires_at'] = gmdate( 'c', time() - 60 );
+	} elseif ( 'swapped' === $mutation ) {
+		$input['write_actions'][0]['target_ability_id'] = 'npcink-abilities-toolkit/update-post';
+	} elseif ( 'preview' === $mutation ) {
+		$preview['media_replacement'][0]['attachment_id'] = 1;
+	} else {
+		$input['write_actions'] = array_reverse( $input['write_actions'] );
+		$preview['media_replacement'] = array_reverse( $preview['media_replacement'] );
+	}
+	$wpdb->update( $stack['proposals']->table_name(), array( 'input_json' => wp_json_encode( $input ), 'preview_json' => wp_json_encode( $preview ) ), array( 'proposal_id' => $proposal_id ) );
+	$denied = $stack['preflight']->preflight( $proposal_id );
+	npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && ! npcink_governance_core_fail_closed_audit_rows( $proposal_id, 'commit.preflighted' ), $mutation . ' replacement evidence blocks handoff.' );
+	$wpdb->tables = $clean;
+}
 $preflight = $stack['preflight']->preflight( $proposal_id );
 npcink_governance_core_fail_closed_assert( is_array( $approved ) && 'approved' === ( $approved['status'] ?? '' ) && is_array( $preflight ) && false === ( $preflight['commit_execution'] ?? null ) && ! empty( $preflight['approval_context']['approved_input_hash'] ), 'Manual approval permits hash-bound preflight only, without Core execution.' );
+
+$replay = $stack['preflight']->preflight( $proposal_id );
+npcink_governance_core_fail_closed_assert( is_wp_error( $replay ) && 1 === count( npcink_governance_core_fail_closed_audit_rows( $proposal_id, 'commit.preflighted' ) ), 'One replacement handoff despite lost response.' );
 
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();

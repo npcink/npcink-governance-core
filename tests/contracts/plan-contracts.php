@@ -6,7 +6,7 @@ $plan_contract_validator  = npcink_governance_core_read( $root . '/includes/Gove
 $media_replacement_plan_contract = npcink_governance_core_read( $root . '/includes/Governance/Media_Replacement_Plan_Contract.php' );
 $plan_contract_components = $plan_proposal_service . "\n" . $plan_contract_validator . "\n" . $media_replacement_plan_contract;
 npcink_governance_core_assert( false !== strpos( $plan_contract_validator, 'Media_Replacement_Plan_Contract::validate( $plan )' ), 'Pure media replacement uses the dedicated intake contract.' );
-npcink_governance_core_assert( false !== strpos( $plan_proposal_service, "['media_replacement'] = array_map" ), 'Pure media replacement preview projects stored write actions.' );
+npcink_governance_core_assert( false !== strpos( $plan_proposal_service, "['media_replacement'] = \$contract_result" ) && false !== strpos( $media_replacement_plan_contract, 'Media_Replacement_Review::row' ) && false === strpos( $media_replacement_plan_contract, 'transform_facts' ), 'Pure media replacement preview projects stored write actions.' );
 npcink_governance_core_assert( false !== strpos( $plan_contract_validator, 'final class Plan_Contract_Validator' ), 'Plan contract validator class exists.' );
 npcink_governance_core_assert( false !== strpos( $plan_proposal_service, '$this->validator->supports( $plan_ability_id )' ), 'Plan proposal service delegates allowlist checks to the validator.' );
 npcink_governance_core_assert( false !== strpos( $plan_proposal_service, '$this->validator->validate( $plan_ability_id, $plan )' ), 'Plan proposal service delegates common and ability-specific validation to the validator.' );

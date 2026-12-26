@@ -512,3 +512,45 @@ paired real provider, expiry, substituted targets and replay. Require both
 repo gates, matrix and isolated WP before rollout. Install Toolkit first;
 rollback Core before provider. Reopen local parsing only if installed provider
 cannot supply safe evidence; no automatic fallback.
+
+Step 2 local result: Toolkit `7b8b787` normalizes descriptors and projects
+review rows, replacing Core's descriptor, filename, transformation and expiry
+parser and preview assembly. No second live planner invocation at intake.
+Core retains the replacement envelope, ID/target binding and manual policy.
+A dot in `media.write` was being lost during action assembly; preserve the
+validated scope for this path. Unissued old malformed reviews fail closed.
+Existing issued receipts do not consult the provider. Reproduce paired test:
+`NPCINK_TEST_TOOLKIT_DIR=/absolute/toolkit php tests/fail-closed.php`.
+Without the variable CI uses fixed fixture responses, not provider validation.
+Both modes passed, including absence, direct spoof, stale evidence, switched
+target, preview drift, planner removal and one handoff on replay. No external
+write, charge, real Adapter request or production acceptance is established.
+Toolkit test:all, PHPStan and level-4 ratchet passed. Core test:all (64/244
+plus contract/fault suites) and PHPStan passed. Rollback: Core `5e02761`
+then Toolkit `3844c89`; leave proposals and audit untouched.
+
+### Step 3 source reconciliation (not usage or deletion authority)
+
+Compared Core's admitted keys with Adapter `64f7430` Supported_Plan_Abilities:
+22/22 equal. Toolkit `7b8b787` defines 18, Toolbox `d85f1171` defines four.
+Below are literal references in includes/assets, omitting `build-` and `-plan`.
+Keep all advertised routes until target profiles and outstanding receipts are
+verified. No new runtime or registry is proposed.
+
+- Toolkit `media-replacement`: Smart_Ask_Media_Preview and Adapter Controller;
+  first provider split above. `media-optimization`: Provider_Workflow_Plans_Service,
+  Controller and a distinct guarded policy. Do not treat them as equivalent.
+- Toolkit `media-reference-repair`, `media-settings-reference-repair`: Toolbox
+  admin.js names both planners and submits their IDs. `image-candidate-adoption`,
+  `article-audio-adoption`, `content-metadata-apply`: Toolbox provider service
+  plus editor references. Keep until client-level migration.
+- Toolbox `article-write`, `article-batch-write`, `article-media-batch-write`,
+  `site-knowledge-review`: Abilities and Provider_Workflow_Plans_Service;
+  editor/admin also reference the first and last. Preserve batch semantics.
+- Toolkit `media-inventory-fix`, `media-rename`, `article-optimization-apply`:
+  Workflow_Definition_Provider also references these; definitions are not runs.
+- Toolkit `content-inventory-fix`, `nonproduction-content-cleanup`,
+  `media-adoption-enhancement`, `article-block`, `pattern-page`,
+  `block-theme-site`, `media-alt-apply`, `flagged-media-removal`: no literal
+  Toolbox caller in this scan. Generic forwarding is still possible. Keep
+  especially the ALT and destructive guards. No retirement based on this scan.

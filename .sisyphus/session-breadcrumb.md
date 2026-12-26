@@ -140,3 +140,6 @@ Older history: `.sisyphus/archive/`.
   producer path before generalizing. No runtime or data changes in this note.
 - Step 1: archive `7b8444b`, unified issuance/receipt evidence, conflict and
   provisional replay tests passed locally. No schema, deployment or UI change.
+- Step 2: `07f622d` archives the split; pair with Toolkit `7b8b787` first.
+  Standalone and paired fault tests passed. Step 3 matched 22 advertised IDs;
+  actual consumers, outstanding receipts, matrix and isolated WP remain separate.
