@@ -13,6 +13,10 @@ npcink_governance_core_assert( false !== strpos( $plan_proposal_service, '$this-
 npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'private $allowed_plan_abilities' ), 'Plan proposal service no longer owns the plan ability allowlist.' );
 npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, 'Plan_Review_Facts::project(' ) && 1 === substr_count( $plan_proposal_service, '$this->plan_review_context(' ), 'Validated plans project review facts once outside action and batch assembly.' );
 npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'function pattern_page_preview(' ) && false === strpos( $plan_proposal_service, 'function media_optimization_preview(' ), 'Toolkit owns editorial and media review field selection.' );
+npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, 'Provider_Workflow_Plans_Service::review_facts(' ), 'Toolbox supplies its four existing review shapes.' );
+foreach ( array( 'article_workflow_preview', 'article_batch_workflow_preview', 'article_media_batch_workflow_preview', 'site_knowledge_review_preview' ) as $removed_builder ) {
+	npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'function ' . $removed_builder . '(' ), 'No host review builder: ' . $removed_builder );
+}
 foreach (
 	array(
 		'validate_plan_contract',
@@ -121,11 +125,7 @@ foreach (
 		'validate_article_optimization_apply_plan_contract',
 		'validate_pattern_page_plan_contract',
 		'validate_block_theme_site_plan_contract',
-		'article_workflow_preview',
-		'article_batch_workflow_preview',
-		'article_media_batch_workflow_preview',
 		'media_optimization_proposal_summary',
-		'site_knowledge_review_preview',
 		'article_workflow_artifact_keys',
 		'article_write_plan',
 		'article_batch_write_plan',

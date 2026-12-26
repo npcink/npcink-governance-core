@@ -147,3 +147,6 @@ Older history: `.sisyphus/archive/`.
   11 projection comparisons passed. Multi-action rename remains blocked.
 - Step 5 archive `2fd8704`: paired with Toolkit `54847bc`, preserve dotted
   scope hints and share approval bindings. 31 fixture hashes unchanged.
+- Step 6 archive `b2b0070`: pair with Toolbox `59f64ca4` first. All four old
+  review sections matched; ordinary and batch producer samples created one
+  proposal each in stub storage. Dedicated safety validation stays in Core.

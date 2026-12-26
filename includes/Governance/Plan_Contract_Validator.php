@@ -25,7 +25,7 @@ final class Plan_Contract_Validator {
 	const DELETION_POLICY_BRANCH_ILLEGAL_NO_BACKUP = 'illegal_content_no_backup';
 
 	/**
-	 * Admitted planners and their fixed Toolkit review section, if required.
+	 * Admitted planners and their fixed provider review section, if required.
 	 *
 	 * @var array<string,string>
 	 */
@@ -43,12 +43,12 @@ final class Plan_Contract_Validator {
 		'npcink-abilities-toolkit/build-article-block-plan'                   => 'article_block',
 		'npcink-abilities-toolkit/build-pattern-page-plan'                    => 'pattern_page',
 		'npcink-abilities-toolkit/build-block-theme-site-plan'                => 'block_theme_site',
-		'npcink-toolbox/build-article-write-plan'                            => '',
-		'npcink-toolbox/build-article-batch-write-plan'                      => '',
-		'npcink-toolbox/build-article-media-batch-write-plan'                => '',
+		'npcink-toolbox/build-article-write-plan'                            => 'article_workflow',
+		'npcink-toolbox/build-article-batch-write-plan'                      => 'article_batch_workflow',
+		'npcink-toolbox/build-article-media-batch-write-plan'                => 'article_media_batch_workflow',
 		'npcink-abilities-toolkit/build-image-candidate-adoption-plan'        => '',
 		'npcink-abilities-toolkit/build-article-audio-adoption-plan'         => 'article_audio_adoption',
-		'npcink-toolbox/build-site-knowledge-review-plan'                    => '',
+		'npcink-toolbox/build-site-knowledge-review-plan'                    => 'site_knowledge_review',
 		'npcink-abilities-toolkit/build-content-metadata-apply-plan'         => 'content_metadata_apply',
 		'npcink-abilities-toolkit/build-media-alt-apply-plan'               => '',
 		'npcink-abilities-toolkit/build-flagged-media-removal-plan'         => '',
@@ -78,7 +78,7 @@ final class Plan_Contract_Validator {
 	}
 
 	/** Never take the review section from the submitted payload. */
-	public function toolkit_review_section( string $plan_ability_id ): string {
+	public function review_section( string $plan_ability_id ): string {
 		return $this->allowed_plan_abilities[ $plan_ability_id ] ?? '';
 	}
 

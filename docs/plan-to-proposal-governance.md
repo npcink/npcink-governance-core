@@ -610,3 +610,12 @@ planner, confer a permission, change already stored previews, or participate
 in receipt reads. Install the matching Toolkit before Core. Keep the current
 single-action rename boundary even though a provider may offer a multi-action
 reference repair; never silently drop the additional actions.
+
+For article write, article batch, article/media batch and site knowledge review,
+install Toolbox with `Provider_Workflow_Plans_Service::review_facts` before
+upgrading Core. The same 409 applies if a registered Toolbox planner lacks
+that method. Core supplies and reapplies batch bounds and write restrictions;
+Toolbox selects only review fields from the validated artifact. Neither
+provider is called to display previously saved proposals. For paired tests set
+`NPCINK_TEST_TOOLBOX_DIR` and `NPCINK_TEST_TOOLKIT_DIR` to the candidate roots
+before running `php tests/fail-closed.php`.

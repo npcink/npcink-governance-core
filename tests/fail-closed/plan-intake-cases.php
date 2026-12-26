@@ -4,6 +4,9 @@
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $article_plan = npcink_governance_core_fail_closed_article_write_plan();
+$unavailable = $stack['service']->create_from_plan( 'npcink-toolbox/build-article-write-plan', $article_plan );
+npcink_governance_core_fail_closed_assert( is_wp_error( $unavailable ) && 'npcink_governance_core_plan_review_unavailable' === $unavailable->get_error_code() && 409 === $unavailable->get_error_data()['status'] && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Missing Toolbox evidence blocks new plans before persistence.' );
+require __DIR__ . '/toolbox-review-provider.php';
 $article_result = $stack['service']->create_from_plan( 'npcink-toolbox/build-article-write-plan', $article_plan, array(), array( 'source' => 'toolbox_article_workflow' ) );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $article_result ), 'Valid Toolbox article write plan creates a Core proposal.' );
 npcink_governance_core_fail_closed_assert( 1 === (int) ( $article_result['proposal_count'] ?? 0 ), 'Valid Toolbox article write plan creates exactly one proposal.' );

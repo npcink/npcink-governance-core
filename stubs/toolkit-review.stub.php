@@ -17,3 +17,15 @@ final class Plan_Review_Facts {
 	 */
 	public static function project( string $section, array $plan ): ?array {}
 }
+
+namespace Npcink_Toolbox;
+
+final class Provider_Workflow_Plans_Service {
+	/**
+	 * @param array<string,mixed> $plan Validated artifact.
+	 * @param array<string,int> $limits Core batch bounds.
+	 * @param array<string,mixed> $posture Core review posture.
+	 * @return array<string,mixed>|null
+	 */
+	public static function review_facts( string $section, array $plan, array $limits, array $posture ): ?array {}
+}
