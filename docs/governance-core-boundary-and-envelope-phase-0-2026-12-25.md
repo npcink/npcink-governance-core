@@ -471,3 +471,20 @@ Toolkit `3844c89`, Toolbox `8b990633` (remote-tracking snapshot).
    isolated WordPress regression and rollback checks. Revert matched consumer
    and provider versions together; preserve all outstanding evidence. Any
    unverified path stays open, never counted as a completed migration.
+
+### Step 1 change envelope / retirement record (before implementation)
+
+Core only, proposal lifecycle, runtime baseline `394f89c`. Commit_Preflight_Service
+looks at one latest hash; Proposal_Service filters by caller correlation on
+POST (including provisional verification) but checks duplicates on GET. A
+conflicting row can thus look absent or usable. Replace these independent
+selectors with one bounded audit reader for all three paths, including orphan
+provisional/final evidence. Keep existing proposal and audit tables, expiry,
+permissions, deterministic issuance, Adapter receipt fields and GET observations.
+Inconsistent evidence must stop writes (409); storage faults remain errors.
+No domain migration, UI, sibling edits, schema, new route, retries or site writes.
+Files: governance services/reader, fail-closed fixtures, contracts and docs.
+Gate: test:all, PHPStan, drift/duplicate/late/replay and read failures; isolated
+119 smoke and Toolbox matrix before integrated closeout. Revert code as a unit,
+never erase evidence. Reopen separate selectors only for a proven distinct
+lifecycle, not for a different client.
