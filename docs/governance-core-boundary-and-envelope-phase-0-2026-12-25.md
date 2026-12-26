@@ -613,3 +613,19 @@ Gate: compare existing capability bindings, malformed scopes, unchanged read,
 replay, destructive and paired gates, matrix. Revert both code changes as a
 pair; don't rewrite old records. Reopen separate logic only for distinct
 contract semantics.
+
+Step 5 local result (2026-12-26): Core `4b80146` (Step 4 code `cfb5a01`),
+Toolkit `54847bc`, unchanged Adapter `64f7430`. All 31 fixture ability hashes
+matched both previous producers. Eight malformed second-action scope inputs
+returned 422 with zero proposals. Single, batch and replacement scope tests
+passed. Replaying a Toolkit planner test output (rename + patch-post-content)
+returned `npcink_governance_core_media_rename_actions_missing` with zero rows;
+this is not a site capture. Both plugin autoloaders resolved the new classes.
+22 admitted IDs still match Adapter declarations, not proof of actual usage.
+Standalone and paired fault tests, PHPStan in both changed repos, Toolkit
+ratchet and clean three-repo Toolbox matrix (`test:all`) passed. No live
+writes, paid calls, WordPress smoke, GitHub publication or deployment.
+Roll back Steps 4–5 to Core `ee55135` first, then Toolkit `7b8b787`.
+Next: trace Toolbox article and knowledge review consumers and the remaining
+media summaries, specialized validators and persisted fields. Do not remove
+admission checks or start UI work before the architecture exit gate above.
