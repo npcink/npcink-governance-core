@@ -112,6 +112,11 @@ if ( ! class_exists( 'WP_REST_Request' ) ) {
 			return $this->params[ $key ] ?? null;
 		}
 
+		/** Route params for controller probes. */
+		public function get_url_params(): array {
+			return $this->params;
+		}
+
 		/**
 		 * Returns all parameters.
 		 *

@@ -185,6 +185,7 @@ npcink_governance_core_fail_closed_assert( ! is_wp_error( $preflight ), 'Expired
 $receipt = array( 'execution_status' => 'succeeded', 'correlation_id' => $preflight['correlation_id'], 'approved_input_hash' => $preflight['approval_context']['approved_input_hash'] );
 foreach ( array( 'proposal', 'audit' ) as $lookup ) {
 	$wpdb->fail_lookup = $lookup;
+	npcink_governance_core_fail_closed_assert( is_wp_error( $stack['service']->execution_receipt( $pid ) ), 'Failed evidence reads never report absence.' );
 	foreach ( array( 'record_execution_result', 'record_provisional_execution' ) as $method ) {
 		$blocked = $stack['service']->$method( $pid, $receipt );
 		npcink_governance_core_fail_closed_assert( is_wp_error( $blocked ) && 'npcink_governance_core_evidence_query_failed' === $blocked->get_error_code(), 'Unavailable evidence must not become a missing handoff.' );
@@ -192,7 +193,9 @@ foreach ( array( 'proposal', 'audit' ) as $lookup ) {
 }
 $wpdb->fail_lookup = '';
 npcink_governance_core_fail_closed_assert( 'approved' === $stack['proposals']->find( $pid )['status'], 'Failed queries do not advance execution.' );
+npcink_governance_core_fail_closed_assert( 'awaiting_receipt' === $stack['service']->execution_receipt( $pid )['observation'], 'Open handoff is not a missing late receipt.' );
 npcink_governance_core_fail_closed_expire_preflight_handoff( (string) $proposal['proposal_id'] );
+npcink_governance_core_fail_closed_assert( 'missing_late' === $stack['service']->execution_receipt( $pid )['observation'], 'Expired handoff is unknown, not failed.' );
 $expired_handoff_record = $stack['service']->record_execution_result(
 	(string) $proposal['proposal_id'],
 	array(
@@ -283,6 +286,18 @@ $recorded = $stack['service']->record_execution_result(
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $recorded ) && 'executed' === (string) ( $recorded['status'] ?? '' ), 'Execution record moves approved proposal to executed.' );
 npcink_governance_core_fail_closed_assert( 1 === count( npcink_governance_core_fail_closed_audit_rows( (string) $proposal['proposal_id'], 'proposal.executed' ) ), 'Execution record success is audited.' );
 
+$pid = $proposal['proposal_id'];
+$reader = npcink_governance_core_fail_closed_proposals_controller_stack()['controller'];
+$request = new WP_REST_Request( array( 'proposal_id' => $pid ) );
+$before_lookup = $wpdb->tables;
+$found = $reader->get_execution_receipt( $request )->get_data();
+npcink_governance_core_fail_closed_assert( $found['recorded'] && $found['adapter_request_id'] === 'adapter-execution-record-smoke' && $found['correlation_id'] === $preflight['correlation_id'] && $found['approved_input_hash'] === $preflight['approval_context']['approved_input_hash'], 'Lost response is verifiable by exact binding.' );
+npcink_governance_core_fail_closed_assert( $before_lookup === $wpdb->tables, 'Receipt read has no lifecycle side effects.' );
+npcink_governance_core_fail_closed_expire_preflight_handoff( $pid );
+npcink_governance_core_fail_closed_assert( $stack['service']->execution_receipt( $pid )['recorded'], 'Late lookup retains an already accepted receipt.' );
+$stack['audit']->record( 'proposal.execution_failed', array(), $pid );
+npcink_governance_core_fail_closed_assert( 'inconsistent' === $stack['service']->execution_receipt( $pid )['observation'], 'Contradictory terminal events cannot confirm execution.' );
+$wpdb->tables = $before_lookup;
 $duplicate_record = $stack['service']->record_execution_result(
 	(string) $proposal['proposal_id'],
 	array(
@@ -324,6 +339,25 @@ npcink_governance_core_fail_closed_assert( is_wp_error( $recorded ), 'Execution 
 npcink_governance_core_fail_closed_assert( 'npcink_governance_core_execution_record_audit_failed' === $recorded->get_error_code(), 'Execution record audit failure uses stable error code.' );
 $rolled_back = $stack['proposals']->find( (string) $proposal['proposal_id'] );
 npcink_governance_core_fail_closed_assert( is_array( $rolled_back ) && 'approved' === $rolled_back['status'], 'Execution record audit failure rolls status back to approved.' );
+
+$pid = $proposal['proposal_id'];
+npcink_governance_core_fail_closed_assert( 'awaiting_receipt' === $stack['service']->execution_receipt( $pid )['observation'], 'Rolled back audit is not a completed execution.' );
+
+$wpdb = npcink_governance_core_fail_closed_reset_db();
+$stack = npcink_governance_core_fail_closed_governance_stack();
+$proposal = $stack['service']->create( npcink_governance_core_fail_closed_governance_payload( 'npcink-abilities-toolkit/update-post' ) );
+$pid = $proposal['proposal_id'];
+npcink_governance_core_fail_closed_assert( 'not_issued' === $stack['service']->execution_receipt( $pid )['observation'], 'A pending proposal has no handoff.' );
+$stack['service']->approve( $pid, array( 'reason' => 'failed_receipt' ) );
+$preflight = $stack['preflight']->preflight( $pid );
+$stack['service']->record_execution_result( $pid, array(
+	'execution_status' => 'failed',
+	'correlation_id' => $preflight['correlation_id'],
+	'approved_input_hash' => $preflight['approval_context']['approved_input_hash'],
+	'adapter_request_id' => 'failed-receipt',
+) );
+$found = $stack['service']->execution_receipt( $pid );
+npcink_governance_core_fail_closed_assert( $found['recorded'] && 'execution_failed' === $found['status'], 'A recorded failure is not a missing or successful execution.' );
 
 $wpdb     = npcink_governance_core_fail_closed_reset_db();
 $stack    = npcink_governance_core_fail_closed_governance_stack();

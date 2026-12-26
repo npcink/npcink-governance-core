@@ -78,6 +78,7 @@ npcink_governance_core_assert( false !== strpos( $proposals_controller, "/approv
 npcink_governance_core_assert( false !== strpos( $proposals_controller, "/reject'" ), 'Proposal reject REST route is registered.' );
 npcink_governance_core_assert( false !== strpos( $proposals_controller, "/commit-preflight'" ), 'Proposal commit preflight REST route is registered.' );
 npcink_governance_core_assert( false !== strpos( $proposals_controller, "/record-execution'" ), 'Proposal execution record REST route is registered.' );
+npcink_governance_core_assert( 1 === preg_match( "~/record-execution'[^;]+?'GET'[^;]+?'get_execution_receipt'[^;]+?'can_read_proposals'[^;]+?'POST'[^;]+?'can_record_execution'~", $proposals_controller ), 'Receipt GET requires proposal read permission and never inherits POST authority.' );
 npcink_governance_core_assert( false !== strpos( $proposals_controller, "'ability_id'" ), 'Proposals route requires ability_id.' );
 npcink_governance_core_assert( false !== strpos( $proposals_controller, 'audit_timeline' ), 'Proposal detail REST route returns audit timeline.' );
 npcink_governance_core_assert( false !== strpos( $proposals_controller, 'expire_stale_pending' ), 'Proposal REST routes expire stale pending proposals before reads.' );

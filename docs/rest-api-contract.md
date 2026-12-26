@@ -38,6 +38,7 @@ scope map is:
 | `POST /proposals/{proposal_id}/approve` | `proposals:approve` |
 | `POST /proposals/{proposal_id}/reject` | `proposals:reject` |
 | `POST /proposals/{proposal_id}/commit-preflight` | `commit:preflight` |
+| `GET /proposals/{proposal_id}/record-execution` | `proposals:read` |
 | `POST /proposals/{proposal_id}/record-execution` | `commit:record_execution` |
 | `POST /read-requests` | `read_requests:create` |
 | `GET /read-requests`, `GET /read-requests/{request_id}` | `read_requests:read` |
@@ -1494,6 +1495,22 @@ The handoff object is routing guidance for Adapter. It is not an execution
 token and does not make Core execute the target ability. Core issues at most one
 successful handoff per approved proposal input; replay attempts fail with
 `npcink_governance_core_commit_preflight_already_issued`.
+
+## `GET /proposals/{proposal_id}/record-execution`
+
+Read-only reconciliation under the same authorization as proposal detail.
+The URL identifies the proposal on this site; no execution parameters. Returns
+`proposal_id`, `ability_id`, proposal `status`, `recorded` and `observation`.
+Only `recorded=true` with observation `recorded` includes `correlation_id`,
+`approved_input_hash` and `adapter_request_id` for comparison with the local
+attempt. One issued handoff and exactly one consistent terminal audit event
+are required. An accepted receipt remains readable after handoff expiry.
+
+`not_issued`, `awaiting_receipt`, `missing_late` (deadline passed without a
+terminal event), and `inconsistent` are not execution outcomes. Missing proposal
+is 404; evidence query failure is 503, not absence. Never retry a write, issue
+another handoff, or infer success from the site value. No lifecycle mutation,
+new stored status, delayed POST exception, or repair job.
 
 ## `POST /proposals/{proposal_id}/record-execution`
 

@@ -423,6 +423,83 @@ final class Proposal_Service {
 	}
 
 	/**
+	 * Reads bounded audit evidence without issuing, extending or recording a handoff.
+	 *
+	 * @param string $proposal_id Proposal id.
+	 * @return array<string,mixed>|WP_Error
+	 */
+	public function execution_receipt( string $proposal_id ) {
+		$proposal = $this->proposals->find_checked( $proposal_id );
+		if ( is_wp_error( $proposal ) ) {
+			return $proposal;
+		}
+		if ( null === $proposal || $proposal_id !== $proposal['proposal_id'] ) {
+			return $this->not_found_error();
+		}
+
+		$events = array();
+		foreach ( array( 'commit.preflighted', 'proposal.executed', 'proposal.execution_failed' ) as $name ) {
+			$rows = $this->audit->list_filtered_checked(
+				array( 'proposal_id' => $proposal_id, 'event_name' => $name, 'limit' => 2 )
+			);
+			if ( is_wp_error( $rows ) ) {
+				return $rows;
+			}
+			$events[ $name ] = $rows;
+		}
+
+		$result = array(
+			'proposal_id' => $proposal_id,
+			'ability_id'  => $proposal['ability_id'],
+			'status'      => $proposal['status'],
+			'recorded'    => false,
+			'observation' => 'inconsistent',
+		);
+		$finals = array_merge( $events['proposal.executed'], $events['proposal.execution_failed'] );
+		if ( ! $events['commit.preflighted'] && ! $finals && ! in_array( $proposal['status'], array( 'executed', 'execution_failed' ), true ) ) {
+			$result['observation'] = 'not_issued';
+			return $result;
+		}
+		if ( 1 !== count( $events['commit.preflighted'] ) || count( $finals ) > 1 ) {
+			return $result;
+		}
+		$handoff = $events['commit.preflighted'][0]['metadata'];
+		foreach ( array( 'ability_id', 'correlation_id', 'approved_input_hash', 'expires_at' ) as $key ) {
+			if ( ! is_string( $handoff[ $key ] ?? null ) || '' === $handoff[ $key ] ) {
+				return $result;
+			}
+		}
+		if ( $proposal['ability_id'] !== $handoff['ability_id'] || false === strtotime( $handoff['expires_at'] ) ) {
+			return $result;
+		}
+		if ( ! $finals ) {
+			if ( Proposal_Repository::STATUS_APPROVED === $proposal['status'] ) {
+				$result['observation'] = $this->is_preflight_handoff_expired( $handoff ) ? 'missing_late' : 'awaiting_receipt';
+			}
+			return $result;
+		}
+
+		$final = $finals[0]['metadata'];
+		if ( 'proposal.' . $proposal['status'] !== $finals[0]['event_name']
+			|| ( $final['status'] ?? null ) !== $proposal['status']
+			|| ! is_string( $final['execution_status'] ?? null )
+			|| $this->proposal_status_for_execution_result( $final['execution_status'] ) !== $proposal['status'] ) {
+			return $result;
+		}
+		foreach ( array( 'ability_id', 'correlation_id', 'approved_input_hash' ) as $key ) {
+			if ( ( $final[ $key ] ?? null ) !== $handoff[ $key ] ) {
+				return $result;
+			}
+		}
+		$result['recorded']            = true;
+		$result['observation']         = 'recorded';
+		$result['correlation_id']      = $final['correlation_id'];
+		$result['approved_input_hash'] = $final['approved_input_hash'];
+		$result['adapter_request_id']  = $final['adapter_request_id'] ?? '';
+		return $result;
+	}
+
+	/**
 	 * Records Adapter-owned execution result after Core approval and preflight.
 	 *
 	 * Core records the lifecycle outcome and audit evidence only. It does not
