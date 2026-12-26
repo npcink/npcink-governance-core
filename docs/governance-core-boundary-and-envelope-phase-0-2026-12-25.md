@@ -702,3 +702,9 @@ producer replay and prior errors, nested and self-listed classes, missing
 provider, independent host denials, PHPStan/ratchet and clean four-repo matrix.
 Install Toolkit first; revert Core then Toolkit only with affected intake
 paused if the old acceptance flaw would return. Reopen on real contract drift.
+
+Step 8 scope addendum before host edits: on `7e5d67d` a fixture containing
+attrs.class.Name alongside className passed and stored the former as className.
+Use Proposal_Repository's existing block-key canonicalization to reject unstable
+keys in reviewed draft blocks before projection. No changes to stored data or
+normalization behavior. Check alias rejection before insert and producer parity.
