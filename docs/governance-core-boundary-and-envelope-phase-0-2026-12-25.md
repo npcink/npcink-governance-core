@@ -488,3 +488,10 @@ Gate: test:all, PHPStan, drift/duplicate/late/replay and read failures; isolated
 119 smoke and Toolbox matrix before integrated closeout. Revert code as a unit,
 never erase evidence. Reopen separate selectors only for a proven distinct
 lifecycle, not for a different client.
+
+Step 1 local result: one reader now checks the persisted input and ability,
+issued handoff, provisional evidence and terminal events. Fault injection
+covers orphan, duplicate, drift, malformed expiry, late lookup, query error,
+sequential provisional replay and valid finalization. Conflicts made no
+fixture mutations. `composer test:all` (64/244 plus fault/contract suites)
+and PHPStan passed. Not a concurrency proof or an external execution test.

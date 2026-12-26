@@ -296,8 +296,8 @@ final class Commit_Preflight_Service {
 			);
 		}
 
-		$approved_input_hash = $this->payload_hash( $proposal['input'] ?? array() );
-		$prior_handoff       = $this->prior_preflight_handoff( $proposal_id, $approved_input_hash );
+		$approved_input_hash = Handoff_Evidence::payload_hash( $proposal['input'] ?? array() );
+		$prior_handoff       = $this->prior_preflight_handoff( $proposal );
 		if ( is_wp_error( $prior_handoff ) ) {
 			return $prior_handoff;
 		}
@@ -306,7 +306,7 @@ final class Commit_Preflight_Service {
 		}
 
 		$correlation_id = $this->new_correlation_id();
-		$approved_preview_hash = $this->payload_hash( $proposal['preview'] ?? array() );
+		$approved_preview_hash = Handoff_Evidence::payload_hash( $proposal['preview'] ?? array() );
 		$policy_version        = 'core-preflight-v1';
 		$site_binding          = $this->site_binding_context();
 		$client_binding        = Request_Context::signed_client_context();
@@ -365,7 +365,7 @@ final class Commit_Preflight_Service {
 		);
 
 		if ( '' === $event_id ) {
-			$prior_handoff = $this->prior_preflight_handoff( $proposal_id, $approved_input_hash );
+			$prior_handoff = $this->prior_preflight_handoff( $proposal );
 			if ( is_wp_error( $prior_handoff ) ) {
 				return $prior_handoff;
 			}
@@ -987,17 +987,6 @@ final class Commit_Preflight_Service {
 	}
 
 	/**
-	 * Returns a stable hash for an approved structured payload.
-	 *
-	 * @param mixed $payload Payload.
-	 * @return string
-	 */
-	private function payload_hash( $payload ): string {
-		$json = wp_json_encode( $payload );
-		return hash( 'sha256', is_string( $json ) ? $json : '' );
-	}
-
-	/**
 	 * Verifies the approved proposal still matches the live ability contract.
 	 *
 	 * @param array<string,mixed> $proposal Proposal row.
@@ -1096,30 +1085,18 @@ final class Commit_Preflight_Service {
 	 * Returns the prior execution-handoff metadata for this approved input, or
 	 * null when no commit preflight was issued yet.
 	 *
-	 * @param string $proposal_id Proposal id.
-	 * @param string $approved_input_hash Approved input hash.
+	 * @param array<string,mixed> $proposal Persisted proposal.
 	 * @return array<string,mixed>|null|WP_Error
 	 */
-	private function prior_preflight_handoff( string $proposal_id, string $approved_input_hash ) {
-		$events = $this->audit->list_filtered_checked(
-			array(
-				'proposal_id' => $proposal_id,
-				'event_name'  => 'commit.preflighted',
-				'limit'       => 1,
-			)
-		);
-		if ( is_wp_error( $events ) ) {
-			return $events;
+	private function prior_preflight_handoff( array $proposal ) {
+		$evidence = Handoff_Evidence::read( $this->audit, $proposal );
+		if ( is_wp_error( $evidence ) ) {
+			return $evidence;
 		}
-
-		foreach ( $events as $event ) {
-			$metadata = is_array( $event['metadata'] ?? null ) ? $event['metadata'] : array();
-			if ( $approved_input_hash === (string) ( $metadata['approved_input_hash'] ?? '' ) ) {
-				return $metadata;
-			}
+		if ( 'not_issued' === $evidence['observation'] ) {
+			return null;
 		}
-
-		return null;
+		return $evidence['handoff'] ?? Handoff_Evidence::conflict();
 	}
 
 	/**

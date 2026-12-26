@@ -437,60 +437,21 @@ final class Proposal_Service {
 			return $this->not_found_error();
 		}
 
-		$events = array();
-		foreach ( array( 'commit.preflighted', 'proposal.executed', 'proposal.execution_failed' ) as $name ) {
-			$rows = $this->audit->list_filtered_checked(
-				array( 'proposal_id' => $proposal_id, 'event_name' => $name, 'limit' => 2 )
-			);
-			if ( is_wp_error( $rows ) ) {
-				return $rows;
-			}
-			$events[ $name ] = $rows;
+		$evidence = Handoff_Evidence::read( $this->audit, $proposal );
+		if ( is_wp_error( $evidence ) ) {
+			return $evidence;
 		}
-
 		$result = array(
 			'proposal_id' => $proposal_id,
 			'ability_id'  => $proposal['ability_id'],
 			'status'      => $proposal['status'],
 			'recorded'    => false,
-			'observation' => 'inconsistent',
+			'observation' => $evidence['observation'],
 		);
-		$finals = array_merge( $events['proposal.executed'], $events['proposal.execution_failed'] );
-		if ( ! $events['commit.preflighted'] && ! $finals && ! in_array( $proposal['status'], array( 'executed', 'execution_failed' ), true ) ) {
-			$result['observation'] = 'not_issued';
+		if ( 'recorded' !== $evidence['observation'] ) {
 			return $result;
 		}
-		if ( 1 !== count( $events['commit.preflighted'] ) || count( $finals ) > 1 ) {
-			return $result;
-		}
-		$handoff = $events['commit.preflighted'][0]['metadata'];
-		foreach ( array( 'ability_id', 'correlation_id', 'approved_input_hash', 'expires_at' ) as $key ) {
-			if ( ! is_string( $handoff[ $key ] ?? null ) || '' === $handoff[ $key ] ) {
-				return $result;
-			}
-		}
-		if ( $proposal['ability_id'] !== $handoff['ability_id'] || false === strtotime( $handoff['expires_at'] ) ) {
-			return $result;
-		}
-		if ( ! $finals ) {
-			if ( Proposal_Repository::STATUS_APPROVED === $proposal['status'] ) {
-				$result['observation'] = $this->is_preflight_handoff_expired( $handoff ) ? 'missing_late' : 'awaiting_receipt';
-			}
-			return $result;
-		}
-
-		$final = $finals[0]['metadata'];
-		if ( 'proposal.' . $proposal['status'] !== $finals[0]['event_name']
-			|| ( $final['status'] ?? null ) !== $proposal['status']
-			|| ! is_string( $final['execution_status'] ?? null )
-			|| $this->proposal_status_for_execution_result( $final['execution_status'] ) !== $proposal['status'] ) {
-			return $result;
-		}
-		foreach ( array( 'ability_id', 'correlation_id', 'approved_input_hash' ) as $key ) {
-			if ( ( $final[ $key ] ?? null ) !== $handoff[ $key ] ) {
-				return $result;
-			}
-		}
+		$final = $evidence['final'];
 		$result['recorded']            = true;
 		$result['observation']         = 'recorded';
 		$result['correlation_id']      = $final['correlation_id'];
@@ -544,7 +505,7 @@ final class Proposal_Service {
 		}
 
 		$execution_status = sanitize_key( (string) ( $metadata['execution_status'] ?? $metadata['status'] ?? '' ) );
-		$target_status    = $this->proposal_status_for_execution_result( $execution_status );
+		$target_status    = Handoff_Evidence::proposal_status_for_execution_result( $execution_status );
 		if ( '' === $target_status ) {
 			return new WP_Error(
 				'npcink_governance_core_invalid_execution_status',
@@ -563,7 +524,7 @@ final class Proposal_Service {
 			);
 		}
 
-		$handoff_status = $this->preflight_handoff_status( $proposal_id, $approved_input_hash, $correlation_id );
+		$handoff_status = $this->preflight_handoff_status( $existing, $approved_input_hash, $correlation_id );
 		if ( is_wp_error( $handoff_status ) ) {
 			return $handoff_status;
 		}
@@ -656,7 +617,7 @@ final class Proposal_Service {
 			);
 		}
 
-		$handoff_status = $this->preflight_handoff_status( $proposal_id, $approved_input_hash, $correlation_id );
+		$handoff_status = $this->preflight_handoff_status( $existing, $approved_input_hash, $correlation_id, true );
 		if ( is_wp_error( $handoff_status ) ) {
 			return $handoff_status;
 		}
@@ -1196,68 +1157,24 @@ final class Proposal_Service {
 	}
 
 	/**
-	 * Maps Adapter execution status to Core proposal terminal status.
-	 *
-	 * @param string $execution_status Adapter execution status.
-	 * @return string Core proposal status or empty string when unsupported.
-	 */
-	private function proposal_status_for_execution_result( string $execution_status ): string {
-		if ( in_array( $execution_status, array( 'succeeded', 'success', 'executed' ), true ) ) {
-			return Proposal_Repository::STATUS_EXECUTED;
-		}
-
-		if ( in_array( $execution_status, array( 'failed', 'failure', 'error' ), true ) ) {
-			return Proposal_Repository::STATUS_EXECUTION_FAILED;
-		}
-
-		return '';
-	}
-
-	/**
 	 * Returns the matching status for an issued Core preflight handoff.
 	 *
-	 * @param string $proposal_id Proposal id.
-	 * @param string $approved_input_hash Approved input hash.
-	 * @param string $correlation_id Preflight correlation id.
-	 * @return string|WP_Error Matching status: matched, expired, or missing.
+	 * @param array<string,mixed> $proposal Persisted proposal.
+	 * @return string|WP_Error
 	 */
-	private function preflight_handoff_status( string $proposal_id, string $approved_input_hash, string $correlation_id ) {
-		$events = $this->audit->list_filtered_checked(
-			array(
-				'proposal_id'    => $proposal_id,
-				'event_name'     => 'commit.preflighted',
-				'correlation_id' => $correlation_id,
-				'limit'          => 1,
-			)
-		);
-		if ( is_wp_error( $events ) ) {
-			return $events;
+	private function preflight_handoff_status( array $proposal, string $approved_input_hash, string $correlation_id, bool $provisional = false ) {
+		$evidence = Handoff_Evidence::read( $this->audit, $proposal );
+		if ( is_wp_error( $evidence ) ) {
+			return $evidence;
 		}
-
-		foreach ( $events as $event ) {
-			$metadata = is_array( $event['metadata'] ?? null ) ? $event['metadata'] : array();
-			if (
-				$approved_input_hash === sanitize_text_field( (string) ( $metadata['approved_input_hash'] ?? '' ) )
-				&& $correlation_id === sanitize_text_field( (string) ( $metadata['correlation_id'] ?? '' ) )
-			) {
-				return $this->is_preflight_handoff_expired( $metadata ) ? 'expired' : 'matched';
-			}
+		if ( 'inconsistent' === $evidence['observation'] || ( $provisional && ! empty( $evidence['provisional'] ) ) ) {
+			return Handoff_Evidence::conflict();
 		}
-
-		return 'missing';
-	}
-
-	/**
-	 * Returns whether a preflight handoff is expired or lacks a valid TTL.
-	 *
-	 * @param array<string,mixed> $metadata Preflight audit metadata.
-	 * @return bool
-	 */
-	private function is_preflight_handoff_expired( array $metadata ): bool {
-		$expires_at = sanitize_text_field( (string) ( $metadata['expires_at'] ?? '' ) );
-		$expires    = '' === $expires_at ? false : strtotime( $expires_at );
-
-		return false === $expires || $expires <= time();
+		$handoff = $evidence['handoff'] ?? array();
+		if ( $approved_input_hash !== ( $handoff['approved_input_hash'] ?? null ) || $correlation_id !== ( $handoff['correlation_id'] ?? null ) ) {
+			return 'missing';
+		}
+		return 'missing_late' === $evidence['observation'] ? 'expired' : 'matched';
 	}
 
 	/**

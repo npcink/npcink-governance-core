@@ -138,3 +138,5 @@ Older history: `.sisyphus/archive/`.
   shared-site switching. See the Phase 0 boundary document's architecture-first
   decision. Check receipt evidence, then migrate the live media replacement
   producer path before generalizing. No runtime or data changes in this note.
+- Step 1: archive `7b8444b`, unified issuance/receipt evidence, conflict and
+  provisional replay tests passed locally. No schema, deployment or UI change.

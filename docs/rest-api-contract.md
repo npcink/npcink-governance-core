@@ -1512,6 +1512,13 @@ is 404; evidence query failure is 503, not absence. Never retry a write, issue
 another handoff, or infer success from the site value. No lifecycle mutation,
 new stored status, delayed POST exception, or repair job.
 
+Preflight, provisional and final POSTs consult the same proposal-wide evidence
+as GET. Duplicate handoffs, orphan results, invalid Core timestamps, changed
+input or ability and conflicting bindings stop transitions with HTTP 409
+(`npcink_governance_core_execution_evidence_inconsistent`). A provisional
+verification record is not a final receipt; a repeated provisional POST is
+blocked, but a matching final POST remains possible before expiry.
+
 ## `POST /proposals/{proposal_id}/record-execution`
 
 Purpose: record the Adapter-owned execution outcome after Core approval and
