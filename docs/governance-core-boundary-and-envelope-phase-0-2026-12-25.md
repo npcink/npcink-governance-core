@@ -728,3 +728,84 @@ against production of profile rows; leave forbidden output policy, compiler
 compatibility, write targets and bounds independently enforced. Reconcile
 Toolbox upstream before publishing. Rollback baselines: Core `89ab6dd`, then
 Toolkit `54847bc`, with affected intake suspended as above.
+
+## Post-step 8 decision — stop automatic plan-by-plan migration
+
+This supersedes the proposed theme-map follow-up above. Baselines: Core
+`286fc22`, Toolkit `622edfb`, Toolbox `59f64ca4`, Adapter `64f7430`. Source
+inventory only; no runtime deletion, rollout or usage measurement.
+
+### Which tasks warrant Core work?
+
+- **Keep** one decision and audit trail for delegated changes: caller, target,
+  scope, input, expiry, duplicate/quota checks, approval or rejection, preflight,
+  external execution and receipt lookup/recording. Approval is not execution.
+  Keep separate read authorization, revocation, capabilities, application
+  credentials and rate limits. Manual and guarded policies remain; development
+  allow-all requires its explicit constant, not an internal-stage default.
+- **Reuse** WordPress editor state and manual save for suggested content, not
+  another Core publishing workflow. A local consent audit is not transferable
+  write permission. Keep the existing review, records and settings tabs; audit
+  details and keys are secondary. Keep bounded bulk rejection, archive/reopen,
+  history retention/cleanup and multisite storage. No new dashboard.
+- **Consolidate** shared history options in `History_Cleanup_Service` and use
+  the existing lightweight pending query, not two parallel readers. Do not
+  merge direct proposals (including Adapter site settings/timezone) into plan
+  intake or fold read grants into writes. Six REST controllers register 17
+  paths and 21 method bindings (contract, capabilities, apps, audit, reads,
+  proposals); `/record-execution` supports GET as well as POST.
+- **Move only on demonstrated duplication**: product previews, templates and
+  review descriptions belong with their Toolkit/Toolbox producer; execution
+  profiles belong to Adapter. No next migration without a real divergent change
+  or blocked task. Keep independent validation of permitted targets and effects.
+
+### All 22 allowed plan IDs, grouped by strongest Toolbox evidence
+
+Core `Plan_Contract_Validator` and Adapter `Supported_Plan_Abilities` agree on
+18 Toolkit and four Toolbox IDs. Below, omit the namespace and `build-…-plan`.
+The four Toolbox IDs are the three article write variants and site knowledge.
+
+| Evidence | IDs | Disposition |
+| --- | --- | --- |
+| Toolbox `assets/admin.js` posts to Adapter from-plan | `site-knowledge-review`, `media-reference-repair`, `media-settings-reference-repair` | Preserve submissions. |
+| `assets/editor-content-support.js` posts to the same route | `content-metadata-apply`, `article-audio-adoption`, `article-write` | Preserve explicit handoff; do not require it for native manual save. |
+| `Smart_Ask_Media_Preview::propose_replacement` builds the REST request | `media-replacement` | Keep pilot gated; requires the switch, preview support and artifact receiver. |
+| `Provider_Workflow_Plans_Service` produces artifacts or delegates; media optimization request displayed in admin, editor media also has local consent paths | `article-batch-write`, `article-media-batch-write`, `media-optimization`, `image-candidate-adoption` | Keep existing contracts; no new Core batch runtime. Output or route hints do not prove submission. |
+| Toolkit `Workflow_Definition_Provider` references, no literal Toolbox ID found | `media-inventory-fix`, `media-rename`, `article-optimization-apply` | Freeze expansion; workflow metadata does not prove execution. |
+| Other Toolkit definitions/planners, no literal Toolbox ID found | `content-inventory-fix`, `nonproduction-content-cleanup`, `media-adoption-enhancement`, `article-block`, `pattern-page`, `block-theme-site`, `media-alt-apply`, `flagged-media-removal` | No speculative port or removal. Check generic clients, intent routing and affected execution profiles before retiring any ID. |
+
+Scope: production PHP/JS in `includes` and `assets`. Seven request builders
+are not seven live tasks. Generic Adapter forwarding can carry IDs without
+literal references. Retiring Core admission is distinct from deleting a provider
+ability. Require a verified replacement or confirmed product withdrawal, check
+outstanding decisions/receipts and reject unsupported new requests explicitly.
+
+### Priorities and removal baseline
+
+1. **Correctness first.** `Proposal_Repository::list_pending_guardrail_summaries`
+   normalizes non-array results to an empty list and does not check the DB error.
+   `Proposal_Service` then counts zero and can reach create. This is a source
+   finding, not an observed duplicate. Test failed SELECT (including empty rows
+   with an error) versus confirmed empty: no new proposal on failure, one on
+   success, no extra row on equivalent replay or at quota. Check duplicate
+   detail lookup failure separately. Do not add a fallback query.
+2. **Remove six unused private helpers in one later cleanup.** Four-repo tracked
+   PHP search found definitions but no callers. In `Admin_Page`, replace tests
+   pinning `history_retention_day_options` and `sanitize_history_retention_days`
+   with checks of actual service calls (settings render/save); retire both and
+   `stored_history_retention_days`. `Admin_Review_View` already renders
+   `pending_proposal_trace_parts` directly instead of `proposal_source_label`;
+   enqueue already uses `plugins_url` instead of `admin_stylesheet_url`.
+   `Admin_Audit_View::has_active_audit_filters` has no caller; preserve request
+   parsing and filter behavior. Check retention bounds, source, CSS and filtered
+   audit views, plus `composer test:all` before accepting the cleanup.
+3. **Conditional only:** public `Proposal_Repository::list_pending_for_guardrail`
+   has only a string assertion in `tests/contracts/rest-and-persistence.php`
+   outside its definition in the four PHP trees. Check integrations/scripts
+   beyond those trees before retiring it; preserve the summary query and test
+   the service path rather than a declaration. No compatibility shim by default.
+
+For subsequent removals restore affected files from the immediate pre-removal
+commit if a caller or regression surfaces; do not restore data or replay writes.
+Reopen frozen scope only for a concrete task, security defect or demonstrated
+maintenance cost. This decision changes no API, data, policy, UI or deployment.

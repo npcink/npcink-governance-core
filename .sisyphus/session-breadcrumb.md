@@ -155,3 +155,6 @@ Older history: `.sisyphus/archive/`.
 - Step 8 archives `7e5d67d` / `bb4a747`: install Toolkit `622edfb` before
   Core. Draft article and page choices now come from the provider. Reject
   self-listed classes and storage key aliases; no changes to older records.
+- Post-step 8: Phase 0 inventory supersedes automatic theme-map migration.
+  Seven Toolbox request builders, not proof of live use. Prioritize failed
+  pending-query handling before six private helper removals. No runtime edits.
