@@ -218,56 +218,96 @@ trait Admin_Settings_And_Archive_View {
 		<?php
 	}
 
+	/** @return array<string,string> Read-only context for returning from detail. */
+	private function record_return_args(): array {
+		return array(
+			'view'          => 'archive',
+			'record_status' => $this->admin_query_key( 'record_status' ),
+			'archive_page'  => (string) $this->page_from_request( 'archive_page' ),
+		);
+	}
+
 	/**
-	 * Renders historical proposals.
+	 * Lists non-pending proposals without inferring execution from approval.
 	 *
+	 * @param string $lookup_id Unresolved ID, if any.
 	 * @return void
 	 */
-	private function render_archive_view(): void {
-		$page      = $this->page_from_request( 'archive_page' );
-		$statuses  = array(
-			Proposal_Repository::STATUS_EXPIRED,
-			Proposal_Repository::STATUS_ARCHIVED,
+	private function render_archive_view( string $lookup_id = '' ): void {
+		$groups = array(
+			Proposal_Repository::STATUS_APPROVED         => array( Proposal_Repository::STATUS_APPROVED ),
+			Proposal_Repository::STATUS_EXECUTED         => array( Proposal_Repository::STATUS_EXECUTED ),
+			Proposal_Repository::STATUS_EXECUTION_FAILED => array( Proposal_Repository::STATUS_EXECUTION_FAILED ),
+			Proposal_Repository::STATUS_REJECTED         => array( Proposal_Repository::STATUS_REJECTED ),
+			'history'                                    => array( Proposal_Repository::STATUS_EXPIRED, Proposal_Repository::STATUS_ARCHIVED ),
 		);
-		$total     = $this->proposals->count_by_statuses( $statuses );
-		$page      = $this->bounded_page( $total, $page, self::ARCHIVE_PAGE_SIZE );
-		$proposals = $this->proposals->list_by_statuses(
-			$statuses,
-			self::ARCHIVE_PAGE_SIZE,
-			$this->offset_for_page( $page, self::ARCHIVE_PAGE_SIZE )
-		);
+		$status = $this->admin_query_key( 'record_status' );
+		$status = isset( $groups[ $status ] ) ? $status : '';
+		$args   = array( 'view' => 'archive' );
+		if ( '' !== $status ) {
+			$args['record_status'] = $status;
+		}
 		?>
-		<h2><?php echo esc_html__( 'History', 'npcink-governance-core' ); ?></h2>
-		<p><?php echo esc_html__( 'Expired requests are kept as historical records after they leave the active review queue.', 'npcink-governance-core' ); ?></p>
+		<div class="npcink-governance-core-record-tools">
+			<form method="get" action="<?php echo esc_url( $this->admin_base_url() ); ?>">
+				<input type="hidden" name="page" value="<?php echo esc_attr( self::MENU_SLUG ); ?>" />
+				<input type="hidden" name="view" value="archive" />
+				<select name="record_status" aria-label="<?php echo esc_attr__( 'Status', 'npcink-governance-core' ); ?>">
+					<option value=""><?php echo esc_html__( 'All reviewed and expired proposals', 'npcink-governance-core' ); ?></option>
+					<?php foreach ( array_keys( $groups ) as $key ) : ?>
+						<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $key, $status ); ?>><?php echo esc_html( 'history' === $key ? __( 'Expired or archived', 'npcink-governance-core' ) : $this->status_label( $key ) ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<button type="submit" class="button"><?php echo esc_html__( 'Filter', 'npcink-governance-core' ); ?></button>
+			</form>
+			<form method="get" action="<?php echo esc_url( $this->admin_base_url() ); ?>">
+				<input type="hidden" name="page" value="<?php echo esc_attr( self::MENU_SLUG ); ?>" />
+				<input type="hidden" name="view" value="archive" />
+				<label for="npcink-governance-core-proposal-lookup" class="screen-reader-text"><?php echo esc_html__( 'Proposal ID', 'npcink-governance-core' ); ?></label>
+				<input id="npcink-governance-core-proposal-lookup" type="text" name="proposal_id" value="<?php echo esc_attr( $lookup_id ); ?>" placeholder="P-1234ABCD-EF90" required />
+				<button type="submit" class="button"><?php echo esc_html__( 'Find proposal', 'npcink-governance-core' ); ?></button>
+			</form>
+		</div>
 		<?php
+		$statuses = $groups[ $status ] ?? array_merge( ...array_values( $groups ) );
+		$total    = $this->proposals->count_by_statuses( $statuses );
+		if ( $this->admin_read_failed() ) {
+			return;
+		}
+		if ( 0 === $total ) {
+			?>
+			<p><?php echo esc_html__( 'No matching proposals.', 'npcink-governance-core' ); ?></p>
+			<?php
+			return;
+		}
+		$page      = $this->bounded_page( $total, $this->page_from_request( 'archive_page' ), self::ARCHIVE_PAGE_SIZE );
+		$proposals = $this->proposals->list_by_statuses( $statuses, self::ARCHIVE_PAGE_SIZE, $this->offset_for_page( $page, self::ARCHIVE_PAGE_SIZE ) );
+		if ( $this->admin_read_failed( empty( $proposals ) ) ) {
+			return;
+		}
 		$this->render_table_nav(
 			$total,
 			$page,
 			self::ARCHIVE_PAGE_SIZE,
 			'archive_page',
-			array(
-				'view' => 'archive',
-			),
+			$args,
 			array(
 				'show_range' => true,
 			)
 		);
 		?>
-		<table class="widefat striped npcink-governance-core-archive-table" style="max-width: 1100px;">
+		<div class="npcink-governance-core-table-scroll" tabindex="0" role="region" aria-label="<?php echo esc_attr__( 'Proposals', 'npcink-governance-core' ); ?>">
+		<table class="widefat striped npcink-governance-core-archive-table">
 			<thead>
 				<tr>
 					<th scope="col"><?php echo esc_html__( 'Proposal', 'npcink-governance-core' ); ?></th>
+					<th scope="col"><?php echo esc_html__( 'Source', 'npcink-governance-core' ); ?></th>
 					<th scope="col"><?php echo esc_html__( 'Status', 'npcink-governance-core' ); ?></th>
 					<th scope="col"><?php echo esc_html__( 'Updated', 'npcink-governance-core' ); ?></th>
 					<th scope="col"><?php echo esc_html__( 'Details', 'npcink-governance-core' ); ?></th>
 				</tr>
 			</thead>
 			<tbody>
-				<?php if ( empty( $proposals ) ) : ?>
-					<tr>
-						<td colspan="4"><?php echo esc_html__( 'No historical proposals.', 'npcink-governance-core' ); ?></td>
-					</tr>
-				<?php endif; ?>
 				<?php foreach ( $proposals as $proposal ) : ?>
 					<?php $proposal_id = (string) $proposal['proposal_id']; ?>
 					<?php $details_id = 'npcink-governance-core-archive-details-' . substr( md5( $proposal_id ), 0, 12 ); ?>
@@ -287,10 +327,10 @@ trait Admin_Settings_And_Archive_View {
 								<a href="<?php echo esc_url( $this->detail_url( $proposal_id ) ); ?>" title="<?php echo esc_attr( $display_title ); ?>"><code class="npcink-governance-core-display-id"><?php echo esc_html( $this->proposal_display_id( $proposal ) ); ?></code></a>
 							</div>
 						</td>
+						<td><?php echo esc_html( $this->proposal_source_summary_parts( $proposal )['actor'] ); ?></td>
 						<td><?php $this->render_status_badge( (string) $proposal['status'] ); ?></td>
 						<td class="npcink-governance-core-time-cell">
-							<span><?php echo esc_html( $this->display_datetime( (string) $proposal['updated_at'] ) ); ?></span><br />
-							<span class="npcink-governance-core-muted"><?php echo esc_html( $this->proposal_age_label( $proposal ) ); ?></span>
+							<span><?php echo esc_html( $this->display_datetime( (string) $proposal['updated_at'] ) ); ?></span>
 						</td>
 						<td class="npcink-governance-core-detail-cell">
 							<button
@@ -307,22 +347,21 @@ trait Admin_Settings_And_Archive_View {
 						</td>
 					</tr>
 					<tr id="<?php echo esc_attr( $details_id ); ?>" class="npcink-governance-core-row-details-row" hidden>
-						<td colspan="4">
+						<td colspan="5">
 							<?php $this->render_pending_proposal_technical_details( $proposal ); ?>
 						</td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
 		</table>
+		</div>
 		<?php
 		$this->render_table_nav(
 			$total,
 			$page,
 			self::ARCHIVE_PAGE_SIZE,
 			'archive_page',
-			array(
-				'view' => 'archive',
-			),
+			$args,
 			array( 'show_range' => true )
 		);
 		?>

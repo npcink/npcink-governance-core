@@ -66,7 +66,7 @@ foreach (
 		'local governance workbench',
 		'fixed product name `Npcink Governance Core`',
 		'Review Queue',
-		'compact status summary',
+		'Operation records',
 		'pending request list',
 		'10 proposals per page',
 		'WordPress-style table navigation row',
@@ -206,15 +206,10 @@ npcink_governance_core_assert( false !== strpos( $admin_page, 'Selected requests
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Clear selection' ), 'Admin review queue lets operators clear bulk selection.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Add rejection note' ), 'Admin review queue keeps bulk rejection notes optional until needed.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'array_slice( $proposal_ids, 0, 50 )' ), 'Admin bulk rejection is bounded.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'render_proposal_lookup' ), 'Admin review queue exposes proposal lookup.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, "plugins_url( 'assets/admin.js'" ), 'Admin page enqueues the Core admin interaction script.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'npcink-governance-core-proposal-lookup' ), 'Admin proposal lookup uses a stable field id.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, "method=\"get\" action=\"<?php echo esc_url( \$this->admin_base_url() ); ?>\"" ), 'Admin proposal lookup is read-only GET navigation through the active Toolbox or standalone parent.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Find proposal' ), 'Admin proposal lookup opens an existing proposal detail by id.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'render_queue_summary' ), 'Admin default page renders a compact queue status summary.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'npcink-governance-core-summary-strip' ), 'Admin default page uses a compact status summary strip.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'render_workbench_toolbar' ), 'Admin default page groups lookup and recent activity as utilities.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'npcink-governance-core-workbench-toolbar' ), 'Admin default page separates utility lookup from the main queue.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Pending requests' ), 'Admin review queue uses user-facing pending request copy.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'npcink-governance-core-review-table' ), 'Admin review queue uses the compact review table.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Source' ) && false !== strpos( $admin_page, 'Status' ) && false !== strpos( $admin_page, 'Created' ) && false !== strpos( $admin_page, 'Details' ) && false !== strpos( $admin_page, 'Action' ), 'Admin review queue uses compact source, status, created, details, and action columns.' );
@@ -251,8 +246,7 @@ npcink_governance_core_assert( false !== strpos( $admin_page, 'Target ability' )
 npcink_governance_core_assert( false !== strpos( $admin_page, 'proposal_request_label' ), 'Admin review queue maps ability ids to user-facing request labels.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'pending_proposal_trace_parts' ), 'Admin review queue summarizes source trace metadata.' );
 npcink_governance_core_assert( false === strpos( $admin_page, 'Review this WordPress change before it can run.' ), 'Admin review queue avoids repeating generic instructions on every row.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'No requests need review.' ), 'Admin review queue empty state gives a clear no-work status.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'Open activity log' ), 'Admin review queue empty state links to audit context.' );
+npcink_governance_core_assert( false !== strpos( $admin_page, 'No proposals need review.' ), 'Admin review queue empty state gives a clear no-work status.' );
 npcink_governance_core_assert( false === strpos( $admin_page, "name=\"note\" value=\"<?php echo esc_attr__( 'Superseded by batch cleanup proposal.'" ), 'Admin review queue does not prefill bulk rejection with technical cleanup copy.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'plan_ability_id' ), 'Admin review queue can show plan-to-proposal source metadata.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'render_system_settings_page' ), 'Admin page renders low-frequency settings in a dedicated settings tab.' );
@@ -306,8 +300,6 @@ npcink_governance_core_assert( false !== strpos( $admin_page, 'npcink-ai-tabs np
 npcink_governance_core_assert( false === strpos( $admin_page, 'nav-tab-wrapper' ) && false === strpos( $admin_page, 'nav-tab-active' ), 'Admin page no longer uses boxed WordPress nav tabs.' );
 npcink_governance_core_assert( false === strpos( $admin_page, "'app-keys' => array" ), 'Admin page does not expose client access tokens as a first-level tab.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Review Queue' ), 'Admin page defaults to the review queue tab.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'History' ), 'Admin page exposes historical proposal records tab.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'Open history' ), 'Admin empty state points to historical proposal records.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Settings' ), 'Admin page exposes the Settings tab.' );
 npcink_governance_core_assert( false === strpos( $admin_page, 'render_summary_strip' ), 'Admin default page does not use the removed legacy summary strip helper.' );
 npcink_governance_core_assert( false === strpos( $admin_page, 'render_status_metric' ), 'Admin default page removes metric cards from the review surface.' );
@@ -325,7 +317,7 @@ npcink_governance_core_assert( false !== strpos( $admin_page, 'ARCHIVE_PAGE_SIZE
 npcink_governance_core_assert( false !== strpos( $admin_page, 'npcink-governance-core-archive-table' ), 'Admin history renders a compact fixed-layout table.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'npcink-governance-core-archive-details-' ), 'Admin history moves technical proposal fields behind row details.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, '$this->proposal_display_id( $proposal )' ), 'Admin history shows display ids instead of raw full proposal ids in the default row.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'No historical proposals.' ), 'Admin history has a clear empty state.' );
+npcink_governance_core_assert( false !== strpos( $admin_page, 'No matching proposals.' ), 'Admin history has a clear empty state.' );
 npcink_governance_core_assert( false === strpos( $admin_page, 'render_archive_primary_action' ), 'Admin history does not expose row-level reopen actions.' );
 npcink_governance_core_assert( false === strpos( $admin_page, 'render_archive_row_actions' ), 'Admin history does not expose row-level archive actions.' );
 npcink_governance_core_assert( false === strpos( $admin_page, 'archive_status_filter_links' ), 'Admin history does not split expired and archived records into confusing filters.' );
@@ -333,13 +325,7 @@ npcink_governance_core_assert( false === strpos( $admin_page, 'render_table_filt
 npcink_governance_core_assert( false !== strpos( $admin_page, 'audit_page' ), 'Admin page paginates governance audit.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'app_key_page' ), 'Admin page paginates token management.' );
 npcink_governance_core_assert( false === strpos( $admin_page, 'archive_status' ), 'Admin history does not expose an expired versus archived status filter.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'No requests need review.' ), 'Admin page provides a clear active queue empty state.' );
 npcink_governance_core_assert( false === strpos( $admin_page, 'render_advanced_entries' ), 'Admin default page no longer renders low-frequency administration links inline.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'Recent Activity' ), 'Admin default page exposes a compact recent activity section.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'npcink-governance-core-utility-panel-stretch' ), 'Admin default page renders recent activity as a secondary utility panel.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, "'limit'                => 5," ) && false !== strpos( $admin_page, 'npcink-governance-core-recent-activity-list' ), 'Admin default page shows the latest five non-noise governance events.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, "'exclude_event_names'  => \$this->low_value_audit_events()," ), 'Admin recent activity panel excludes read-noise events.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'Latest Core governance events. Full audit is in its own tab.' ), 'Admin default page points detailed activity to the audit tab.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Activity Log' ), 'Admin page exposes a release-facing activity log view.' );
 npcink_governance_core_assert( false === strpos( $admin_page, 'Advanced: Core App Keys' ), 'Admin default page no longer folds app-key management inline.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Client access tokens' ), 'Admin Settings page exposes token management as a visible low-frequency section.' );
@@ -476,13 +462,12 @@ $tabs_call_position            = strpos( $admin_page, '$this->render_proposal_de
 npcink_governance_core_assert( false !== $summary_call_position && false !== $tabs_call_position && $summary_call_position < $tabs_call_position, 'Admin proposal detail places the summary with approve/reject controls before detail tabs.' );
 npcink_governance_core_assert( false !== $summary_function_position && false !== $identity_function_position && false !== $decision_call_position && $summary_function_position < $decision_call_position && $decision_call_position < $identity_function_position, 'Admin proposal detail renders decision controls inside the summary panel.' );
 npcink_governance_core_assert( false !== $summary_function_position && false !== $summary_action_label_position && $summary_function_position < $summary_action_label_position, 'Admin proposal detail labels the inline summary decision slot.' );
-npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-summary-strip' ), 'Admin CSS styles the compact status summary.' );
+npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-summary-strip' ), 'Admin CSS styles the Operation records.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-audit-filter-toolbar' ), 'Admin CSS styles activity filters as a compact toolbar.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-audit-advanced-grid' ), 'Admin CSS styles advanced activity filters as a compact grid.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-audit-filter-chips' ), 'Admin CSS styles activity filter chips.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-audit-table' ) && false !== strpos( $admin_css, 'table-layout: fixed' ), 'Admin CSS keeps the activity table compact and stable.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-audit-row-details' ) && false !== strpos( $admin_css, '.npcink-governance-core-audit-detail-table' ), 'Admin CSS styles activity row disclosures and detail tables.' );
-npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-workbench-toolbar' ), 'Admin CSS styles the utility toolbar.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-review-table' ), 'Admin CSS styles the compact review list.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-review-table th' ) && false !== strpos( $admin_css, 'text-align: left' ), 'Admin CSS left-aligns review table headers and cells.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-request-meta' ), 'Admin CSS styles compact request metadata.' );
@@ -553,4 +538,11 @@ $queue_source  = npcink_governance_core_read( $root . '/includes/Admin/Admin_Rev
 foreach ( array( 'count_pending_filtered(', 'list_pending_filtered(' ) as $lookup ) {
 	npcink_governance_core_assert( false === strpos( $router_source, $lookup ) && 1 === substr_count( $queue_source, $lookup ), 'Pending queries run only inside the review view: ' . $lookup );
 }
-npcink_governance_core_assert( 2 === substr_count( $router_source, '->render_review_workbench(' ) && false !== strpos( $router_source, 'render_review_workbench( $selected_id )' ), 'Default and failed lookups retain the review queue.' );
+$records_source = npcink_governance_core_read( $root . '/includes/Admin/Admin_Settings_And_Archive_View.php' );
+foreach ( array( 'render_queue_summary', 'render_recent_activity', 'render_workbench_toolbar', '->audit->', 'Older than 24 hours' ) as $removed ) {
+	npcink_governance_core_assert( false === strpos( $queue_source, $removed ), 'No dashboard or expired-only filter on review: ' . $removed );
+}
+npcink_governance_core_assert( 1 === substr_count( $router_source, '->render_review_workbench(' ) && false !== strpos( $router_source, 'render_archive_view( $selected_id )' ), 'Failed lookups stay with the records search, outside the queue.' );
+npcink_governance_core_assert( false !== strpos( $router_source, 'Operation records' ) && false !== strpos( $router_source, 'npcink-governance-core-record-tabs' ), 'Records contain both proposals and the activity log.' );
+npcink_governance_core_assert( false !== strpos( $queue_source, 'count_pending_unexpired' ) && false !== strpos( $queue_source, 'read_request.created' ) && false !== strpos( $queue_source, 'STATUS_EXECUTION_FAILED' ), 'Keep sensitive-read and execution-failure notices.' );
+npcink_governance_core_assert( false !== strpos( $queue_source, 'View operation records' ) && false !== strpos( $records_source, 'name="proposal_id"' ) && false !== strpos( $records_source, 'name="record_status"' ), 'Empty queue leads to read-only proposal lookup and status filtering.' );

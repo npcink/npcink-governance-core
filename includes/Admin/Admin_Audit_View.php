@@ -15,6 +15,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Private presentation methods composed by Admin_Page. */
 trait Admin_Audit_View {
+	/** Load each audit read independently so query failure is not a zero count. */
+	private function render_activity_log(): void {
+		$filters = $this->audit_filters_from_request();
+		$total   = $this->audit->count_filtered( $filters );
+		if ( $this->admin_read_failed() ) {
+			return;
+		}
+		$filters = $this->bounded_audit_filters( $filters, $total );
+		$events  = $total > 0 ? $this->audit->list_filtered( $filters ) : array();
+		if ( $total > 0 && $this->admin_read_failed( empty( $events ) ) ) {
+			return;
+		}
+		$this->render_activity_overview( $filters );
+		$this->render_governance_audit( $events, $filters, $total );
+	}
+
 	/**
 	 * Renders proposal audit timeline.
 	 *
@@ -311,6 +327,9 @@ trait Admin_Audit_View {
 	 */
 	private function render_activity_overview( array $filters ): void {
 		$counts = $this->audit->count_grouped_by_event_name( $filters );
+		if ( $this->admin_read_failed() ) {
+			return;
+		}
 
 		$cards = array(
 			array(

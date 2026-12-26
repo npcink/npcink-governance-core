@@ -15,17 +15,14 @@ rather than a translated module label or the plugin slug.
 The page is split into focused admin tabs:
 
 - `Review Queue`;
-- `Activity Log`;
-- `History`;
+- `Operation records` (proposals and Activity Log);
 - `Settings`.
 
 The default `Review Queue` tab must stay focused on the current governance
 queue:
 
-- compact status summary for current needs-review, approved, execution-failed,
-  and audit-event state;
-- lookup and recent activity grouped as secondary utilities below the status
-  summary, not as first-level review work;
+- show pending sensitive reads and execution failures only when present;
+- filter waiting time within the review TTL (one or twelve hours);
 - paginated pending request list with 10 proposals per page, user-facing request
   labels, compact source summary, compact status, compact age/expiry, and a
   clear review entry;
@@ -47,7 +44,7 @@ queue:
   the list only when the proposal declares risk metadata;
 - default pending rows should show remaining time compactly and avoid spelling
   the fixed 24-hour TTL as dominant repeated text on every row;
-- read-only lookup that accepts either display id or full `Proposal ID` and
+- in Operation records, read-only lookup that accepts either display id or full `Proposal ID` and
   opens the existing Core proposal detail route without adding Adapter
   execution actions;
 - display id visible in each default row as the governance lookup handle;
@@ -64,9 +61,8 @@ queue:
   with selected count, clear selection, optional rejection note, and
   reject selected action. Keep a collapsed disclosure fallback for no-JavaScript
   admin sessions;
-- stale proposals available from the history tab;
-- useful empty state that points to proposal lookup, activity log, and expired
-  history instead of only saying that the queue is empty;
+- stale proposals available from the combined expired/archived filter;
+- useful empty state linking to Operation records, without a bulk form;
 - `Settings` tab for low-frequency approval policy and trusted client
   access, keeping these controls out of the default review queue;
 - `Approval Policy` as a directly visible Settings section for the lightweight
@@ -208,16 +204,16 @@ Proposal detail should be a focused review surface:
   info` tab with bounded code blocks;
 - expired or archived proposals should be presented as historical records, not
   as active review work.
-- `History` list rows should stay compact and read-only: 10 rows per page,
+- Proposal list rows (including `History`) should stay compact and read-only: 10 rows per page,
   user-facing proposal label plus display id in the proposal column, status,
-  one combined updated/age column, and a dedicated row `Details` disclosure for
+  source and one updated timestamp column, and a dedicated row `Details` disclosure for
   full proposal id, ability id, source, time, and policy fields. Do not show
   row selection, bulk actions, archive actions, or reopen actions on this page.
   Existing `archived` rows may still appear for backward compatibility, but the
   admin surface should not ask operators to choose between expired and
   archived records.
 
-Full `Activity Log` and `History` belong in dedicated tabs, not
+Full `Activity Log` and proposal history belong under Operation records, not
 inline on the default workbench. Long lists in `Review Queue`, `Activity Log`,
 `History`, and advanced client access token management must be paginated with
 the same WordPress-style top and bottom table navigation: current result range
@@ -313,3 +309,54 @@ Core admin must not add:
 Static contracts should keep the page aligned with this standard and preserve
 the boundary that Core owns governance records, approval/rejection,
 commit-preflight, audit, and fallback client access token management only.
+
+## Review-first removal decision and change envelope — 2026-12-26
+
+Baseline `7faba34`, Core admin only. Before removal: Admin_Page routes to
+Admin_Review_View::render_review_workbench → queue_summary (approved, failed,
+expired, sensitive reads and audit totals), toolbar (lookup and five audit
+rows), filters, bulk form and table even for zero requests. The empty branch
+counts expiry again. The supplied PC screenshot shows 0 pending below five
+cards and repeated UUIDs. No external consumer of these fragments in Adapter,
+Toolkit or Toolbox includes/assets. Audit and token summary styles are shared.
+
+Read-only development check: approvals with preflight events and expired
+proposals with matching audit evidence exist. Preflight is not completion.
+Never repair, replay or remove these rows based on UI totals.
+
+Decision: remove queue cards, duplicated recent-event query, redundant expired
+counts and empty bulk form. Retain sensitive-read and execution-failure links.
+Reuse history's status queries for one row per non-pending proposal; preserve
+expired/archived access and ID lookup. Nest the full audit log under records;
+reads and system events remain events, never synthesized proposal outcomes.
+Keep settings, authorization, detail, bulk safeguards, TTL, archive restrictions,
+REST, database, in-flight work, domain plans and other repositories unchanged.
+No new store, external call, deployment or business write. Files: admin views,
+assets, translations, related tests and docs. Verify empty/filtered/active,
+query failures, notices, pagination, links, translations, composer test:all,
+PHPStan and PC rendering. No cross-repo contract change or matrix migration.
+Restore admin files/assets/translations together from the baseline via revert
+if access or review breaks. Reopen dashboard only for demonstrated missing
+operator tasks. This decision precedes implementation, not acceptance evidence.
+
+Filter addendum before implementation: review_age only offers 24h/7d/30d
+although Proposal_Service expires waiting requests at 24h. Bounded expiry can
+leave stale rows but they are not valid decisions. Replace these UI-only
+choices with 1h/12h within TTL, preserving the existing UTC cutoff, redirects
+and expiry checks. No sibling includes reference review_age. Revert with the
+queue if legitimate monitoring of stale backlogs is required.
+
+PC fixture addendum (after the functional change): one-page tables render two disabled pagers;
+`render_archive_view` pairs Updated with creation age via its private, sole-use
+`proposal_age_label`. Omit one-page controls only on review and records, retain
+bulk selection and multi-page navigation. Drop the misleading age and helper;
+keep Updated and both exact timestamps in details. Restore from the pre-change baseline
+if navigation or time context is lost; test one-page and page two separately.
+
+Validation: the empty review renderer now uses three repository reads instead
+of ten (excludes common menu/expiry work), no recent-event list, filters or
+bulk form. Unit tests cover zero, warnings and query error. Isolated WP-CLI
+view rendering with synthetic dependencies and browser checks at 1200/390 px
+covered empty, active, read/failure notices, filtered miss, proposal statuses,
+history page two and a failed count. Row expansion and bulk selection only;
+no form submission, deployed site, authenticated browser or activation claim.

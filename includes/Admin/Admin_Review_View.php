@@ -10,7 +10,6 @@ namespace Npcink\GovernanceCore\Admin;
 use Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator;
 use Npcink\GovernanceCore\Governance\History_Cleanup_Service;
 use Npcink\GovernanceCore\Governance\Proposal_Repository;
-use Npcink\GovernanceCore\Governance\Proposal_Service;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -21,21 +20,60 @@ trait Admin_Review_View {
 	/**
 	 * Renders the default queue-first workbench.
 	 *
-	 * @param string $lookup_id Unresolved proposal lookup, if any.
 	 * @return void
 	 */
-	private function render_review_workbench( string $lookup_id = '' ): void {
-		$filters       = $this->review_filters_from_request();
-		$pending_count = $this->proposals->count_pending_filtered( $filters );
-		$page          = $this->bounded_page( $pending_count, $this->page_from_request( 'review_page' ), self::REVIEW_PAGE_SIZE );
-		$pending       = $this->proposals->list_pending_filtered( self::REVIEW_PAGE_SIZE, $this->offset_for_page( $page, self::REVIEW_PAGE_SIZE ), $filters );
-		$total         = empty( $filters ) ? $pending_count : $this->proposals->count_by_status( Proposal_Repository::STATUS_PENDING );
-		?>
-		<?php $this->render_queue_summary( $total ); ?>
-		<?php $this->render_workbench_toolbar( $lookup_id ); ?>
-		<?php $this->render_review_filters( $filters, $this->proposals->distinct_pending_ability_ids() ); ?>
-		<?php $this->render_pending_proposals( $pending, $pending_count, $page, $filters ); ?>
-		<?php
+	private function render_review_workbench(): void {
+		$reads = $this->read_requests->count_pending_unexpired();
+		if ( $this->admin_read_failed() ) {
+			return;
+		}
+		$failed = $this->proposals->count_by_status( Proposal_Repository::STATUS_EXECUTION_FAILED );
+		if ( $this->admin_read_failed() ) {
+			return;
+		}
+		if ( $reads > 0 ) {
+			$url = $this->admin_url( array( 'view' => 'audit', 'audit_time_range' => 'all', 'audit_event_name' => 'read_request.created' ) );
+			?>
+			<p class="notice notice-warning inline"><a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html__( 'Pending sensitive reads', 'npcink-governance-core' ); ?> (<?php echo esc_html( (string) $reads ); ?>)</a></p>
+			<?php
+		}
+		if ( $failed > 0 ) {
+			$url = $this->admin_url( array( 'view' => 'archive', 'record_status' => Proposal_Repository::STATUS_EXECUTION_FAILED ) );
+			?>
+			<p class="notice notice-error inline"><a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html__( 'Execution failed', 'npcink-governance-core' ); ?> (<?php echo esc_html( (string) $failed ); ?>)</a></p>
+			<?php
+		}
+
+		$filters = $this->review_filters_from_request();
+		$total   = $this->proposals->count_pending_filtered( $filters );
+		if ( $this->admin_read_failed() ) {
+			return;
+		}
+		if ( $total > 0 || ! empty( $filters ) ) {
+			$options = $this->proposals->distinct_pending_ability_ids();
+			if ( $this->admin_read_failed() ) {
+				return;
+			}
+			$this->render_review_filters( $filters, $options );
+		}
+		if ( 0 === $total ) {
+			?>
+			<div class="npcink-governance-core-empty-state">
+				<?php if ( ! empty( $filters ) ) : ?>
+					<strong><?php echo esc_html__( 'No pending requests match the current filters.', 'npcink-governance-core' ); ?></strong>
+				<?php else : ?>
+					<strong><?php echo esc_html__( 'No proposals need review.', 'npcink-governance-core' ); ?></strong>
+					<a href="<?php echo esc_url( $this->view_url( 'archive' ) ); ?>"><?php echo esc_html__( 'View operation records', 'npcink-governance-core' ); ?></a>
+				<?php endif; ?>
+			</div>
+			<?php
+			return;
+		}
+		$page    = $this->bounded_page( $total, $this->page_from_request( 'review_page' ), self::REVIEW_PAGE_SIZE );
+		$pending = $this->proposals->list_pending_filtered( self::REVIEW_PAGE_SIZE, $this->offset_for_page( $page, self::REVIEW_PAGE_SIZE ), $filters );
+		if ( ! $this->admin_read_failed( empty( $pending ) ) ) {
+			$this->render_pending_proposals( $pending, $total, $page, $filters );
+		}
 	}
 
 	/**
@@ -50,15 +88,10 @@ trait Admin_Review_View {
 			$filters['ability_id'] = $ability;
 		}
 
-		$age  = $this->admin_query_key( 'review_age', '' );
-		$ages = array(
-			'24h' => DAY_IN_SECONDS,
-			'7d'  => 7 * DAY_IN_SECONDS,
-			'30d' => 30 * DAY_IN_SECONDS,
-		);
-		if ( isset( $ages[ $age ] ) ) {
+		$age = $this->admin_query_key( 'review_age' );
+		if ( isset( $this->waiting_options()[ $age ] ) ) {
 			$filters['age_key']        = $age;
-			$filters['created_before'] = gmdate( 'Y-m-d H:i:s', time() - $ages[ $age ] );
+			$filters['created_before'] = gmdate( 'Y-m-d H:i:s', time() - (int) $age * HOUR_IN_SECONDS );
 		}
 
 		return $filters;
@@ -101,11 +134,7 @@ trait Admin_Review_View {
 	private function render_review_filters( array $filters, array $ability_options ): void {
 		$ability = (string) ( $filters['ability_id'] ?? '' );
 		$age     = (string) ( $filters['age_key'] ?? '' );
-		$ages    = array(
-			'24h' => __( 'Older than 24 hours', 'npcink-governance-core' ),
-			'7d'  => __( 'Older than 7 days', 'npcink-governance-core' ),
-			'30d' => __( 'Older than 30 days', 'npcink-governance-core' ),
-		);
+		$ages    = $this->waiting_options();
 		?>
 		<form class="npcink-governance-core-review-filters npcink-governance-core-max-wide" method="get" action="<?php echo esc_url( $this->admin_base_url() ); ?>">
 			<input type="hidden" name="page" value="<?php echo esc_attr( self::MENU_SLUG ); ?>" />
@@ -113,7 +142,7 @@ trait Admin_Review_View {
 			<select id="npcink-governance-core-filter-ability" name="review_ability">
 				<option value=""><?php echo esc_html__( 'All abilities', 'npcink-governance-core' ); ?></option>
 				<?php foreach ( $ability_options as $option ) : ?>
-					<option value="<?php echo esc_attr( $option ); ?>" <?php selected( $option, $ability ); ?>><?php echo esc_html( $option ); ?></option>
+					<option value="<?php echo esc_attr( $option ); ?>" <?php selected( $option, $ability ); ?>><?php echo esc_html( $this->proposal_request_label( array( 'ability_id' => $option, 'title' => $option ) ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
 			<label for="npcink-governance-core-filter-age"><?php echo esc_html__( 'Waiting', 'npcink-governance-core' ); ?></label>
@@ -132,101 +161,15 @@ trait Admin_Review_View {
 	}
 
 	/**
-	 * Renders compact queue state.
+	 * Waiting thresholds within the 24-hour review period.
 	 *
-	 * @param int $pending_count Pending proposal count.
-	 * @return void
+	 * @return array<string,string>
 	 */
-	private function render_queue_summary( int $pending_count ): void {
-		$approved_count         = $this->proposals->count_by_status( Proposal_Repository::STATUS_APPROVED );
-		$execution_failed_count = $this->proposals->count_by_status( Proposal_Repository::STATUS_EXECUTION_FAILED );
-		$expired_count          = $this->proposals->count_by_status( Proposal_Repository::STATUS_EXPIRED );
-		$pending_reads_count    = $this->read_requests->count_pending_unexpired();
-		$activity_filters       = array(
-			'exclude_event_names' => $this->low_value_audit_events(),
-			'created_after'       => $this->audit_created_after_for_range( '30d' ),
+	private function waiting_options(): array {
+		return array(
+			'1h'  => __( 'Older than 1 hour', 'npcink-governance-core' ),
+			'12h' => __( 'Older than 12 hours', 'npcink-governance-core' ),
 		);
-		$activity_count         = $this->audit->count_filtered( $activity_filters );
-		$audit_overview_url     = $this->view_url( 'audit' );
-		?>
-		<div class="npcink-governance-core-summary-strip npcink-governance-core-max-wide">
-			<?php $this->render_summary_item( __( 'Needs review', 'npcink-governance-core' ), (string) $pending_count, __( 'Pending proposals waiting for an administrator decision.', 'npcink-governance-core' ), 'warning', $this->admin_url() ); ?>
-			<?php if ( $expired_count > 0 ) : ?>
-				<?php $this->render_summary_item( __( 'Expired unreviewed', 'npcink-governance-core' ), (string) $expired_count, __( 'Proposals that expired while waiting for a decision. The filtered activity view lists each expiry.', 'npcink-governance-core' ), 'neutral', $this->admin_url( array( 'view' => 'audit', 'audit_time_range' => 'all', 'audit_event_name' => 'proposal.expired' ) ) ); ?>
-			<?php endif; ?>
-			<?php $this->render_summary_item( __( 'Approved', 'npcink-governance-core' ), (string) $approved_count, __( 'Approved proposals waiting for Adapter preflight or execution record. The activity log shows recent decision events.', 'npcink-governance-core' ), 'ok', $audit_overview_url ); ?>
-			<?php $this->render_summary_item( __( 'Execution failed', 'npcink-governance-core' ), (string) $execution_failed_count, __( 'Adapter-reported failures that need operator follow-up. The activity log shows recent failure events.', 'npcink-governance-core' ), $execution_failed_count > 0 ? 'error' : 'inactive', $audit_overview_url ); ?>
-			<?php if ( $pending_reads_count > 0 ) : ?>
-				<?php $this->render_summary_item( __( 'Sensitive reads', 'npcink-governance-core' ), (string) $pending_reads_count, __( 'Pending sensitive read requests waiting for approval. The linked activity view lists every created request.', 'npcink-governance-core' ), 'warning', $this->admin_url( array( 'view' => 'audit', 'audit_time_range' => 'all', 'audit_event_name' => 'read_request.created' ) ) ); ?>
-			<?php endif; ?>
-			<?php $this->render_summary_item( __( 'Audit events', 'npcink-governance-core' ), (string) $activity_count, __( 'Governance events in the last 30 days, excluding list and view noise.', 'npcink-governance-core' ), 'neutral', $audit_overview_url ); ?>
-		</div>
-		<?php
-	}
-
-	/**
-	 * Renders one queue summary item.
-	 *
-	 * @param string      $label Item label.
-	 * @param string      $value Item value.
-	 * @param string      $detail Item detail.
-	 * @param string      $tone Visual tone.
-	 * @param string|null $url Optional deep-link target.
-	 * @return void
-	 */
-	private function render_summary_item( string $label, string $value, string $detail, string $tone, ?string $url = null ): void {
-		$classes = 'npcink-governance-core-summary-item npcink-governance-core-summary-' . sanitize_html_class( $tone );
-		if ( null !== $url ) {
-			$classes .= ' npcink-governance-core-summary-link';
-		}
-		$inner = '<div class="npcink-governance-core-summary-label">' . esc_html( $label ) . '</div>'
-			. '<div class="npcink-governance-core-summary-value">' . esc_html( $value ) . '</div>'
-			. '<div class="npcink-governance-core-summary-detail">' . esc_html( $detail ) . '</div>';
-		?>
-		<?php if ( null !== $url ) : ?>
-			<a class="<?php echo esc_attr( $classes ); ?>" href="<?php echo esc_url( $url ); ?>"><?php echo wp_kses_post( $inner ); ?></a>
-		<?php else : ?>
-			<div class="<?php echo esc_attr( $classes ); ?>"><?php echo wp_kses_post( $inner ); ?></div>
-		<?php endif; ?>
-		<?php
-	}
-
-	/**
-	 * Renders the top workbench utility row.
-	 *
-	 * @param string $lookup_id Current lookup id.
-	 * @return void
-	 */
-	private function render_workbench_toolbar( string $lookup_id = '' ): void {
-		?>
-		<div class="npcink-governance-core-workbench-toolbar npcink-governance-core-max-wide">
-			<?php $this->render_proposal_lookup( $lookup_id ); ?>
-			<?php $this->render_recent_activity(); ?>
-		</div>
-		<?php
-	}
-
-	/**
-	 * Renders read-only proposal id lookup.
-	 *
-	 * @param string $lookup_id Current lookup id.
-	 * @return void
-	 */
-	private function render_proposal_lookup( string $lookup_id = '' ): void {
-		?>
-		<div class="npcink-governance-core-utility-panel">
-			<div>
-				<strong><?php echo esc_html__( 'Proposal lookup', 'npcink-governance-core' ); ?></strong>
-				<span class="npcink-governance-core-muted"><?php echo esc_html__( 'Open a Core proposal by display ID or full proposal ID.', 'npcink-governance-core' ); ?></span>
-			</div>
-			<form class="npcink-governance-core-inline-actions" method="get" action="<?php echo esc_url( $this->admin_base_url() ); ?>">
-				<input type="hidden" name="page" value="<?php echo esc_attr( self::MENU_SLUG ); ?>" />
-				<label for="npcink-governance-core-proposal-lookup" class="screen-reader-text"><?php echo esc_html__( 'Proposal ID', 'npcink-governance-core' ); ?></label>
-				<input id="npcink-governance-core-proposal-lookup" class="regular-text" type="text" name="proposal_id" value="<?php echo esc_attr( $lookup_id ); ?>" placeholder="P-1234ABCD-EF90" />
-				<button type="submit" class="button"><?php echo esc_html__( 'Find proposal', 'npcink-governance-core' ); ?></button>
-			</form>
-		</div>
-		<?php
 	}
 
 	/**
@@ -350,6 +293,7 @@ trait Admin_Review_View {
 			<?php endforeach; ?>
 			<?php wp_nonce_field( 'npcink_governance_core_bulk_reject_proposals' ); ?>
 			<?php $this->render_review_queue_nav( $total, $page, ! empty( $pending ), $this->review_filter_query_args_for( $filters ) ); ?>
+			<div class="npcink-governance-core-table-scroll" tabindex="0" role="region" aria-label="<?php echo esc_attr__( 'Pending requests', 'npcink-governance-core' ); ?>">
 			<table class="widefat striped npcink-governance-core-review-table">
 				<thead>
 					<tr>
@@ -365,48 +309,6 @@ trait Admin_Review_View {
 					</tr>
 				</thead>
 					<tbody>
-						<?php if ( empty( $pending ) ) : ?>
-							<?php if ( ! empty( $filters ) ) : ?>
-								<tr>
-									<td colspan="7">
-										<div class="npcink-governance-core-empty-state">
-											<strong><?php echo esc_html__( 'No pending requests match the current filters.', 'npcink-governance-core' ); ?></strong>
-											<span class="npcink-governance-core-empty-actions">
-												<a href="<?php echo esc_url( $this->admin_url() ); ?>"><?php echo esc_html__( 'Clear filters', 'npcink-governance-core' ); ?></a>
-											</span>
-										</div>
-									</td>
-								</tr>
-							<?php else : ?>
-							<tr>
-								<td colspan="7">
-									<div class="npcink-governance-core-empty-state">
-										<strong><?php echo esc_html__( 'No requests need review.', 'npcink-governance-core' ); ?></strong>
-										<span><?php echo esc_html__( 'Find a proposal by ID, inspect recent activity, or open historical records when you need audit context.', 'npcink-governance-core' ); ?></span>
-										<?php $expired_count = (int) $this->proposals->count_by_status( Proposal_Repository::STATUS_EXPIRED ); ?>
-										<?php if ( $expired_count > 0 ) : ?>
-											<span>
-												<?php
-												echo esc_html( sprintf(
-													/* translators: 1: expired proposal count, 2: pending TTL hours. */
-													_n( '%1$d proposal expired without a review decision. Pending proposals expire after %2$d hours of waiting.', '%1$d proposals expired without a review decision. Pending proposals expire after %2$d hours of waiting.', $expired_count, 'npcink-governance-core' ),
-													$expired_count,
-													(int) ( Proposal_Service::PENDING_TTL_SECONDS / HOUR_IN_SECONDS )
-												) );
-												?>
-												<a href="<?php echo esc_url( $this->admin_url( array( 'view' => 'audit', 'audit_time_range' => 'all', 'audit_event_name' => 'proposal.expired' ) ) ); ?>"><?php echo esc_html__( 'Review expired requests', 'npcink-governance-core' ); ?></a>
-											</span>
-										<?php endif; ?>
-										<span class="npcink-governance-core-empty-actions">
-											<a href="#npcink-governance-core-proposal-lookup"><?php echo esc_html__( 'Find proposal', 'npcink-governance-core' ); ?></a>
-											<a href="<?php echo esc_url( $this->view_url( 'audit' ) ); ?>"><?php echo esc_html__( 'Open activity log', 'npcink-governance-core' ); ?></a>
-											<a href="<?php echo esc_url( $this->view_url( 'archive' ) ); ?>"><?php echo esc_html__( 'Open history', 'npcink-governance-core' ); ?></a>
-										</span>
-									</div>
-								</td>
-							</tr>
-							<?php endif; ?>
-						<?php endif; ?>
 					<?php foreach ( $pending as $proposal ) : ?>
 						<?php $proposal_id = (string) $proposal['proposal_id']; ?>
 						<?php $display_id = $this->proposal_display_id( $proposal ); ?>
@@ -472,6 +374,7 @@ trait Admin_Review_View {
 					<?php endforeach; ?>
 				</tbody>
 			</table>
+			</div>
 			<?php if ( ! empty( $pending ) ) : ?>
 				<details class="npcink-governance-core-disclosure npcink-governance-core-disclosure-top npcink-governance-core-bulk-disclosure" data-npcink-bulk-disclosure>
 					<summary>
@@ -581,6 +484,9 @@ trait Admin_Review_View {
 	 */
 	private function render_table_nav( int $total, int $page, int $per_page, string $page_arg, array $args, array $options = array() ): void {
 		$total_pages = max( 1, (int) ceil( $total / max( 1, $per_page ) ) );
+		if ( 1 === $total_pages && empty( $options['show_bulk'] ) && in_array( $page_arg, array( 'review_page', 'archive_page' ), true ) ) {
+			return;
+		}
 		$page        = min( max( 1, $page ), $total_pages );
 		$base_url    = remove_query_arg( $page_arg, $this->admin_url( $args ) );
 		$classes      = trim( 'tablenav npcink-governance-core-list-nav ' . (string) ( $options['classes'] ?? '' ) );
@@ -613,6 +519,7 @@ trait Admin_Review_View {
 					);
 					?>
 				</span>
+				<?php if ( $total_pages > 1 || ! $show_bulk ) : ?>
 				<span class="pagination-links">
 					<?php $this->render_table_page_button( 1, $page > 1, $base_url, $page_arg, __( 'First page', 'npcink-governance-core' ), '&laquo;' ); ?>
 					<?php $this->render_table_page_button( max( 1, $page - 1 ), $page > 1, $base_url, $page_arg, __( 'Previous page', 'npcink-governance-core' ), '&lsaquo;' ); ?>
@@ -631,6 +538,7 @@ trait Admin_Review_View {
 					<?php $this->render_table_page_button( min( $total_pages, $page + 1 ), $page < $total_pages, $base_url, $page_arg, __( 'Next page', 'npcink-governance-core' ), '&rsaquo;' ); ?>
 					<?php $this->render_table_page_button( $total_pages, $page < $total_pages, $base_url, $page_arg, __( 'Last page', 'npcink-governance-core' ), '&raquo;' ); ?>
 				</span>
+				<?php endif; ?>
 			</div>
 		</div>
 		<?php
@@ -1225,53 +1133,6 @@ trait Admin_Review_View {
 		}
 
 		return $this->compact_identifier( $source );
-	}
-
-	/**
-	 * Renders a short activity list for the default workbench.
-	 *
-	 * Read-noise events are excluded so the panel surfaces decisions and
-	 * lifecycle evidence rather than the access log produced by polling.
-	 *
-	 * @return void
-	 */
-	private function render_recent_activity(): void {
-		$events = $this->audit->list_filtered(
-			array(
-				'limit'                => 5,
-				'order'                => 'desc',
-				'exclude_event_names'  => $this->low_value_audit_events(),
-			)
-		);
-		?>
-		<div class="npcink-governance-core-utility-panel npcink-governance-core-utility-panel-stretch">
-			<div>
-				<strong><?php echo esc_html__( 'Recent Activity', 'npcink-governance-core' ); ?></strong>
-				<span class="npcink-governance-core-muted"><?php echo esc_html__( 'Latest Core governance events. Full audit is in its own tab.', 'npcink-governance-core' ); ?></span>
-			</div>
-			<div class="npcink-governance-core-secondary-row-main">
-				<?php if ( empty( $events ) ) : ?>
-					<?php echo esc_html__( 'No recent governance activity.', 'npcink-governance-core' ); ?>
-				<?php else : ?>
-					<ul class="npcink-governance-core-recent-activity-list">
-						<?php foreach ( $events as $event ) : ?>
-							<?php $proposal_id = (string) ( $event['proposal_id'] ?? '' ); ?>
-							<li>
-								<span class="npcink-governance-core-muted"><?php echo esc_html( $this->display_datetime( (string) $event['created_at'] ) ); ?></span>
-								<span><?php echo esc_html( $this->audit_event_label( (string) $event['event_name'] ) ); ?></span>
-								<?php if ( '' !== $proposal_id ) : ?>
-									<a href="<?php echo esc_url( $this->detail_url( $proposal_id ) ); ?>"><code><?php echo esc_html( $proposal_id ); ?></code></a>
-								<?php else : ?>
-									<span class="npcink-governance-core-muted"><?php echo esc_html__( 'System', 'npcink-governance-core' ); ?></span>
-								<?php endif; ?>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-				<?php endif; ?>
-			</div>
-			<a href="<?php echo esc_url( $this->view_url( 'audit' ) ); ?>"><?php echo esc_html__( 'Open full audit', 'npcink-governance-core' ); ?></a>
-		</div>
-		<?php
 	}
 
 	/**
