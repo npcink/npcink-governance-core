@@ -593,3 +593,16 @@ Each generated proposal also records the normal proposal lifecycle events:
 
 Use `proposal_id`, `ability_id`, and `correlation_id` filters in Core
 Governance Audit to trace the plan-to-proposal lifecycle.
+
+## Installed review facts (2026-12-26)
+
+For media optimization, adoption enhancement, rename, article optimization,
+article blocks, pattern page, block theme, content metadata and audio adoption,
+the existing admission list selects a fixed Toolkit `Plan_Review_Facts` section.
+After validation, Core reads that projection once, sanitizes it and sets the
+write restrictions. Absent or unsupported projection rejects new intake with
+409 `npcink_governance_core_plan_review_unavailable`. This does not re-run the
+planner, confer a permission, change already stored previews, or participate
+in receipt reads. Install the matching Toolkit before Core. Keep the current
+single-action rename boundary even though a provider may offer a multi-action
+reference repair; never silently drop the additional actions.

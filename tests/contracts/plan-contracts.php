@@ -11,6 +11,8 @@ npcink_governance_core_assert( false !== strpos( $plan_contract_validator, 'fina
 npcink_governance_core_assert( false !== strpos( $plan_proposal_service, '$this->validator->supports( $plan_ability_id )' ), 'Plan proposal service delegates allowlist checks to the validator.' );
 npcink_governance_core_assert( false !== strpos( $plan_proposal_service, '$this->validator->validate( $plan_ability_id, $plan )' ), 'Plan proposal service delegates common and ability-specific validation to the validator.' );
 npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'private $allowed_plan_abilities' ), 'Plan proposal service no longer owns the plan ability allowlist.' );
+npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, 'Plan_Review_Facts::project(' ) && 1 === substr_count( $plan_proposal_service, '$this->plan_review_context(' ), 'Validated plans project review facts once outside action and batch assembly.' );
+npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'function pattern_page_preview(' ) && false === strpos( $plan_proposal_service, 'function media_optimization_preview(' ), 'Toolkit owns editorial and media review field selection.' );
 foreach (
 	array(
 		'validate_plan_contract',
@@ -122,15 +124,8 @@ foreach (
 		'article_workflow_preview',
 		'article_batch_workflow_preview',
 		'article_media_batch_workflow_preview',
-		'media_optimization_preview',
 		'media_optimization_proposal_summary',
-		'media_adoption_enhancement_preview',
-		'media_rename_preview',
-		'article_optimization_preview',
-		'pattern_page_preview',
-		'block_theme_site_preview',
 		'site_knowledge_review_preview',
-		'content_metadata_apply_preview',
 		'article_workflow_artifact_keys',
 		'article_write_plan',
 		'article_batch_write_plan',

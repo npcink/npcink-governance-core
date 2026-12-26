@@ -584,3 +584,14 @@ plan intake, provider helper, analysis stubs, docs and tests. Verify old/new
 fixtures, missing provider, denial, single/batch, both repo gates and clean
 matrix. Upgrade Toolkit first. Roll back Core to `ee55135` before reverting
 Toolkit. Reopen host projection only for demonstrated governance requirements.
+
+Step 4 local result: Toolkit `6722c5f`, Core on `4473753`. Removed nine
+private projection functions and duplicate action/batch dispatch. The existing
+admission map now binds sections; no second allowlist. Eleven paired projection
+comparisons matched the old snapshots, including two synthetic editorial/audio
+projection inputs (not route tests). Standalone double counted one call for
+two actions plus batch; missing provider created zero proposals. Real Toolkit
+paired fault suite, both test:all and PHPStan gates and Toolkit level-4 ratchet
+passed. No live execution. Discovered a separate contract gap: Toolkit's rename
+fixture also emits a reference patch; Core intentionally accepts one rename
+only. Keep multi-action denial until execution and rollback are proven.

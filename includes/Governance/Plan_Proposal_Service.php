@@ -9,6 +9,7 @@ namespace Npcink\GovernanceCore\Governance;
 
 use Npcink\GovernanceCore\Audit\Audit_Log_Repository;
 use Npcink\GovernanceCore\Capabilities\Ability_Registry_Adapter;
+use Npcink_Abilities_Toolkit\Support\Plan_Review_Facts;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -131,6 +132,10 @@ final class Plan_Proposal_Service {
 		if ( is_wp_error( $contract_result ) ) {
 			return $contract_result;
 		}
+		$review = $this->plan_review_context( $plan_ability_id, $plan );
+		if ( is_wp_error( $review ) ) {
+			return $review;
+		}
 		$preview_rows  = is_array( $plan['preview'] ?? null ) ? array_values( $plan['preview'] ) : array();
 		$manual_review = is_array( $plan['manual_review'] ?? null ) ? array_values( $plan['manual_review'] ) : array();
 		$skipped_destructive = is_array( $plan['skipped_destructive_candidates'] ?? null ) ? array_values( $plan['skipped_destructive_candidates'] ) : array();
@@ -177,12 +182,16 @@ final class Plan_Proposal_Service {
 				continue;
 			}
 
+			$item['preview'] += $review;
 			$items[] = $item;
 		}
 
 		if ( $this->plan_requires_batch_proposal( $plan, $write_actions ) ) {
 			if ( empty( $blocked_items ) && ! empty( $items ) ) {
 				$batch_item = $this->batch_proposal_payload_for_actions( $plan_ability_id, $plan, $caller, $items, $warnings );
+				// These three sections belong only to individual actions in the existing contract.
+				unset( $review['article_workflow'], $review['article_optimization'], $review['site_knowledge_review'] );
+				$batch_item['preview'] += $review;
 				if ( Media_Replacement_Plan_Contract::PLANNER === $plan_ability_id ) {
 					if ( ! is_array( $contract_result ) || array_column( $write_actions, 'input' ) !== array_column( $batch_item['input']['write_actions'], 'input' ) ) {
 						return Media_Replacement_Plan_Contract::invalid();
@@ -334,6 +343,48 @@ final class Plan_Proposal_Service {
 	}
 
 	/**
+	 * Shared by every action and the batch. Neither the destination nor write
+	 * authority is selected by the submitted plan or by the provider.
+	 *
+	 * @param array<string,mixed> $plan Validated plan.
+	 * @return array<string,mixed>|WP_Error
+	 */
+	private function plan_review_context( string $plan_ability_id, array $plan ) {
+		$preview = array();
+		$section = $this->validator->toolkit_review_section( $plan_ability_id );
+		if ( '' !== $section ) {
+			$facts = is_callable( array( Plan_Review_Facts::class, 'project' ) ) ? Plan_Review_Facts::project( $section, $plan ) : null;
+			if ( ! is_array( $facts ) || empty( $facts['artifact_type'] ) ) {
+				return new WP_Error(
+					'npcink_governance_core_plan_review_unavailable',
+					__( 'The installed provider cannot supply review evidence for this plan.', 'npcink-governance-core' ),
+					array( 'status' => 409 )
+				);
+			}
+			$single = in_array( $section, array( 'media_rename', 'article_optimization', 'article_audio_adoption' ), true );
+			$preview[ $section ] = $this->sanitize_payload( $facts );
+			$preview[ $section ]['final_write_path']       = $single ? 'core_proposal_required' : 'core_batch_proposal_required';
+			$preview[ $section ]['direct_wordpress_write'] = false;
+		}
+		if ( 'npcink-toolbox/build-article-write-plan' === $plan_ability_id ) {
+			$preview['article_workflow'] = $this->article_workflow_preview( $plan );
+		}
+		if ( 'npcink-toolbox/build-article-batch-write-plan' === $plan_ability_id ) {
+			$preview['article_batch_workflow'] = $this->article_batch_workflow_preview( $plan );
+		}
+		if ( 'npcink-toolbox/build-article-media-batch-write-plan' === $plan_ability_id ) {
+			$preview['article_media_batch_workflow'] = $this->article_media_batch_workflow_preview( $plan );
+		}
+		if ( 'npcink-toolbox/build-site-knowledge-review-plan' === $plan_ability_id ) {
+			$preview['site_knowledge_review'] = $this->site_knowledge_review_preview( $plan );
+		}
+		if ( Plan_Contract_Validator::FLAGGED_MEDIA_REMOVAL_PLAN_ABILITY === $plan_ability_id ) {
+			$preview['flagged_media_removal'] = $this->flagged_media_removal_preview( $plan );
+		}
+		return $preview + $this->block_editor_quality_preview( $plan );
+	}
+
+	/**
 	 * Builds preview context for article write plans.
 	 *
 	 * @param array<string,mixed> $plan Plan data.
@@ -398,165 +449,6 @@ final class Plan_Proposal_Service {
 	}
 
 	/**
-	 * Builds preview context for media optimization plans.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return array<string,mixed>
-	 */
-	private function media_optimization_preview( array $plan ): array {
-		return array(
-			'artifact_type'          => sanitize_key( (string) ( $plan['artifact_type'] ?? ( $plan['plan_type'] ?? '' ) ) ),
-			'version'                => absint( $plan['version'] ?? 0 ),
-			'optimization_goal'      => sanitize_key( (string) ( $plan['optimization_goal'] ?? 'media_optimization' ) ),
-			'attachment_id'          => absint( $plan['attachment_id'] ?? 0 ),
-			'derivative_preview'     => $this->sanitize_payload( $plan['derivative_preview'] ?? array() ),
-			'metadata_preview'       => $this->sanitize_payload( $plan['metadata_preview'] ?? array() ),
-			'final_write_path'       => 'core_batch_proposal_required',
-			'direct_wordpress_write' => false,
-		);
-	}
-
-	/**
-	 * Builds preview context for media adoption enhancement plans.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return array<string,mixed>
-	 */
-	private function media_adoption_enhancement_preview( array $plan ): array {
-		$summary = is_array( $plan['summary'] ?? null ) ? $plan['summary'] : array();
-		$media   = is_array( $plan['media'] ?? null ) ? $plan['media'] : array();
-		$reference_repair = is_array( $plan['reference_repair'] ?? null ) ? $plan['reference_repair'] : array();
-
-		return array(
-			'artifact_type'          => sanitize_key( (string) ( $plan['artifact_type'] ?? ( $plan['plan_type'] ?? '' ) ) ),
-			'version'                => absint( $plan['version'] ?? 0 ),
-			'post_id'                => absint( $plan['post_id'] ?? ( $reference_repair['post_id'] ?? 0 ) ),
-			'attach_to_post_id'      => absint( $plan['attach_to_post_id'] ?? ( $media['attach_to_post_id'] ?? 0 ) ),
-			'source_url'             => esc_url_raw( (string) ( $plan['source_url'] ?? ( $media['url'] ?? '' ) ) ),
-			'old_url'                => esc_url_raw( (string) ( $plan['old_url'] ?? ( $reference_repair['old_url'] ?? '' ) ) ),
-			'action_count'           => absint( $summary['action_count'] ?? ( $plan['action_count'] ?? 0 ) ),
-			'reference_repair'       => $this->sanitize_payload( $reference_repair ),
-			'final_write_path'       => 'core_batch_proposal_required',
-			'direct_wordpress_write' => false,
-		);
-	}
-
-	/**
-	 * Builds preview context for media rename plans.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return array<string,mixed>
-	 */
-	private function media_rename_preview( array $plan ): array {
-		return array(
-			'artifact_type'          => sanitize_key( (string) ( $plan['artifact_type'] ?? ( $plan['plan_type'] ?? '' ) ) ),
-			'version'                => absint( $plan['version'] ?? 0 ),
-			'attachment_id'          => absint( $plan['attachment_id'] ?? 0 ),
-			'preview'                => $this->sanitize_payload( $plan['preview'] ?? array() ),
-			'final_write_path'       => 'core_proposal_required',
-			'direct_wordpress_write' => false,
-		);
-	}
-
-	/**
-	 * Builds preview context for existing article optimization apply plans.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return array<string,mixed>
-	 */
-	private function article_optimization_preview( array $plan ): array {
-		$post    = is_array( $plan['post'] ?? null ) ? $plan['post'] : array();
-		$summary = is_array( $plan['summary'] ?? null ) ? $plan['summary'] : array();
-
-		return array(
-			'artifact_type'          => sanitize_key( (string) ( $plan['artifact_type'] ?? ( $plan['plan_type'] ?? '' ) ) ),
-			'version'                => absint( $plan['version'] ?? 0 ),
-			'post_id'                => absint( $post['post_id'] ?? 0 ),
-			'source_recipe_ref'      => sanitize_text_field( (string) ( $plan['source_recipe_ref'] ?? '' ) ),
-			'safe_apply_supported'   => array_values( array_map( 'sanitize_key', (array) ( $summary['safe_apply_supported'] ?? array() ) ) ),
-			'advisory_sections'      => array_values( array_map( 'sanitize_key', (array) ( $summary['advisory_sections'] ?? array() ) ) ),
-			'final_write_path'       => 'core_proposal_required',
-			'direct_wordpress_write' => false,
-		);
-	}
-
-	/**
-	 * Builds preview context for Gutenberg article block plans.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return array<string,mixed>
-	 */
-	private function article_block_preview( array $plan ): array {
-		$summary = is_array( $plan['summary'] ?? null ) ? $plan['summary'] : array();
-
-		return array(
-			'artifact_type'          => sanitize_key( (string) ( $plan['artifact_type'] ?? ( $plan['plan_type'] ?? '' ) ) ),
-			'version'                => absint( $plan['version'] ?? 0 ),
-			'article_template'       => sanitize_key( (string) ( $plan['article_template'] ?? '' ) ),
-			'responsive_profile'     => sanitize_key( (string) ( $plan['responsive_profile'] ?? '' ) ),
-			'media_strategy'         => sanitize_key( (string) ( $plan['media_strategy'] ?? '' ) ),
-			'block_count'            => absint( $summary['block_count'] ?? 0 ),
-			'action_count'           => absint( $summary['action_count'] ?? 0 ),
-			'editorial_quality'      => $this->sanitize_payload( $plan['editorial_quality'] ?? array() ),
-			'responsive_quality'     => $this->sanitize_payload( $plan['responsive_quality'] ?? array() ),
-			'final_write_path'       => 'core_batch_proposal_required',
-			'direct_wordpress_write' => false,
-		);
-	}
-
-	/**
-	 * Builds preview context for Gutenberg pattern page plans.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return array<string,mixed>
-	 */
-	private function pattern_page_preview( array $plan ): array {
-		$summary = is_array( $plan['summary'] ?? null ) ? $plan['summary'] : array();
-
-		return array(
-			'artifact_type'          => sanitize_key( (string) ( $plan['artifact_type'] ?? ( $plan['plan_type'] ?? '' ) ) ),
-			'version'                => absint( $plan['version'] ?? 0 ),
-			'pattern_id'             => sanitize_key( (string) ( $plan['pattern_id'] ?? '' ) ),
-			'style_preset'           => sanitize_key( (string) ( $plan['style_preset'] ?? '' ) ),
-			'block_count'            => absint( $summary['block_count'] ?? 0 ),
-			'action_count'           => absint( $summary['action_count'] ?? 0 ),
-			'allowed_classes'        => array_values(
-				array_filter(
-					array_map( array( $this->validator, 'sanitize_block_class_name' ), (array) ( $plan['allowed_classes'] ?? array() ) )
-				)
-			),
-			'final_write_path'       => 'core_batch_proposal_required',
-			'direct_wordpress_write' => false,
-		);
-	}
-
-	/**
-	 * Builds preview context for block theme site plans.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return array<string,mixed>
-	 */
-	private function block_theme_site_preview( array $plan ): array {
-		$summary      = is_array( $plan['summary'] ?? null ) ? $plan['summary'] : array();
-		$active_theme = is_array( $plan['active_theme'] ?? null ) ? $plan['active_theme'] : array();
-
-		return array(
-			'artifact_type'            => sanitize_key( (string) ( $plan['artifact_type'] ?? ( $plan['plan_type'] ?? '' ) ) ),
-			'version'                  => absint( $plan['version'] ?? 0 ),
-			'intent'                   => sanitize_key( (string) ( $plan['intent'] ?? '' ) ),
-			'layout_profile'           => sanitize_key( (string) ( $plan['layout_profile'] ?? '' ) ),
-			'active_theme'             => $this->sanitize_payload( $active_theme ),
-			'affected_templates'       => array_values( array_map( 'sanitize_key', (array) ( $plan['affected_templates'] ?? array() ) ) ),
-			'template_layout_contract' => is_array( $plan['template_layout_contract'] ?? null ) ? $this->sanitize_payload( $plan['template_layout_contract'] ) : array(),
-			'block_count'              => absint( $summary['block_count'] ?? 0 ),
-			'action_count'             => absint( $summary['action_count'] ?? 0 ),
-			'file_template_write_mode' => 'create_wp_template_override',
-			'final_write_path'         => 'core_batch_proposal_required',
-			'direct_wordpress_write'   => false,
-		);
-	}
-
-	/**
 	 * Builds preview context for Site Knowledge review plans.
 	 *
 	 * @param array<string,mixed> $plan Plan data.
@@ -574,56 +466,6 @@ final class Plan_Proposal_Service {
 			'evidence_gate_status'   => sanitize_key( (string) ( $plan['evidence_gate_status'] ?? '' ) ),
 			'evidence_refs'          => $this->sanitize_payload( $plan['evidence_refs'] ?? array() ),
 			'blocked_outputs'        => $this->sanitize_payload( $plan['blocked_outputs'] ?? array() ),
-			'final_write_path'       => 'core_proposal_required',
-			'direct_wordpress_write' => false,
-		);
-	}
-
-	/**
-	 * Builds preview context for content metadata apply plans.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return array<string,mixed>
-	 */
-	private function content_metadata_apply_preview( array $plan ): array {
-		$post = is_array( $plan['post'] ?? null ) ? $plan['post'] : array();
-
-		return array(
-			'artifact_type'          => sanitize_key( (string) ( $plan['artifact_type'] ?? ( $plan['plan_type'] ?? '' ) ) ),
-			'version'                => absint( $plan['version'] ?? 0 ),
-			'post_id'                => absint( $post['post_id'] ?? ( $plan['target_post_id'] ?? 0 ) ),
-			'accepted_choices'       => $this->sanitize_payload( $plan['accepted_choices'] ?? array() ),
-			'evidence_refs'          => $this->sanitize_payload( $plan['evidence_refs'] ?? array() ),
-			'classification_evidence' => $this->sanitize_payload( $plan['authorization'] ?? array() ),
-			'new_term_candidate_count' => count( is_array( $plan['new_term_candidates'] ?? null ) ? $plan['new_term_candidates'] : array() ),
-			'final_write_path'       => 'core_batch_proposal_required',
-			'direct_wordpress_write' => false,
-		);
-	}
-
-	/**
-	 * Builds preview context for article audio adoption plans.
-	 *
-	 * @param array<string,mixed> $plan Plan data.
-	 * @return array<string,mixed>
-	 */
-	private function article_audio_adoption_preview( array $plan ): array {
-		$action = is_array( $plan['write_actions'][0] ?? null ) ? $plan['write_actions'][0] : array();
-		$input  = is_array( $action['input'] ?? null ) ? $action['input'] : array();
-
-		return array(
-			'artifact_type'          => sanitize_text_field( (string) ( $plan['artifact_type'] ?? '' ) ),
-			'post_id'                => absint( $input['post_id'] ?? ( $plan['target_post_id'] ?? 0 ) ),
-			'audio_kind'             => sanitize_key( (string) ( $input['audio_kind'] ?? '' ) ),
-			'audio_url'              => esc_url_raw( (string) ( $input['audio_url'] ?? '' ) ),
-			'audio_title'            => sanitize_text_field( (string) ( $input['audio_title'] ?? '' ) ),
-			'duration_seconds'       => is_numeric( $input['duration_seconds'] ?? null ) ? (float) $input['duration_seconds'] : 0.0,
-			'provider'               => sanitize_key( (string) ( $input['provider'] ?? '' ) ),
-			'model'                  => sanitize_text_field( (string) ( $input['model'] ?? '' ) ),
-			'trace_id'               => sanitize_text_field( (string) ( $input['trace_id'] ?? '' ) ),
-			'import_media'           => ! empty( $input['import_media'] ),
-			'media_file_name'        => sanitize_text_field( (string) ( $input['media_file_name'] ?? '' ) ),
-			'storage_mode'           => ! empty( $input['import_media'] ) ? 'wordpress_media_library' : 'remote_url',
 			'final_write_path'       => 'core_proposal_required',
 			'direct_wordpress_write' => false,
 		);
@@ -778,52 +620,9 @@ final class Plan_Proposal_Service {
 			'plan_preview_row'    => $matched_preview,
 		);
 
-		if ( 'npcink-toolbox/build-article-write-plan' === $plan_ability_id ) {
-			$preview['article_workflow'] = $this->article_workflow_preview( $plan );
-		}
-		if ( 'npcink-toolbox/build-article-batch-write-plan' === $plan_ability_id ) {
-			$preview['article_batch_workflow'] = $this->article_batch_workflow_preview( $plan );
-		}
-		if ( 'npcink-toolbox/build-article-media-batch-write-plan' === $plan_ability_id ) {
-			$preview['article_media_batch_workflow'] = $this->article_media_batch_workflow_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-media-optimization-plan' === $plan_ability_id ) {
-			$preview['media_optimization'] = $this->media_optimization_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-media-adoption-enhancement-plan' === $plan_ability_id ) {
-			$preview['media_adoption_enhancement'] = $this->media_adoption_enhancement_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-media-rename-plan' === $plan_ability_id ) {
-			$preview['media_rename'] = $this->media_rename_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-article-optimization-apply-plan' === $plan_ability_id ) {
-			$preview['article_optimization'] = $this->article_optimization_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-article-block-plan' === $plan_ability_id ) {
-			$preview['article_block'] = $this->article_block_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-pattern-page-plan' === $plan_ability_id ) {
-			$preview['pattern_page'] = $this->pattern_page_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-block-theme-site-plan' === $plan_ability_id ) {
-			$preview['block_theme_site'] = $this->block_theme_site_preview( $plan );
-		}
-		if ( 'npcink-toolbox/build-site-knowledge-review-plan' === $plan_ability_id ) {
-			$preview['site_knowledge_review'] = $this->site_knowledge_review_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-content-metadata-apply-plan' === $plan_ability_id ) {
-			$preview['content_metadata_apply'] = $this->content_metadata_apply_preview( $plan );
-		}
 		if ( 'npcink-abilities-toolkit/build-media-alt-apply-plan' === $plan_ability_id ) {
 			$preview['media_alt_apply'] = $matched_preview;
 		}
-		if ( 'npcink-abilities-toolkit/build-article-audio-adoption-plan' === $plan_ability_id ) {
-			$preview['article_audio_adoption'] = $this->article_audio_adoption_preview( $plan );
-		}
-		if ( Plan_Contract_Validator::FLAGGED_MEDIA_REMOVAL_PLAN_ABILITY === $plan_ability_id ) {
-			$preview['flagged_media_removal'] = $this->flagged_media_removal_preview( $plan );
-		}
-		$preview = array_merge( $preview, $this->block_editor_quality_preview( $plan ) );
 
 		$title = sprintf(
 			/* translators: 1: target ability id, 2: action id. */
@@ -1020,40 +819,6 @@ final class Plan_Proposal_Service {
 			'preflight_blockers' => $preflight_blockers,
 		);
 
-		if ( 'npcink-toolbox/build-article-batch-write-plan' === $plan_ability_id ) {
-			$preview['article_batch_workflow'] = $this->article_batch_workflow_preview( $plan );
-		}
-		if ( 'npcink-toolbox/build-article-media-batch-write-plan' === $plan_ability_id ) {
-			$preview['article_media_batch_workflow'] = $this->article_media_batch_workflow_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-media-optimization-plan' === $plan_ability_id ) {
-			$preview['media_optimization'] = $this->media_optimization_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-media-adoption-enhancement-plan' === $plan_ability_id ) {
-			$preview['media_adoption_enhancement'] = $this->media_adoption_enhancement_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-media-rename-plan' === $plan_ability_id ) {
-			$preview['media_rename'] = $this->media_rename_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-article-block-plan' === $plan_ability_id ) {
-			$preview['article_block'] = $this->article_block_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-pattern-page-plan' === $plan_ability_id ) {
-			$preview['pattern_page'] = $this->pattern_page_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-block-theme-site-plan' === $plan_ability_id ) {
-			$preview['block_theme_site'] = $this->block_theme_site_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-content-metadata-apply-plan' === $plan_ability_id ) {
-			$preview['content_metadata_apply'] = $this->content_metadata_apply_preview( $plan );
-		}
-		if ( 'npcink-abilities-toolkit/build-article-audio-adoption-plan' === $plan_ability_id ) {
-			$preview['article_audio_adoption'] = $this->article_audio_adoption_preview( $plan );
-		}
-		if ( Plan_Contract_Validator::FLAGGED_MEDIA_REMOVAL_PLAN_ABILITY === $plan_ability_id ) {
-			$preview['flagged_media_removal'] = $this->flagged_media_removal_preview( $plan );
-		}
-		$preview = array_merge( $preview, $this->block_editor_quality_preview( $plan ) );
 		$summary = sprintf(
 			/* translators: 1: plan ability id, 2: action count. */
 			__( 'Created from %1$s as an ordered batch with %2$d actions. Final execution remains outside Core.', 'npcink-governance-core' ),

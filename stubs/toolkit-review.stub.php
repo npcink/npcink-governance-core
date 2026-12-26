@@ -9,3 +9,11 @@ final class Media_Replacement_Review {
 	 */
 	public static function row( array $input ): ?array {}
 }
+
+final class Plan_Review_Facts {
+	/**
+	 * @param array<string,mixed> $plan Validated plan.
+	 * @return array<string,mixed>|null
+	 */
+	public static function project( string $section, array $plan ): ?array {}
+}

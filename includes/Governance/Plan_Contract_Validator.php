@@ -25,33 +25,33 @@ final class Plan_Contract_Validator {
 	const DELETION_POLICY_BRANCH_ILLEGAL_NO_BACKUP = 'illegal_content_no_backup';
 
 	/**
-	 * Supported read-only planning abilities.
+	 * Admitted planners and their fixed Toolkit review section, if required.
 	 *
-	 * @var array<string,bool>
+	 * @var array<string,string>
 	 */
 	private $allowed_plan_abilities = array(
-		'npcink-abilities-toolkit/build-content-inventory-fix-plan'           => true,
-		'npcink-abilities-toolkit/build-nonproduction-content-cleanup-plan'  => true,
-		'npcink-abilities-toolkit/build-media-inventory-fix-plan'             => true,
-		'npcink-abilities-toolkit/build-media-reference-repair-plan'          => true,
-		'npcink-abilities-toolkit/build-media-settings-reference-repair-plan' => true,
-		'npcink-abilities-toolkit/build-media-optimization-plan'              => true,
-		Media_Replacement_Plan_Contract::PLANNER                            => true,
-		'npcink-abilities-toolkit/build-media-adoption-enhancement-plan'      => true,
-		'npcink-abilities-toolkit/build-media-rename-plan'                    => true,
-		'npcink-abilities-toolkit/build-article-optimization-apply-plan'      => true,
-		'npcink-abilities-toolkit/build-article-block-plan'                   => true,
-		'npcink-abilities-toolkit/build-pattern-page-plan'                    => true,
-		'npcink-abilities-toolkit/build-block-theme-site-plan'                => true,
-		'npcink-toolbox/build-article-write-plan'                            => true,
-		'npcink-toolbox/build-article-batch-write-plan'                      => true,
-		'npcink-toolbox/build-article-media-batch-write-plan'                => true,
-		'npcink-abilities-toolkit/build-image-candidate-adoption-plan'        => true,
-		'npcink-abilities-toolkit/build-article-audio-adoption-plan'         => true,
-		'npcink-toolbox/build-site-knowledge-review-plan'                    => true,
-		'npcink-abilities-toolkit/build-content-metadata-apply-plan'         => true,
-		'npcink-abilities-toolkit/build-media-alt-apply-plan'               => true,
-		'npcink-abilities-toolkit/build-flagged-media-removal-plan'         => true,
+		'npcink-abilities-toolkit/build-content-inventory-fix-plan'           => '',
+		'npcink-abilities-toolkit/build-nonproduction-content-cleanup-plan'  => '',
+		'npcink-abilities-toolkit/build-media-inventory-fix-plan'             => '',
+		'npcink-abilities-toolkit/build-media-reference-repair-plan'          => '',
+		'npcink-abilities-toolkit/build-media-settings-reference-repair-plan' => '',
+		'npcink-abilities-toolkit/build-media-optimization-plan'              => 'media_optimization',
+		Media_Replacement_Plan_Contract::PLANNER                            => '',
+		'npcink-abilities-toolkit/build-media-adoption-enhancement-plan'      => 'media_adoption_enhancement',
+		'npcink-abilities-toolkit/build-media-rename-plan'                    => 'media_rename',
+		'npcink-abilities-toolkit/build-article-optimization-apply-plan'      => 'article_optimization',
+		'npcink-abilities-toolkit/build-article-block-plan'                   => 'article_block',
+		'npcink-abilities-toolkit/build-pattern-page-plan'                    => 'pattern_page',
+		'npcink-abilities-toolkit/build-block-theme-site-plan'                => 'block_theme_site',
+		'npcink-toolbox/build-article-write-plan'                            => '',
+		'npcink-toolbox/build-article-batch-write-plan'                      => '',
+		'npcink-toolbox/build-article-media-batch-write-plan'                => '',
+		'npcink-abilities-toolkit/build-image-candidate-adoption-plan'        => '',
+		'npcink-abilities-toolkit/build-article-audio-adoption-plan'         => 'article_audio_adoption',
+		'npcink-toolbox/build-site-knowledge-review-plan'                    => '',
+		'npcink-abilities-toolkit/build-content-metadata-apply-plan'         => 'content_metadata_apply',
+		'npcink-abilities-toolkit/build-media-alt-apply-plan'               => '',
+		'npcink-abilities-toolkit/build-flagged-media-removal-plan'         => '',
 	);
 
 	private const ARTICLE_BATCH_MAX_ACTIONS = 5;
@@ -75,6 +75,11 @@ final class Plan_Contract_Validator {
 	 */
 	public function supports( string $plan_ability_id ): bool {
 		return isset( $this->allowed_plan_abilities[ $plan_ability_id ] );
+	}
+
+	/** Never take the review section from the submitted payload. */
+	public function toolkit_review_section( string $plan_ability_id ): string {
+		return $this->allowed_plan_abilities[ $plan_ability_id ] ?? '';
 	}
 
 	/**

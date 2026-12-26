@@ -188,6 +188,11 @@ npcink_governance_core_fail_closed_assert( 'npcink_governance_core_media_alt_mis
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $media_optimization_plan = npcink_governance_core_fail_closed_media_optimization_plan();
+$unavailable = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-optimization-plan', $media_optimization_plan );
+npcink_governance_core_fail_closed_assert( is_wp_error( $unavailable ) && 'npcink_governance_core_plan_review_unavailable' === $unavailable->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Missing review provider must not degrade into generic intake.' );
+require __DIR__ . '/plan-review-provider.php';
+$media_optimization_plan['direct_wordpress_write'] = true;
+$media_optimization_plan['final_write_path'] = 'execute';
 $media_optimization_result = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-optimization-plan', $media_optimization_plan, array(), array( 'source' => 'toolbox_media_optimization' ) );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $media_optimization_result ), 'Valid media optimization plan creates a Core proposal.' );
 npcink_governance_core_fail_closed_assert( 1 === (int) ( $media_optimization_result['proposal_count'] ?? 0 ), 'Valid media optimization plan creates one batch proposal.' );
@@ -199,6 +204,15 @@ npcink_governance_core_fail_closed_assert( 'core-batch-review-summary-v1' === (s
 npcink_governance_core_fail_closed_assert( 2 === (int) ( $media_optimization_proposal['preview']['batch_review_summary']['action_count'] ?? 0 ), 'Media optimization batch review summary counts actions.' );
 npcink_governance_core_fail_closed_assert( 'review_and_approve_or_reject' === (string) ( $media_optimization_proposal['preview']['batch_review_summary']['operator_next_action'] ?? '' ), 'Ready media optimization batch tells the operator to review and decide.' );
 npcink_governance_core_fail_closed_assert( false === (bool) ( $media_optimization_proposal['preview']['batch_review_summary']['core_execution'] ?? true ), 'Media optimization batch review summary keeps Core execution disabled.' );
+
+$review = $media_optimization_proposal['preview']['media_optimization'] ?? array();
+npcink_governance_core_fail_closed_assert( false === ( $review['direct_wordpress_write'] ?? true ) && 'core_batch_proposal_required' === ( $review['final_write_path'] ?? null ), 'Only Core supplies write restrictions.' );
+foreach ( $media_optimization_proposal['preview']['actions'] as $action ) {
+	npcink_governance_core_fail_closed_assert( $review === $action['preview']['media_optimization'], 'Action and batch agree on review facts.' );
+}
+if ( ! getenv( 'NPCINK_TEST_TOOLKIT_DIR' ) ) {
+	npcink_governance_core_fail_closed_assert( 1 === $GLOBALS['plan_review_count'], 'One projection for the complete multi-action plan.' );
+}
 
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
