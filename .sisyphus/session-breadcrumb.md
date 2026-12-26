@@ -142,4 +142,4 @@ Older history: `.sisyphus/archive/`.
   provisional replay tests passed locally. No schema, deployment or UI change.
 - Step 2: `07f622d` archives the split; pair with Toolkit `7b8b787` first.
   Standalone and paired fault tests passed. Step 3 matched 22 advertised IDs;
-  actual consumers, outstanding receipts, matrix and isolated WP remain separate.
+  three-repo clean matrix passed (Core `c7b370e`). Live usage and WP pending.

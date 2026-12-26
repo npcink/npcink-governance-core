@@ -554,3 +554,12 @@ verified. No new runtime or registry is proposed.
   `block-theme-site`, `media-alt-apply`, `flagged-media-removal`: no literal
   Toolbox caller in this scan. Generic forwarding is still possible. Keep
   especially the ALT and destructive guards. No retirement based on this scan.
+
+2026-12-26 13:27 UTC: Toolbox central `quality:matrix:run --fail-on-dirty`
+passed for Core `c7b370e`, Toolkit `7b8b787` (worktree override) and Adapter
+`64f7430`, with the paired Toolkit test path set. This is three clean local
+source gates, not a live client-to-site test. No push, merge, shared-site
+switch, model call, index job or business-data write. Pending: confirm
+isolated 119 window; use disposable fixtures only, check in-flight receipts
+before rollback and discard only authorized test resources. The remaining
+planner decisions require call and permission evidence before retirement.
