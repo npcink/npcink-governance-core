@@ -682,3 +682,23 @@ For Steps 6–7 revert Core to `8d35368` before reverting Toolbox to `8b990633`
 upstream and rerun before publication. Remaining: optimization summary,
 provider-specific validators, storage, caller/receipt checks and isolated WP
 acceptance. No PR, deployment, resident switch or layout changes here.
+
+### Step 8 — draft block contracts (before implementation)
+
+Core `89ab6dd`, Toolkit `54847bc`. Both planners still emit two-action draft
+plans and both producer fixtures created one pending stub proposal. Core's
+article and pattern validators duplicate the schema/producer choices and accept
+a nested class list supplied by the requester as authority: adding rogue-class
+to the block and allowed_classes passed validation. Replace host template,
+style, editorial quality and class selection with the installed Toolkit's
+pure draft block contract. Reuse its constants in schemas and producers. A
+submitted class list may narrow the producer list, never expand it. No provider
+or unknown outcome: deny before persistence. Core retains artifact, batch,
+direct-write, actor, target, type/status, action sequence, output binding,
+dry-run and approval checks, localized rejection codes and audit. Scope: these
+two validators, provider, traits, schema sources, stubs, docs and tests. No
+UI, routes, data, execution, site, Toolbox or Adapter changes. Verify valid
+producer replay and prior errors, nested and self-listed classes, missing
+provider, independent host denials, PHPStan/ratchet and clean four-repo matrix.
+Install Toolkit first; revert Core then Toolkit only with affected intake
+paused if the old acceptance flaw would return. Reopen on real contract drift.
