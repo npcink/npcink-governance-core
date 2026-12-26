@@ -591,6 +591,10 @@ and sanitized `input`, Core returns that proposal with HTTP `200` and
 `deduplicated=true` instead of storing another row. If the caller's pending
 proposal quota is full, Core returns
 `npcink_governance_core_pending_proposal_quota_exceeded` with HTTP `429`.
+If the pending list or duplicate detail query fails, creation stops with
+`npcink_governance_core_evidence_query_failed` (503). A duplicate that vanished
+or left pending between reads returns `npcink_governance_core_pending_proposal_changed`
+(409). Neither case inserts a proposal or returns a partial duplicate.
 For `npcink-abilities-toolkit/create-draft`, `input.content` may remain
 WordPress safe post HTML only when the input explicitly sets
 `content_format=html`; unsafe HTML is stripped before persistence. The same

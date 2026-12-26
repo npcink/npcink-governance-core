@@ -281,7 +281,7 @@ npcink_governance_core_assert( false !== strpos( $proposal_service, 'core_guardr
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'core_policy' ), 'Proposal service stores non-secret policy decision metadata.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'npcink_governance_core_policy_decision_audit_failed' ), 'Proposal service fails closed when policy decision audit fails.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'deduplicated' ), 'Proposal service returns existing pending duplicates.' );
-npcink_governance_core_assert( false !== strpos( $proposal_service, '$full_duplicate = $this->proposals->find' ), 'Proposal service reloads full proposal payloads before returning pending duplicates.' );
+npcink_governance_core_assert( false !== strpos( $proposal_service, '$duplicate = $this->proposals->find_checked' ), 'Proposal service reloads full proposal payloads before returning pending duplicates.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'stable_input_hash' ), 'Proposal service hashes proposal input after ability-aware persistence sanitization.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, '$this->proposals->sanitize_input_for_ability' ), 'Proposal service input hashes match repository persistence sanitization.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'proposal.listed' ), 'Proposal service records proposal.listed audit event.' );

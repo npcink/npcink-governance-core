@@ -182,11 +182,17 @@ final class Proposal_Service {
 		$this->expire_stale_pending_before_create();
 
 		$pending = $this->proposals->list_pending_guardrail_summaries( (string) $guardrail['pending_quota_key'], '', max( 500, (int) $guardrail['pending_quota_limit'] ) );
+		if ( is_wp_error( $pending ) ) {
+			return $pending;
+		}
 		$duplicate = $this->find_duplicate_pending_proposal( $pending, $ability_id, (string) $guardrail['input_hash'], (string) $guardrail['pending_quota_key'] );
 		if ( null !== $duplicate ) {
-			$full_duplicate = $this->proposals->find( (string) $duplicate['proposal_id'] );
-			if ( null !== $full_duplicate ) {
-				$duplicate = $full_duplicate;
+			$duplicate = $this->proposals->find_checked( (string) $duplicate['proposal_id'] );
+			if ( is_wp_error( $duplicate ) ) {
+				return $duplicate;
+			}
+			if ( null === $duplicate || Proposal_Repository::STATUS_PENDING !== $duplicate['status'] ) {
+				return new WP_Error( 'npcink_governance_core_pending_proposal_changed', __( 'The pending proposal changed. Refresh before submitting again.', 'npcink-governance-core' ), array( 'status' => 409 ) );
 			}
 
 			$duplicate['deduplicated'] = true;

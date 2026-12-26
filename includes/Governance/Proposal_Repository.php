@@ -462,9 +462,9 @@ final class Proposal_Repository {
 	 * @param string $quota_key Pending quota key.
 	 * @param string $ability_id Optional ability id.
 	 * @param int    $limit Limit.
-	 * @return array<int,array<string,mixed>>
+	 * @return array<int,array<string,mixed>>|\WP_Error
 	 */
-	public function list_pending_guardrail_summaries( string $quota_key, string $ability_id = '', int $limit = 500 ): array {
+	public function list_pending_guardrail_summaries( string $quota_key, string $ability_id = '', int $limit = 500 ) {
 		global $wpdb;
 
 		$quota_key = sanitize_text_field( $quota_key );
@@ -494,7 +494,11 @@ final class Proposal_Repository {
 		);
 		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
-		return array_map( array( $this, 'normalize_row' ), is_array( $rows ) ? $rows : array() );
+		if ( ! is_array( $rows ) || '' !== ( $wpdb->last_error ?? '' ) ) {
+			return new \WP_Error( 'npcink_governance_core_evidence_query_failed', __( 'Governance evidence could not be verified.', 'npcink-governance-core' ), array( 'status' => 503 ) );
+		}
+
+		return array_map( array( $this, 'normalize_row' ), $rows );
 	}
 
 	/**
