@@ -356,3 +356,9 @@ Validate query failure vs miss, replay, no duplicate handoff, failed receipts,
 retired plan denial and retained plans; run both suites and central matrix.
 WordPress smoke requires an authorized 119 window. Revert scoped commits in
 reverse order to the above Git baselines; no data migration or replay.
+
+Admin scope clarification before removal: the historical detail renderer's
+`Required next step` directs users to a removed Toolbox screen or to execute
+an old draft. Remove these obsolete instructions and associated strings only;
+keep selected evidence, review history and approval controls. Check the original
+renderer in `684729a` for rollback. Reopen directions only with a working UI.
