@@ -21,14 +21,17 @@ trait Admin_Review_View {
 	/**
 	 * Renders the default queue-first workbench.
 	 *
-	 * @param array<int,array<string,mixed>> $pending Pending proposals.
-	 * @param int                            $pending_count Pending proposal count.
-	 * @param int                            $page Current review page.
+	 * @param string $lookup_id Unresolved proposal lookup, if any.
 	 * @return void
 	 */
-	private function render_review_workbench( array $pending, int $pending_count, int $page, array $filters = array(), string $lookup_id = '' ): void {
+	private function render_review_workbench( string $lookup_id = '' ): void {
+		$filters       = $this->review_filters_from_request();
+		$pending_count = $this->proposals->count_pending_filtered( $filters );
+		$page          = $this->bounded_page( $pending_count, $this->page_from_request( 'review_page' ), self::REVIEW_PAGE_SIZE );
+		$pending       = $this->proposals->list_pending_filtered( self::REVIEW_PAGE_SIZE, $this->offset_for_page( $page, self::REVIEW_PAGE_SIZE ), $filters );
+		$total         = empty( $filters ) ? $pending_count : $this->proposals->count_by_status( Proposal_Repository::STATUS_PENDING );
 		?>
-		<?php $this->render_queue_summary( $this->proposals->count_by_status( Proposal_Repository::STATUS_PENDING ) ); ?>
+		<?php $this->render_queue_summary( $total ); ?>
 		<?php $this->render_workbench_toolbar( $lookup_id ); ?>
 		<?php $this->render_review_filters( $filters, $this->proposals->distinct_pending_ability_ids() ); ?>
 		<?php $this->render_pending_proposals( $pending, $pending_count, $page, $filters ); ?>

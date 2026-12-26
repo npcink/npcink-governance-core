@@ -243,11 +243,6 @@ final class Admin_Page {
 
 		$this->service->expire_stale_pending();
 
-		$review_filters = $this->review_filters_from_request();
-		$review_page    = $this->page_from_request( 'review_page' );
-		$pending_count  = $this->proposals->count_pending_filtered( $review_filters );
-		$review_page    = $this->bounded_page( $pending_count, $review_page, self::REVIEW_PAGE_SIZE );
-		$pending        = $this->proposals->list_pending_filtered( self::REVIEW_PAGE_SIZE, $this->offset_for_page( $review_page, self::REVIEW_PAGE_SIZE ), $review_filters );
 		$selected_id    = $this->admin_query_text( 'proposal_id' );
 		$selected       = '' !== $selected_id ? $this->find_proposal_for_lookup( $selected_id ) : null;
 		$view           = $this->admin_query_key( 'view' );
@@ -282,7 +277,7 @@ final class Admin_Page {
 					<p><?php echo esc_html__( 'Selected proposal was not found.', 'npcink-governance-core' ); ?></p>
 				</div>
 				<?php $this->render_admin_tabs( 'review' ); ?>
-				<?php $this->render_review_workbench( $pending, $pending_count, $review_page, $review_filters, $selected_id ); ?>
+				<?php $this->render_review_workbench( $selected_id ); ?>
 			<?php elseif ( 'audit' === $view ) : ?>
 				<?php $audit_filters = $this->audit_filters_from_request(); ?>
 				<?php $audit_total = $this->audit->count_filtered( $audit_filters ); ?>
@@ -301,7 +296,7 @@ final class Admin_Page {
 				<?php $this->render_external_access(); ?>
 			<?php else : ?>
 				<?php $this->render_admin_tabs( 'review' ); ?>
-				<?php $this->render_review_workbench( $pending, $pending_count, $review_page, $review_filters ); ?>
+				<?php $this->render_review_workbench(); ?>
 			<?php endif; ?>
 		</div>
 		<?php
