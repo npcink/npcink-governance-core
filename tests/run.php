@@ -9,6 +9,7 @@
 require __DIR__ . '/contracts/bootstrap.php';
 require __DIR__ . '/contracts/project-and-documentation.php';
 require __DIR__ . '/contracts/governance-contracts.php';
+require __DIR__ . '/contracts/operation-envelope.php';
 require __DIR__ . '/contracts/stage-and-consumers.php';
 require __DIR__ . '/contracts/security-and-decisions.php';
 require __DIR__ . '/contracts/classification-and-intake.php';

@@ -5,22 +5,6 @@ bounded: when it holds more than 10 session entries, move the oldest
 entries into `.sisyphus/archive/<session-month>.md` at closeout.
 Older history: `.sisyphus/archive/`.
 
-# 2026-10-17 - Four recovery documentation commits published through PR182
-
-- **Published**: 5a03ada/c7a1abf/d5b526f/d7950a3, 11 docs/evidence files;
-  #182 protected auto-merge c63b7b7a, exact topic/squash trees equal.
-- **Checks**: required Static/body, Core 55/207, metadata/wporg and docs
-  integrity passed. Local OCR180s timeout; CI4/4 failed with zero tokens/comments.
-  Gap retained in PR/receipt; no completed external review or bypass claimed.
-- **Preserved**: original branches, remote source anchors, complete Core tags
-  and fixed RC2; other owner work/natural scan independent of accepted gaps.
-  No sibling mutation, owner message, runtime/acceptance/deploy/tag operation.
-- **Receipt**: docs/history/core-addon-recovery-weekly-publication-2026-10-17.md
-  + JSON. Old four-commit backlog published; one new local record for next
-  weekly batch, no recursive PR. Published source topic retained.
-  Merged-SHA Static contracts passed (run39016832880); final receipt docs
-  metadata/default/wporg and integrity gates recorded at closeout.
-
 # 2026-10-17 - Adapter channel pending; reconciliation state now progresses
 
 - **Read-only**: update API16:23 still offers0.4.2/no entry, info/package0.4.3.
@@ -152,3 +136,16 @@ Older history: `.sisyphus/archive/`.
 - **Record**: `docs/governance-core-boundary-and-envelope-phase-0-2026-12-25.md`
   archives the change envelope, REST/module/consumer matrix, and four domain-plan
   removal records. No code or route was removed; Phase 1 waits for owner review.
+
+# 2026-12-26 - Governance Operation Envelope v1 static contract
+
+- **Scope**: Core-only Phase 1; added a pure internal envelope contract and
+  lifecycle graph for requested/approval/handoff/external receipt semantics.
+- **Boundary**: no new route, table, execution path, domain branch, sibling edit,
+  119 write, Cloud/Addon index change, or removal of legacy plan adapters.
+- **Evidence**: Core computes input/target/site binding hashes from normalized
+  context; caller authority fields are not accepted; unknown/missing receipt/
+  replay/query-failure semantics are documented fail-closed.
+- **Checks**: `composer test:all` passed (66 tests, 246 assertions); PHPStan
+  passed. The current proposal table still lacks persisted `execution_unknown`;
+  this is an explicit next migration gap, not overloaded into failure/success.

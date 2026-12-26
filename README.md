@@ -107,6 +107,7 @@ Governance truth:
 - [Product Positioning](docs/product-positioning.md)
 - [Architecture](docs/architecture.md)
 - [Governance Contract](docs/governance-contract.md)
+- [Governance Operation Envelope v1](docs/governance-operation-envelope-v1.md)
 - [REST API Contract](docs/rest-api-contract.md)
 - [Database Schema](docs/database-schema.md)
 - [Security Model](docs/security-model.md)
