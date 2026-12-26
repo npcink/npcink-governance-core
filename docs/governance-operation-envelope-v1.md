@@ -6,166 +6,173 @@ path, or migration of the existing `from-plan` compatibility adapter.
 
 ## Phase 1 change envelope
 
-- **Target repository**: `/Users/muze/gitee/npcink-governance-core` only.
-- **Focused module**: generic operation intake and lifecycle contract.
-- **Intended change**: add a Core-owned value object and normalizer for a
-  reviewed operation envelope, expose its version through the existing
-  `GET /contract` metadata, and add static/unit coverage.
-- **Non-goals**: no removal of `Plan_Contract_Validator`,
-  `Plan_Proposal_Service`, `Article_Trash_Policy`, or
-  `Media_Replacement_Plan_Contract`; no new domain branch; no new route; no
-  proposal-table migration; no WordPress execution; no sibling changes; no 119
-  write; no index operation.
-- **Public contract touched**: only the existing `GET /contract` response gains
-  `operation_envelope_version` and `operation_envelope_available`. Existing
-  proposal/read routes remain unchanged.
-- **Expected files**: `Operation_Envelope`, `Operation_Envelope_Validator`,
-  contract metadata/docs, static contract tests, and unit tests.
-- **Required gates**: `composer test:all`; `composer validate --no-check-publish`
-  if Composer metadata is touched. WordPress smoke is not required because this
-  phase does not change activation, tables, REST routing, or Toolkit behavior.
-- **Rollback**: revert the single Phase 1 commit. The old proposal lifecycle and
-  `from-plan` route remain intact because this phase adds no runtime migration.
+- **Scope**: Core only. Correct the static candidate contract documentation and
+  verify its examples, receipt observations, and one source-derived Adapter
+  settings request with offline tests. The candidate is not an intake path.
+- **Files**: this document, the existing `Operation_Envelope` API comments,
+  static/unit tests, and the current breadcrumb. No public contract changes:
+  `GET /contract` does not advertise Envelope v1. No REST/DB/runtime changes,
+  removal of legacy plan adapters, sibling edits, 119 access, or release action.
+- **Verification and rollback**: `composer test:all` and PHPStan. No live smoke
+  or cross-repository closeout gate for this offline correction. Revert the
+  correction independently; it writes no runtime data. The next migration gate
+  still requires a live joint regression.
 
-## Envelope shape
+## Runnable candidate example
 
-The caller submits intent and review evidence. Core supplies the authenticated
-caller/site context separately and computes governance facts. A caller, model,
-or product plugin cannot self-report an approval, authorization, policy result,
-or risk result as authoritative.
+The two JSON blocks below can be decoded as associative arrays in the Core
+unit bootstrap, then passed to `Operation_Envelope::candidate($request, $context)`.
+Values and identities are synthetic; no request is sent to WordPress.
+
+### Request
 
 ```json
 {
   "contract_version": "governance_operation_envelope.v1",
-  "ability_id": "npcink-abilities-toolkit/update-media-details",
+  "ability_id": "npcink-abilities-toolkit/patch-setting-value",
   "operation_kind": "write",
-  "target": {
-    "type": "wordpress_attachment",
-    "id": "123",
-    "version": "current-state-hash-or-revision"
-  },
+  "target": {"type": "option", "id": "fixture_option"},
   "input": {
-    "...": "normalized operation input"
+    "target_type": "option",
+    "target_name": "fixture_option",
+    "operations": [{"op": "replace", "find": "old-value", "replace": "new-value"}],
+    "dry_run": true,
+    "commit": false
   },
-  "preview": {
-    "...": "review display only"
-  },
-  "evidence": {
-    "...": "untrusted evidence references and facts to verify"
-  },
-  "idempotency_key": "caller-operation-key",
-  "correlation_id": "request-correlation-id"
+  "preview": {"action": "patch_setting_value", "dry_run": true, "commit_execution": false},
+  "evidence": [],
+  "idempotency_key": "settings-review-1",
+  "correlation_id": "settings-request-1"
 }
 ```
 
-Core binds the request to the authenticated context:
+### Trusted context
 
 ```json
 {
-  "caller": {
-    "caller_type": "external_adapter",
-    "app_id": "app-id",
-    "key_id": "key-id",
-    "client_key_fingerprint": "sha256:..."
+  "capability": {
+    "ability_id": "npcink-abilities-toolkit/patch-setting-value",
+    "intake_status": "ready",
+    "risk_level": "write",
+    "governance_mode": "proposal_required"
   },
-  "site": {
-    "site_url": "https://example.test",
-    "home_url": "https://example.test",
-    "blog_id": 1
+  "caller_binding": {"auth_type": "wp_user", "user_id": 42},
+  "site_binding": {"site_url": "https://example.test", "home_url": "https://example.test", "blog_id": 1},
+  "normalized_input": {
+    "target_type": "option",
+    "target_name": "fixture_option",
+    "operations": [{"op": "replace", "find": "old-value", "replace": "new-value"}],
+    "dry_run": true,
+    "commit": false
   }
 }
 ```
 
-The normalized envelope returned by the value object contains:
+In a future runtime integration, **Core assembles the context separately**:
+credentials and scopes have been checked, the capability comes from live
+intake, site identity comes from the current WordPress site, and normalized
+input comes from the existing normalization lane **for this exact request**.
+The alternate `app_key` caller binding requires `app_id` and `key_id`, with an
+optional `signed_client_fingerprint` from a trusted Adapter. Even well-shaped
+context is not self-authenticating. The helper checks shape and capability
+classification consistency; it does not perform those runtime checks itself.
 
-- `caller_binding` and `site_binding`;
-- `target_binding`;
-- `normalized_input`, `preview`, and `evidence`;
-- Core-computed `approval_requirement`;
-- caller-provided `idempotency_key` and `correlation_id`;
-- `core.input_hash`, `core.target_binding_hash`, and
-  `core.site_binding_hash`;
-- `core.policy_version` and initial `core.lifecycle_state=requested`.
+The result contains these **top-level** keys: `contract_version`, `ability_id`,
+`operation_kind`, `caller_binding`, `site_binding`, `target_binding`,
+`normalized_input`, `input_hash`, `target_binding_hash`, `site_binding_hash`,
+`preview`, `evidence`, `approval_requirement`, `idempotency_key`,
+`correlation_id`, and `lifecycle_state`. There is no `core` object or
+`policy_version`. This example returns `approval_requirement=proposal_required`
+and `lifecycle_state=requested`. Core computes the hashes from canonicalized JSON
+of the normalized ability/input pair, the target descriptor and the site
+binding respectively. These are candidate hashes, not replacements for legacy
+preflight receipt bindings. The caller's correlation ID is not the correlation
+ID issued by Core for an authenticated handoff. The keys are shape-checked,
+not reserved or deduplicated by this helper.
 
-Input and binding hashes are computed by Core from canonicalized JSON. The
-provided `preview` and `evidence` are not authority: Core must independently
-verify any safety, permission, current-state, or artifact claim before issuing a
-handoff. AI-generated `risk`, `approved`, `authorized`, `policy_decision`, and
-similar authority fields are rejected as top-level envelope fields.
+`target_binding` and `target_binding_hash` describe **unverified target intent**;
+matching an input hash does not show that target and input agree. The helper
+returns the same `requested` state for a well-shaped but mismatched target. A
+future admission layer must resolve and compare the real target using trusted
+provider/host evidence and reject mismatch before any approval or handoff. Do
+not infer a domain target from arbitrary input keys inside Core. `preview` and
+`evidence` remain untrusted data, not permission, safety, or current-state
+proof. Top-level authority fields (for example `approved` or `risk`) are
+rejected. There is no approval, persistence, execution, or redaction in this
+helper; runtime admission must apply the existing policy and data protections.
 
-`operation_kind` is an intent classification, not a permission grant. The v1
-static policy requires no approval for `read` and manual approval for `write`
-and `destructive`; a future intake integration must still reconcile this with
-the discovered ability contract and Core policy before accepting a write.
+`operation_kind` must match the capability's `risk_level`. `write` and
+`destructive` require `proposal_required`: this selects the proposal lane,
+not a decision about manual versus eligible policy approval. `read` is accepted
+only with `core_read_authorization_required` and still needs the separate
+sensitive-read lifecycle. Direct reads are not Envelope v1 candidates.
+
+### Adapter settings source and limitations
+
+The offline mapping uses `npcink-ai-client-adapter` at `420437026bb3a6b59decd9f8453a4fd7e4504a37`:
+`tests/smoke-wp.php:4741–4767` constructs `POST /npcink-openclaw-adapter/v1/proposals`
+for an allowlisted option; `includes/Rest/Controller.php:3051–3076` validates the
+input and forwards `ability_id`, `title`, `summary`, `input`, `preview` and
+Adapter-built `caller` to Core's existing proposal route. The offline test
+transcribes the smoke request with a synthetic option name. It preserves the
+actual `ability_id`, `input` and `preview` shape (including explicit `false`
+and ordered `operations`). `title` and `summary` are legacy display fields
+outside this candidate; neither those fields nor legacy `caller` establish
+authentication. The test adds the candidate version, requested kind and target,
+empty evidence, and synthetic idempotency/correlation IDs. Trusted context is
+supplied as a test fixture, not taken from that request. Current scope,
+allowlist, exact target/current value, permission checks, and established
+preflight/receipt bindings must still be verified in the existing owners' lanes.
+This proves representability of one sourced request shape, not deployed traffic,
+Adapter/Toolbox adoption, authorization, or an execution/readback result.
 
 ## Lifecycle semantics
 
-The generic lifecycle states are:
-
-| State | Meaning | Terminal |
-| --- | --- | --- |
-| `requested` | Envelope accepted as a reviewable intent; no approval or execution exists. | no |
-| `approved` | Core recorded an approval decision bound to the reviewed input and target. | no |
-| `rejected` | Core recorded a rejection. | yes |
-| `handoff_issued` | Core issued one bounded preflight handoff after approval. | no |
-| `execution_succeeded` | Core recorded a matching external success receipt. | yes |
-| `execution_failed` | Core recorded a matching external failure receipt. | yes |
-| `execution_unknown` | Core cannot prove success or failure because a receipt is missing, contradictory, expired, or its authoritative query failed. | yes |
-| `expired` | The review or handoff validity window ended before the required transition. | yes |
-| `revoked` | A previously usable authorization/handoff was explicitly invalidated. | yes |
-
-Allowed transitions are deliberately narrow:
+The state graph is declarative, not a storage or authorization API:
 
 ```text
 requested -> approved | rejected | expired | revoked
 approved -> handoff_issued | expired | revoked
-handoff_issued -> execution_succeeded | execution_failed | execution_unknown | expired | revoked
+handoff_issued -> execution_succeeded | execution_failed | execution_unknown
 ```
 
-Terminal states never transition to success, approval, or another execution
-outcome. `execution_unknown` is not a retry invitation. A new attempt requires
-a new reviewed operation and a new idempotency binding.
+`requested` is intent only. `approved` is a recorded decision for the reviewed
+operation, not execution. `handoff_issued` requires an approved operation and
+records one bounded handoff, not an execution token. `rejected`, `expired` and
+`revoked` stop authorization before handoff; expiry/revocation after issuance
+blocks further use but cannot prove the executor never started. All states with
+no outgoing transition are terminal for this contract.
 
-### Fail-closed rules
+| Observation for an open, already issued handoff | Candidate transition |
+| --- | --- |
+| `bound_success` / `bound_failure` | `execution_succeeded` / `execution_failed`, only for a verified external receipt |
+| `confirmed_missing_late` | `execution_unknown` after the receipt deadline and a successful authoritative lookup confirms absence |
+| `confirmed_contradiction` | `execution_unknown` when authoritative evidence conflicts and no reliable outcome can be proved |
+| `query_failed` | No transition; report lookup failure, not a confirmed miss |
+| Early or unconfirmed absence, replay, or unrecognized observation | No transition; never another handoff |
 
-- **Unknown**: retain `execution_unknown`; never infer success from a UI message,
-  timeout, HTTP 2xx without a bound receipt, or a later unrelated readback.
-- **Receipt missing**: after the handoff's receipt window, record unknown (or
-  retain the existing approved/handoff state until the authoritative timeout
-  job/reader records it). Never mark success because the executor did not report
-  failure.
-- **Replay**: reject a reused idempotency key or a second terminal receipt for
-  the same proposal/input/handoff. A repeated preflight may return the original
-  audited handoff where the current compatibility contract explicitly permits
-  lost-response recovery; it must not issue a second handoff.
-- **Query failure**: if Core cannot read the proposal, approval, handoff, or
-  receipt truth, return a failure and do not advance lifecycle state. A query
-  failure is not a not-found success, not an empty result, and not permission to
-  retry a paid or mutating action.
-- **Contradiction**: if hashes, site binding, target binding, policy version,
-  correlation id, or execution counters disagree, fail closed and keep the
-  operation non-successful.
+The reader must verify the receipt against the recorded proposal, approved
+input, handoff correlation and applicable site, caller, target and validity
+bindings before classifying it. A mismatched incoming receipt is rejected; it
+is not by itself a confirmed contradiction in authoritative records. A repeated
+preflight must not issue another handoff, and a receipt replay must not advance
+a terminal operation. A null transition does not authorize a retry. Reconcile an
+unknown outcome (including external side effects) before considering any new
+reviewed operation with a fresh idempotency key. This contract neither schedules
+reconciliation nor implements runtime replay enforcement.
 
 ## Compatibility with the current Core lifecycle
 
-This phase does not migrate the existing proposal table. The current mapping is:
-
-| Envelope v1 | Current Core compatibility record |
+| Envelope v1 | Current Core proposal evidence |
 | --- | --- |
-| `requested` | proposal `pending` plus `proposal.created` |
-| `approved` | proposal `approved` plus `proposal.approved` |
-| `rejected` | proposal `rejected` plus `proposal.rejected` |
-| `handoff_issued` | proposal remains `approved` plus `commit.preflighted` and its correlation id |
-| `execution_succeeded` | proposal `executed` plus `proposal.executed` |
-| `execution_failed` | proposal `execution_failed` plus `proposal.execution_failed` |
-| `execution_unknown` | **not persisted by the current MVP table; migration required before claiming support** |
-| `expired` | proposal `expired` plus `proposal.expired` where current expiry applies |
-| `revoked` | **generic envelope state only in this phase; no current proposal-table migration** |
-
-The absence of a current `execution_unknown` column is an explicit uncovered
-migration gap, not permission to overload `execution_failed` or `executed`.
-Future lifecycle storage must preserve the distinction between failure proven by
-the executor and outcome unknown because evidence is absent.
+| `requested` | `pending` plus `proposal.created` |
+| `approved` | `approved` plus `proposal.approved` or the existing policy auto-approval event |
+| `rejected` | `rejected` plus `proposal.rejected` |
+| `handoff_issued` | `approved` plus `commit.preflighted` and its correlation ID |
+| `execution_succeeded` | `executed` plus `proposal.executed` |
+| `execution_failed` | `execution_failed` plus `proposal.execution_failed` |
+| `execution_unknown` / `revoked` | Contract states only; not persisted as proposal statuses by this change |
+| `expired` | `expired` plus `proposal.expired` where current proposal expiry applies |
 
 ## Ownership and migration gate
 

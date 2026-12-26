@@ -146,6 +146,9 @@ Older history: `.sisyphus/archive/`.
 - **Evidence**: Core computes input/target/site binding hashes from normalized
   context; caller authority fields are not accepted; unknown/missing receipt/
   replay/query-failure semantics are documented fail-closed.
-- **Checks**: `composer test:all` passed (66 tests, 246 assertions); PHPStan
-  passed. The current proposal table still lacks persisted `execution_unknown`;
-  this is an explicit next migration gap, not overloaded into failure/success.
+- **Follow-up**: Aligned the runnable contract example with candidate output;
+  pinned one source-derived Adapter settings request offline. Candidate targets
+  remain unverified, and a failed lookup never confirms a missing receipt.
+- **Checks**: `composer test:all` passed (68 tests, 296 assertions); PHPStan
+  passed. Runtime admission, cross-repo execution/receipt verification, and
+  persistence of `execution_unknown` / `revoked` remain outside this phase.

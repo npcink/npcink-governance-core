@@ -20,7 +20,8 @@ final class Operation_Envelope {
 	/**
 	 * Validates shape only. Never pass a request body as the trusted context.
 	 * The context is assembled after credential/scope checks, live ability
-	 * lookup, and provider input normalization. No admission or grant is issued.
+	 * lookup, and input normalization for this exact request. Target, preview,
+	 * and evidence remain unverified intent. No admission or grant is issued.
 	 *
 	 * @param array<string,mixed> $request Caller intent, not governance evidence.
 	 * @param array<string,mixed> $context  Trusted Core context.
