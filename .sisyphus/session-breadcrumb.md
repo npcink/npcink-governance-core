@@ -173,3 +173,20 @@ Older history: `.sisyphus/archive/`.
   accepted. Core test:all and PHPStan passed. Recheck new HEAD before merge;
   119 home verified, not a runtime acceptance. Revert this follow-up alone
   to `a8f3d71` only with interrupted intake held for manual reconciliation.
+- Quiet proposal detail only (baseline `77f7bde`, decision `e0bb9ee`): see
+  docs/admin-surface-standard.md. Synthetic browser and in-memory evidence
+  are not 119 acceptance. Preserve pending docs/core-119-closeout-20261227
+  separately. No runtime switch or approval contract change.
+- `8d41abb` isolated 119 review surfaced the draft/trash wording issue;
+  resources reclaimed. Follow-up decision `1dd6f9f`, local tests only.
+  Recheck translated details on 119 before release. Next scope: queue.
+- Queue follow-up to `fe770ee`: stored labels and on-demand live read
+  metadata only. Local SQL/browser fixtures passed; include both lists in
+  the next isolated 119 detail recheck. No grant or deployment.
+- 119 isolated queue/detail recheck done (see admin-surface-standard.md,
+  `5206f03` label follow-up). Preview reclaimed. No submissions or release;
+  keep the existing horizontal queue scroll for now. Stop UI expansion.
+- 2026-12-28 closeout: #209 hold superseded; `6a7ed7e` evidence in Phase 0,
+  `72e18ac` inventory superseded by the admin standard. `471d102` form fix
+  verified locally for both actions/states. SSH timeout prevented new 119
+  POST/redirect checks. No permanent deployment or production acceptance.

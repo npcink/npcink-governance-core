@@ -8,6 +8,7 @@
 namespace Npcink\GovernanceCore\Admin;
 
 use Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator;
+use Npcink\GovernanceCore\Governance\Article_Trash_Policy;
 use Npcink\GovernanceCore\Governance\History_Cleanup_Service;
 use Npcink\GovernanceCore\Governance\Proposal_Repository;
 
@@ -23,8 +24,14 @@ trait Admin_Review_View {
 	 * @return void
 	 */
 	private function render_review_workbench(): void {
-		$reads = $this->read_requests->count_pending_unexpired();
+		$as_of = current_time( 'mysql', true );
+		$reads = $this->read_requests->count_pending_unexpired( $as_of );
 		if ( $this->admin_read_failed() ) {
+			return;
+		}
+		$read_page = $this->admin_query_absint( 'read_page' );
+		if ( $read_page > 0 ) {
+			$this->render_pending_reads( $reads, $read_page, $as_of );
 			return;
 		}
 		$failed = $this->proposals->count_by_status( Proposal_Repository::STATUS_EXECUTION_FAILED );
@@ -32,7 +39,7 @@ trait Admin_Review_View {
 			return;
 		}
 		if ( $reads > 0 ) {
-			$url = $this->admin_url( array( 'view' => 'audit', 'audit_time_range' => 'all', 'audit_event_name' => 'read_request.created' ) );
+			$url = add_query_arg( 'read_page', 1, $this->queue_url( $this->page_from_request( 'review_page' ) ) );
 			?>
 			<p class="notice notice-warning inline"><a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html__( 'Pending sensitive reads', 'npcink-governance-core' ); ?> (<?php echo esc_html( (string) $reads ); ?>)</a></p>
 			<?php
@@ -56,6 +63,9 @@ trait Admin_Review_View {
 			}
 			$this->render_review_filters( $filters, $options );
 		}
+		if ( 0 === $total && $reads > 0 && empty( $filters ) ) {
+			return;
+		}
 		if ( 0 === $total ) {
 			?>
 			<div class="npcink-governance-core-empty-state">
@@ -74,6 +84,52 @@ trait Admin_Review_View {
 		if ( ! $this->admin_read_failed( empty( $pending ) ) ) {
 			$this->render_pending_proposals( $pending, $total, $page, $filters );
 		}
+	}
+
+	/**
+	 * Lists live requests without exposing a grant or reading any result.
+	 *
+	 * @param int    $total Live count.
+	 * @param int    $requested Requested page.
+	 * @param string $as_of UTC count cutoff.
+	 */
+	private function render_pending_reads( int $total, int $requested, string $as_of ): void {
+		$review_page = $this->page_from_request( 'review_page' );
+		$history     = $this->admin_url( array( 'view' => 'audit', 'audit_time_range' => 'all', 'audit_event_name' => 'read_request.created' ) );
+		?>
+		<p><a href="<?php echo esc_url( $this->queue_url( $review_page ) ); ?>"><?php echo esc_html__( 'Back to review queue', 'npcink-governance-core' ); ?></a></p>
+		<h2><?php echo esc_html__( 'Pending sensitive reads', 'npcink-governance-core' ); ?></h2>
+		<?php
+		if ( 0 === $total ) {
+			echo '<p>' . esc_html__( 'No sensitive reads are awaiting authorization.', 'npcink-governance-core' ) . '</p>';
+		} else {
+			$page = $this->bounded_page( $total, $requested, self::REVIEW_PAGE_SIZE );
+			$rows = $this->read_requests->list_pending_unexpired( $as_of, self::REVIEW_PAGE_SIZE, $this->offset_for_page( $page, self::REVIEW_PAGE_SIZE ) );
+			if ( $this->admin_read_failed( empty( $rows ) ) ) {
+				return;
+			}
+			?>
+			<p><?php echo esc_html__( 'Read only. Return to the originating task to handle the request.', 'npcink-governance-core' ); ?></p>
+			<ul class="npcink-governance-core-pending-reads">
+				<?php foreach ( $rows as $row ) : ?>
+					<li>
+						<strong><?php echo esc_html( $row['purpose'] ?: $row['ability_id'] ); ?></strong>
+						<?php if ( is_string( $row['caller']['source'] ?? null ) && '' !== $row['caller']['source'] ) : ?>
+							· <?php echo esc_html( $this->source_short_label( $row['caller']['source'] ) ); ?>
+						<?php endif; ?>
+						<br /><?php echo esc_html__( 'Expires', 'npcink-governance-core' ); ?> <?php echo esc_html( $this->display_datetime( $row['expires_at'] ) ); ?> · <code><?php echo esc_html( $row['request_id'] ); ?></code>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+			<?php
+			if ( $total > self::REVIEW_PAGE_SIZE ) {
+				$args = array_merge( $this->review_filter_query_args(), array( 'review_page' => $review_page ) );
+				$this->render_table_nav( $total, $page, self::REVIEW_PAGE_SIZE, 'read_page', $args );
+			}
+		}
+		?>
+		<p><a href="<?php echo esc_url( $history ); ?>"><?php echo esc_html__( 'View read request history', 'npcink-governance-core' ); ?></a></p>
+		<?php
 	}
 
 	/**
@@ -327,7 +383,7 @@ trait Admin_Review_View {
 								<input type="checkbox" name="proposal_ids[]" value="<?php echo esc_attr( $proposal_id ); ?>" aria-label="<?php echo esc_attr__( 'Select proposal', 'npcink-governance-core' ); ?>" />
 							</th>
 							<td class="npcink-governance-core-request-cell">
-								<div class="npcink-governance-core-request-title"><?php echo esc_html( $this->proposal_request_label( $proposal ) ); ?></div>
+								<div class="npcink-governance-core-request-title"><?php echo esc_html( $this->pending_request_label( $proposal ) ); ?></div>
 								<div class="npcink-governance-core-request-meta">
 									<a href="<?php echo esc_url( $this->detail_url( $proposal_id ) ); ?>" title="<?php echo esc_attr( $display_title ); ?>"><code class="npcink-governance-core-display-id"><?php echo esc_html( $display_id ); ?></code></a>
 								</div>
@@ -745,6 +801,7 @@ trait Admin_Review_View {
 	private function proposal_request_label( array $proposal ): string {
 		$ability_id = (string) ( $proposal['ability_id'] ?? '' );
 		$labels     = array(
+			Article_Trash_Policy::TRASH                            => __( 'Move post to Trash', 'npcink-governance-core' ),
 			'npcink-abilities-toolkit/create-draft'                 => __( 'Create draft', 'npcink-governance-core' ),
 			'npcink-abilities-toolkit/set-post-seo-meta'            => __( 'Update SEO fields', 'npcink-governance-core' ),
 			'npcink-abilities-toolkit/approve-comment'              => __( 'Approve comment', 'npcink-governance-core' ),
@@ -811,6 +868,26 @@ trait Admin_Review_View {
 	}
 
 	/**
+	 * Distinguish similar requests using only the stored proposal.
+	 *
+	 * @param array<string,mixed> $proposal Proposal.
+	 * @return string
+	 */
+	private function pending_request_label( array $proposal ): string {
+		$label = $this->proposal_summary_request_label( $proposal );
+		if ( $this->proposal_action_count( $proposal ) > 1 ) {
+			return $label . ' · ' . $this->proposal_summary_request_meta( $proposal );
+		}
+		foreach ( array( 'post_id', 'comment_id', 'attachment_id', 'media_id' ) as $key ) {
+			$id = $proposal['input'][ $key ] ?? null;
+			if ( ( is_int( $id ) || is_string( $id ) ) && preg_match( '/^[1-9][0-9]*$/D', (string) $id ) ) {
+				return $label . ' #' . $id;
+			}
+		}
+		return $label;
+	}
+
+	/**
 	 * Returns a short request label for the proposal detail summary.
 	 *
 	 * @param array<string,mixed> $proposal Proposal.
@@ -822,7 +899,13 @@ trait Admin_Review_View {
 			return __( 'Batch proposal', 'npcink-governance-core' );
 		}
 
-		return $this->proposal_request_label( $proposal );
+		$label = $this->proposal_request_label( $proposal );
+		$title = $proposal['input']['title'] ?? null;
+		if ( 'npcink-abilities-toolkit/create-draft' === ( $proposal['ability_id'] ?? '' ) && is_string( $title ) && '' !== trim( $title ) ) {
+			/* translators: 1: action name, 2: draft title. */
+			return sprintf( __( '%1$s: %2$s', 'npcink-governance-core' ), $label, $title );
+		}
+		return $label;
 	}
 
 	/**
@@ -965,6 +1048,9 @@ trait Admin_Review_View {
 			$parts[] = $this->source_short_label( $source_type );
 		}
 
+		if ( '' === $actor && 'editor' === $source && '' === $app_id ) {
+			$actor = array_shift( $parts );
+		}
 		if ( '' === $actor ) {
 			$actor = __( 'Direct request', 'npcink-governance-core' );
 		}
@@ -1126,6 +1212,10 @@ trait Admin_Review_View {
 	private function source_short_label( string $source ): string {
 		if ( 0 === strpos( $source, 'pending-quota-smoke' ) ) {
 			return __( 'Smoke quota', 'npcink-governance-core' );
+		}
+
+		if ( 'editor' === $source ) {
+			return __( 'Editor', 'npcink-governance-core' );
 		}
 
 		if ( 'plan_to_proposal_batch' === $source ) {

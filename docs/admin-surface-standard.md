@@ -21,7 +21,13 @@ The page is split into focused admin tabs:
 The default `Review Queue` tab must stay focused on the current governance
 queue:
 
-- show pending sensitive reads and execution failures only when present;
+- show pending sensitive reads and execution failures only when present.
+  Count and page pending reads with the same UTC cutoff before pagination;
+  use the separate creation history for investigation, not as a live inbox.
+  Display metadata only and leave authorization with the originating task;
+- distinguish requests with stored draft titles, target IDs or action counts.
+  Do not fetch each live object in the queue. Distinguish no work, no matches
+  and query failure; do not infer success from a missing record;
 - filter waiting time within the review TTL (one or twelve hours);
 - paginated pending request list with 10 proposals per page, user-facing request
   labels, compact source summary, compact status, compact age/expiry, and a
@@ -161,18 +167,18 @@ business-specific row, copy, and state classes local to that plugin.
 
 Proposal detail should be a focused review surface:
 
-- top proposal summary panel with three default blocks: review id, status, and
-  evidence with warning/blocker counts. Source, full ids, action counts, long
-  summaries, audit event counts, and policy internals stay out of the first
-  scan while visual status badges preserve proposal lifecycle state. When
-  evidence has no warnings, blocked items, required input, or preflight
-  blockers, show one `No risk signals` conclusion instead of undeclared risk
-  plus zero counts;
-- pending proposals must show decision controls inside the top summary panel,
-  as a right-side `Decision` action slot. Do not render a separate empty
-  decision bar. `Approve` is the primary always-visible action; rejection is a
-  secondary disclosure that reveals the rejection note and confirm action only
-  when needed;
+- the proposal summary panel keeps visual status badges, batch action count
+  and warning/blocker counts in one column. Show source, object and change before the
+  decision. Show declared risk separately from additional warnings, missing
+  inputs and blockers. Do not infer original content or query the live site
+  for a comparison. Keep full draft text read-only and expandable;
+- pending requests have one decision form with optional notes, continuous
+  review, explicit rejection confirmation and existing trash safeguards.
+  Approval records the decision, not the write;
+- approved and terminal requests use proposal-bound `Handoff_Evidence`
+  for receipt guidance, never the latest timeline page. Missing, conflicting
+  and unavailable evidence do not prompt a retry. Only the evidence tab
+  loads the timeline and its count;
 - proposal detail tabs after the summary:
   `Overview`, `Action plan`, `Audit evidence`, and `Technical info`. The
   default overview tab keeps the decision context short; action, audit, and
@@ -360,3 +366,146 @@ view rendering with synthetic dependencies and browser checks at 1200/390 px
 covered empty, active, read/failure notices, filtered miss, proposal statuses,
 history page two and a failed count. Row expansion and bulk selection only;
 no form submission, deployed site, authenticated browser or activation claim.
+
+## Quiet review detail — decision before implementation, 2026-12-27
+
+Baseline `77f7bde`. Core only: `Admin_Page` → `Admin_Proposal_Detail_View`
+→ summary, decision form and four tabs; `Admin_Audit_View` describes outcomes.
+The five-column header puts the decision before the change, treats a lack of
+warnings as no risk, and the evidence tab infers authorization from only 50
+recent events. Replace that presentation, not the underlying features. Show
+request, source, impact and declared risk first, then one decision form. Keep
+notes and governance internals expandable, preserve the action/evidence/technical
+URLs and all safeguards. Use the existing checked handoff evidence for status;
+load timeline and count only for evidence. No new state, write, REST, policy,
+queue, bulk control, business editor, external call or sibling change.
+
+Scope: detail presentation in the three files above, admin CSS, translations,
+contracts and unit tests. Check pending draft, changes, trash, refusal, receipt
+uncertainty, deep links, escaping and narrow layout. Run test:all and PHPStan;
+119 isolated runtime and human review remain separate. No cross-repo matrix
+unless a shared contract changes. Revert the implementation commit without
+replaying decisions if evidence, access or review context regresses. Restore
+additional first-screen detail only for a demonstrated review failure.
+
+Local implementation follows the `e0bb9ee` decision. The static PHP summary
+fixture was exercised in Chromium at 1280 and 390 px with scripts off: draft,
+post edit, batch and rejection, including keyboard disclosure of notes and
+rejection confirmation. No form was submitted. The in-memory receipt sequence
+checks no changes to stored rows while rendering; no execution, preflight or
+provider call is added by the detail renderer. This is not authenticated WP
+acceptance: verify the four deep links, translated layout, permissions, trash
+object review, redirects and actual submissions on an isolated 119 site before
+release. Nested previews still use the action inspector for full detail.
+
+### Quiet review copy — 119 finding and follow-up decision, 2026-12-27
+
+`8d41abb` + Toolkit `a7f4cf5`, isolated WordPress 7.2: authenticated
+1366/390 checks of draft, edit and trash and all four tabs succeeded. No
+submission. On a draft, `render_change_brief` wrongly promised visitor
+access would end. Registry fallback called the action “垃圾帖”; object
+confirmation remained English. `render_risk_badge` printed `write` and
+`destructive` next to a redundant no-warning conclusion. The site was removed.
+
+Core presentation only: drop that conclusion and unconditional visibility
+claim. Use the existing permission-checked trash target at confirmation, never
+an extra lookup on historical views. Use plain localized shared labels; keep
+unknown origins, declared risk, all blockers, review ID, notes, object nonce,
+rejection, four tabs and technical evidence. No policy, API, data, execution,
+queue behavior or sibling migration. Check synthetic statuses and unavailable
+targets, translations, browser layouts, test:all and PHPStan. Revert this
+follow-up independently for lost safety context; reopen only on new evidence.
+
+Follow-up to `1dd6f9f`: the direct draft title now appears once, shared
+source and risk labels are localized, and the trash confirmation describes
+only the authorized current target. The synthetic permission/status cases
+observed one target read per pending trash view, no approval control for a
+trashed or unauthorized target, and no public visibility claim for drafts or
+private posts. No submission or execution. Local test:all (71 tests / 315
+assertions), PHPStan, msgfmt and Chromium fixture checks passed (five Chinese
+cases at 1366/390, four no-script cases at 1280/390). The prior 119 evidence
+is for `8d41abb` only; translated WordPress interaction and submission still
+need an isolated recheck. Stop expanding detail UI; queue behavior unchanged.
+
+### Queue correction — pre-change record (32ccecb)
+
+`Admin_Review_View` labels every draft alike despite the existing proposal
+input. Its unexpired read count links to `read_request.created` audit history,
+which also includes resolved and expired requests. Replace that destination
+with an on-demand, paginated, read-only projection from Read_Request_Repository;
+keep history explicitly separate. Reuse proposal labels and stored targets,
+not per-row object queries. No new menu, database, grant, execution, public
+REST change or sibling work. Preserve filters, bulk rejection, evidence and
+failure links. Check empty cost, expiry before pagination, errors, escaping,
+translations and local Core gates. Revert the implementation commit alone if
+review context or access boundaries regress; reopen only for observed gaps.
+
+Follow-up to `fe770ee`: the queue now shows draft titles, stored numeric
+targets or batch size. Pending reads open a read-only list with a separate
+creation-history link. The empty default path retains three counts and no
+list or filter lookup. No grant, result read, proposal submission or execution.
+Local SQLite fixture: 11 live requests, one at cutoff, one older pending and
+one approved; the last page showed only the oldest live request. Errors and
+inconsistent empty lists did not report success. Core test:all (73/342),
+PHPStan, msgfmt and no-script Chromium fixtures (1280/390, both lists) passed.
+No WordPress interaction or remote validation for this revision.
+
+### 119 review follow-up — c944348, before label correction
+
+Isolated WP 7.2 with Toolkit a7f4cf5 showed literal `medium` in the queue
+and detail while `high` was translated. Plan_Proposal_Service emits low,
+medium and high. Complete just the common Admin_Page badge translations
+and test the lookup; preserve unknown values, CSS classes, policy, forms,
+REST and storage. Recheck the same fixture, local gates and catalog; revert
+this label-only change independently if codes or policy behavior change.
+At 390px the queue scrolls internally (860px); no page overflow. Keep the
+existing table pending a demonstrated need for a mobile redesign.
+
+Follow-up to `5206f03`: added low/medium translations and tested stable
+codes and unknown fallback. Local test:all 74/348, PHPStan and msgfmt passed.
+119 isolated WP 7.2, Toolkit a7f4cf5, Core c944348: empty state, four
+synthetic proposals, 11 live reads (10+1) versus 12 creation events, editor
+403 on queue and reads. Rechecked after verified label-only file update:
+Chinese medium in queue/detail, high on draft trash, draft status warning,
+update target, four detail routes, live pages and filtered history. No
+approval, grant, execution, or paid call. Router checks and synthetic data
+are not end-to-end intake, decision submission, production or user acceptance.
+Private relay, containers, network and private files reclaimed; regular home
+unchanged. No LocalWP smoke or deployment.
+
+### Continuous review — before form correction (3357271, 2026-12-28)
+
+`Admin_Proposal_Detail_View::render_decision_controls` omits an unchecked
+`open_next`; `Admin_Page::handle_decision` interprets omission as true. A
+no-script Chromium FormData fixture parsed by PHP reproduced true for both
+checked and unchecked approve/reject buttons. Send an explicit zero before
+the checkbox. Keep the checked default, existing omission behavior for other
+callers, nonce, permission checks and decision handlers. No new navigation,
+public contract, storage, or sibling changes. Pin field order in AdminReviewTest;
+check both buttons and states, local gates and 119 if reachable. Revert the
+form and test together for a redirect regression. Never replay a decision.
+
+Follow-up to `471d102`: Chromium generated the two submitters' form data
+with scripting off. PHP parsing yielded true/false for checked/unchecked
+on both actions, with the matching proposal ID and action. This checks the
+request shape, not WordPress POST, nonce validation or redirects. The 119
+SSH connection timed out before a new session; no fallback site was used.
+
+## 2026-12-28 · 审核体验收尾与重开条件
+
+本节取代 `72e18ac` 的待实施清单，不把建议全部视为承诺。入口仍由
+`Admin_Page` 在 Npcink AI 或工具下注册，要求 `manage_options`。从产品直达
+提案也应看懂目标、影响和批准后果。队列只处理待办，批量操作仅拒绝；
+操作记录按提案查结果，活动记录按事件查证据。设置、清理与客户端令牌
+留在低频入口。没有可靠来源时不拼接任务链接，不在 Core 补建业务流程。
+
+- **已落实**：单列审核、草稿标题和对象编号、声明风险和实际影响分开、
+  保留四个深链。批准只记录决定。回执以提案绑定证据为准，不以最近事件
+  猜执行结果。查询失败、证据冲突或未知结果不得诱导重试。
+- **保留取舍**：连续审核仍默认开启，取消后应回队列。暂不推断外部直达
+  的跳转偏好。读取申请不是写入提案，不显示原始数据。窄屏表格保留内部
+  滚动；仅在实际任务受阻时重开，不为统一外观增加另一套界面。
+- **验证分层**：`6a7ed7e` 的四插件 HTTP 证据已并入[架构记录](governance-core-boundary-and-envelope-phase-0-2026-12-25.md)，
+  对应 #209，不代表本版表单提交。`c944348` 与 `3357271` 的页面验收见上。
+  下次具备隔离环境时，用两条合成提案分别检查批准、拒绝和返回路径，
+  确认无额外预检、执行或收费。不可用常驻站或历史回执代替新版本验收。

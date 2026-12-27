@@ -10,6 +10,7 @@ namespace Npcink\GovernanceCore\Admin;
 use Npcink\GovernanceCore\Audit\Audit_Log_Repository;
 use Npcink\GovernanceCore\Capabilities\Ability_Registry_Adapter;
 use Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator;
+use Npcink\GovernanceCore\Governance\Handoff_Evidence;
 use Npcink\GovernanceCore\Governance\History_Cleanup_Service;
 use Npcink\GovernanceCore\Governance\Proposal_Repository;
 use Npcink\GovernanceCore\Governance\Proposal_Service;
@@ -891,8 +892,15 @@ final class Admin_Page {
 	private function render_risk_badge( string $risk_label ): void {
 		$risk_label = '' !== trim( $risk_label ) ? trim( $risk_label ) : __( 'Not declared', 'npcink-governance-core' );
 		$class      = 'npcink-governance-core-risk-' . sanitize_html_class( strtolower( str_replace( array( '_', ' ' ), '-', $risk_label ) ) );
+		$labels     = array(
+			'write'       => __( 'Site change', 'npcink-governance-core' ),
+			'destructive' => __( 'Destructive action', 'npcink-governance-core' ),
+			'low'         => __( 'Low risk', 'npcink-governance-core' ),
+			'medium'      => __( 'Medium risk', 'npcink-governance-core' ),
+			'high'        => __( 'High risk', 'npcink-governance-core' ),
+		);
 		?>
-		<span class="npcink-governance-core-risk-badge <?php echo esc_attr( $class ); ?>"><?php echo esc_html( $risk_label ); ?></span>
+		<span class="npcink-governance-core-risk-badge <?php echo esc_attr( $class ); ?>"><?php echo esc_html( $labels[ $risk_label ] ?? $risk_label ); ?></span>
 		<?php
 	}
 
@@ -959,45 +967,34 @@ final class Admin_Page {
 	}
 
 	/**
-	 * Returns a detail-page guidance sentence for the proposal status.
+	 * Read the same proposal-bound evidence as the receipt endpoint, not a timeline page.
 	 *
 	 * @param array<string,mixed> $proposal Proposal row.
-	 * @return string
-	 */
-	private function proposal_status_guidance( array $proposal ): string {
-		switch ( (string) ( $proposal['status'] ?? '' ) ) {
-			case Proposal_Repository::STATUS_PENDING:
-				return __( 'Review context is ready before approval or rejection.', 'npcink-governance-core' );
-			case Proposal_Repository::STATUS_APPROVED:
-				return __( 'Approved; Adapter can continue after commit preflight.', 'npcink-governance-core' );
-			case Proposal_Repository::STATUS_EXECUTED:
-				return __( 'Executed outside Core after approval and preflight.', 'npcink-governance-core' );
-			case Proposal_Repository::STATUS_EXECUTION_FAILED:
-				return __( 'Execution failed after handoff; inspect audit evidence.', 'npcink-governance-core' );
-			case Proposal_Repository::STATUS_REJECTED:
-				return __( 'Rejected; no execution handoff should continue.', 'npcink-governance-core' );
-			case Proposal_Repository::STATUS_EXPIRED:
-			case Proposal_Repository::STATUS_ARCHIVED:
-				return __( 'Historical record; no approval action is available.', 'npcink-governance-core' );
-		}
-
-		return __( 'Review the audit timeline for current state.', 'npcink-governance-core' );
-	}
-
-	/**
-	 * Returns the non-pending outcome message.
-	 *
-	 * @param array<string,mixed> $proposal Proposal row.
-	 * @return string
 	 */
 	private function proposal_outcome_message( array $proposal ): string {
-		switch ( (string) ( $proposal['status'] ?? '' ) ) {
-			case Proposal_Repository::STATUS_EXECUTED:
-				return __( 'This proposal has already been executed outside Core. Use the audit timeline to verify approval, preflight, and execution evidence.', 'npcink-governance-core' );
+		$status = (string) ( $proposal['status'] ?? '' );
+		switch ( $status ) {
 			case Proposal_Repository::STATUS_APPROVED:
-				return __( 'This proposal is approved. Use the audit timeline to verify the approval and preflight handoff.', 'npcink-governance-core' );
+			case Proposal_Repository::STATUS_EXECUTED:
 			case Proposal_Repository::STATUS_EXECUTION_FAILED:
-				return __( 'This proposal reported an execution failure after handoff. Use the audit timeline and Adapter logs for follow-up.', 'npcink-governance-core' );
+				$evidence = Handoff_Evidence::read( $this->audit, $proposal );
+				if ( is_wp_error( $evidence ) ) {
+					return __( 'Receipt lookup failed. Verify the result before taking further action.', 'npcink-governance-core' );
+				}
+				switch ( $evidence['observation'] ) {
+					case 'not_issued':
+						return __( 'Approved; preflight handoff not yet issued.', 'npcink-governance-core' );
+					case 'awaiting_receipt':
+						return __( 'Authorization issued. Waiting for the execution receipt. Do not resubmit.', 'npcink-governance-core' );
+					case 'missing_late':
+						return __( 'Receipt overdue. The result is unknown. Check the site before any further action.', 'npcink-governance-core' );
+					case 'recorded':
+						return Proposal_Repository::STATUS_EXECUTED === $status
+							? __( 'The requester reported successful execution.', 'npcink-governance-core' )
+							: __( 'Execution failed. Check the site and the execution record.', 'npcink-governance-core' );
+					default:
+						return __( 'Conflicting execution evidence. Verify the result; do not resubmit.', 'npcink-governance-core' );
+				}
 			case Proposal_Repository::STATUS_REJECTED:
 				return __( 'This proposal was rejected and should not continue to execution.', 'npcink-governance-core' );
 			case Proposal_Repository::STATUS_EXPIRED:

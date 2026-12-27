@@ -2,8 +2,11 @@
 
 Status: active.
 
-This project is developed as a standalone WordPress plugin mounted into the
-local `magick-ai` WordPress site.
+This is a standalone WordPress plugin. For Npcink development on this Mac,
+follow the local 119 guide and project instructions first. LocalWP paths and
+symlink-based smoke examples below are historical, not a fallback when 119
+is unavailable. Use an authorized isolated site for candidates, never the
+permanent installation. Report any unrun smoke gate explicitly.
 
 ## Lessons from the administrator UX review
 
@@ -12,6 +15,14 @@ Before repeating an audit or regenerating catalogs, use the
 for corrected findings and the stable-checkout, catalog-slug, plural-header
 and integration-source checks. Keep new evidence bound to the current SHA;
 historical review receipts do not validate a later checkout.
+
+For review changes, use the [queue and decision checks](admin-surface-standard.md).
+Test the actual submitted fields with both submitters and with checkboxes on
+and off. Distinguish browser rendering, WordPress decisions and downstream
+execution. Compare proposal IDs, grant counts, writes and receipts, not just
+HTTP status or the number of audit events. A missing receipt is not a retry
+instruction. Preserve the pre-change decision and recovery point before retiring
+a path; verify squash trees and independent work before deleting branches.
 
 ## Local Paths
 
