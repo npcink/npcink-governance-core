@@ -12,6 +12,19 @@ Npcink Governance Core governs AI-assisted WordPress operations.
 
 External explanation: Npcink AI governance layer for WordPress operations.
 
+## When should a site owner see Core?
+
+**平时无感，必要时介入，事后可追溯。** Users work in the originating
+product. Surface a decision only when policy requires it; a valid authorization
+for that exact operation must not generate a second confirmation merely because
+the entry point changed. Never infer permission from a preview or prior task.
+Show the target, change and consequences before the decision. Preserve evidence
+for later investigation without turning review into an execution console.
+
+Use the [admin standard](admin-surface-standard.md) for concrete acceptance
+criteria. Reopen the UI only when a real task is blocked, an impact is unclear,
+or a permission or evidence boundary fails. More visible features are not a goal.
+
 ## Core Jobs
 
 1. Discover available WordPress abilities.

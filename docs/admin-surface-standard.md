@@ -21,7 +21,13 @@ The page is split into focused admin tabs:
 The default `Review Queue` tab must stay focused on the current governance
 queue:
 
-- show pending sensitive reads and execution failures only when present;
+- show pending sensitive reads and execution failures only when present.
+  Count and page pending reads with the same UTC cutoff before pagination;
+  use the separate creation history for investigation, not as a live inbox.
+  Display metadata only and leave authorization with the originating task;
+- distinguish requests with stored draft titles, target IDs or action counts.
+  Do not fetch each live object in the queue. Distinguish no work, no matches
+  and query failure; do not infer success from a missing record;
 - filter waiting time within the review TTL (one or twelve hours);
 - paginated pending request list with 10 proposals per page, user-facing request
   labels, compact source summary, compact status, compact age/expiry, and a
@@ -478,3 +484,28 @@ callers, nonce, permission checks and decision handlers. No new navigation,
 public contract, storage, or sibling changes. Pin field order in AdminReviewTest;
 check both buttons and states, local gates and 119 if reachable. Revert the
 form and test together for a redirect regression. Never replay a decision.
+
+Follow-up to `471d102`: Chromium generated the two submitters' form data
+with scripting off. PHP parsing yielded true/false for checked/unchecked
+on both actions, with the matching proposal ID and action. This checks the
+request shape, not WordPress POST, nonce validation or redirects. The 119
+SSH connection timed out before a new session; no fallback site was used.
+
+## 2026-12-28 · 审核体验收尾与重开条件
+
+本节取代 `72e18ac` 的待实施清单，不把建议全部视为承诺。入口仍由
+`Admin_Page` 在 Npcink AI 或工具下注册，要求 `manage_options`。从产品直达
+提案也应看懂目标、影响和批准后果。队列只处理待办，批量操作仅拒绝；
+操作记录按提案查结果，活动记录按事件查证据。设置、清理与客户端令牌
+留在低频入口。没有可靠来源时不拼接任务链接，不在 Core 补建业务流程。
+
+- **已落实**：单列审核、草稿标题和对象编号、声明风险和实际影响分开、
+  保留四个深链。批准只记录决定。回执以提案绑定证据为准，不以最近事件
+  猜执行结果。查询失败、证据冲突或未知结果不得诱导重试。
+- **保留取舍**：连续审核仍默认开启，取消后应回队列。暂不推断外部直达
+  的跳转偏好。读取申请不是写入提案，不显示原始数据。窄屏表格保留内部
+  滚动；仅在实际任务受阻时重开，不为统一外观增加另一套界面。
+- **验证分层**：`6a7ed7e` 的四插件 HTTP 证据已并入[架构记录](governance-core-boundary-and-envelope-phase-0-2026-12-25.md)，
+  对应 #209，不代表本版表单提交。`c944348` 与 `3357271` 的页面验收见上。
+  下次具备隔离环境时，用两条合成提案分别检查批准、拒绝和返回路径，
+  确认无额外预检、执行或收费。不可用常驻站或历史回执代替新版本验收。

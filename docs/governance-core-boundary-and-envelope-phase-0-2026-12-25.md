@@ -846,3 +846,41 @@ and interruption after one result. These are not live SQL concurrency tests.
 Keep issued receipts resolvable; replace unissued stale reviews with a fresh
 plan after rejecting stale pending rows. Restore the prior source only with
 affected intake and issuance paused. Never delete or replay live records.
+
+### 2026-12-27 — development mainline and isolated 119 acceptance
+
+Supersedes the review hold above. Independent review of `394f89c..d3dd8af`
+closed the combined audit/interruption progress and one-grant regression
+findings. Core #209 `77f7bde`, Toolkit #332 `a7f4cf5`, Toolbox #551
+`33c48bac` plus whitespace-only #552 `9532d3c4`, Adapter `64f7430`.
+The three changed repositories' final master CI and four local gates passed.
+No release or permanent deployment. If rollback is needed, pause affected
+intake, reconcile outstanding receipts, undo Core first (baseline `394f89c`),
+then providers if needed. Preserve records and never replay unknown outcomes.
+
+119, 16:44–16:49 Asia/Shanghai, isolated WordPress 7.2 + MySQL, 301 seconds.
+All 528 staged plugin files matched the selected Git exports. Four plugins
+activated and five Core tables appeared. The temporary administrator opened
+Core over HTTP (200). Toolbox produced two synthetic article plans via the
+WordPress Abilities API. Real HTTP requests through Adapter and Core showed:
+
+- Anonymous intake: 401. Two authenticated submissions of the same plan:
+  one pending proposal, one deduplication, no draft. Pending execution: 409.
+  Approval and preflight produced no draft. Execution created one draft;
+  replay returned 409. One successful preflight and one executed audit event.
+  Adapter reread: succeeded, Core receipt recorded, no cached handoff, not
+  executable. A second proposal was rejected; execution returned 409 and
+  the first draft and its audit history remained available.
+- One sensitive block-read request and one approval. Unapproved and changed
+  target preflights returned 409. Direct matching preflight and Adapter's own
+  preflight account for two successful preflight events, not two reads.
+  Missing grant returned 403; one authorized Adapter read returned the draft's
+  single block. No external model calls, billing or public publication.
+- Removed this project's containers, network, private files, notice and local
+  listener. No project volumes. 13 permanent containers, budget and home URL
+  rechecked. No changes to permanent site plugins or shared configuration.
+
+This was targeted integration, not the LocalWP symlink-based smoke wrapper,
+production acceptance, human UI approval or a live database fault/race test.
+Combined failures and interleaved provisional grants remain fixture evidence.
+No new architecture work indicated; keep UI work separate.

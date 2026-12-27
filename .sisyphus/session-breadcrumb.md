@@ -186,3 +186,7 @@ Older history: `.sisyphus/archive/`.
 - 119 isolated queue/detail recheck done (see admin-surface-standard.md,
   `5206f03` label follow-up). Preview reclaimed. No submissions or release;
   keep the existing horizontal queue scroll for now. Stop UI expansion.
+- 2026-12-28 closeout: #209 hold superseded; `6a7ed7e` evidence in Phase 0,
+  `72e18ac` inventory superseded by the admin standard. `471d102` form fix
+  verified locally for both actions/states. SSH timeout prevented new 119
+  POST/redirect checks. No permanent deployment or production acceptance.

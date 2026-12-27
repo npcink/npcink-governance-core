@@ -936,6 +936,7 @@ trait Admin_Proposal_Detail_View {
 				<label class="screen-reader-text" for="npcink-governance-core-note-<?php echo esc_attr( $proposal_id ); ?>"><?php echo esc_html__( 'Decision note (optional)', 'npcink-governance-core' ); ?></label>
 				<textarea id="npcink-governance-core-note-<?php echo esc_attr( $proposal_id ); ?>" name="note" rows="2" class="large-text"></textarea>
 			</details>
+			<input type="hidden" name="open_next" value="0" />
 			<label class="npcink-governance-core-open-next">
 				<input type="checkbox" name="open_next" value="1" checked />
 				<?php echo esc_html__( 'After this decision, open the next pending proposal', 'npcink-governance-core' ); ?>

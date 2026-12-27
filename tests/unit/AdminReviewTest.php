@@ -79,6 +79,7 @@ namespace NpcinkGovernanceCore\Tests\Unit {
 			$this->assertStringNotContainsString( 'No additional warnings reported.', $html );
 			$this->assertStringContainsString( 'Draft only, not published.', $html );
 			$this->assertLessThan( strpos( $html, '<form' ), strpos( $html, 'Draft only' ) );
+			$this->assertMatchesRegularExpression( '/type="hidden" name="open_next" value="0".*type="checkbox" name="open_next" value="1" checked/s', $html );
 			$this->assertStringContainsString( 'Confirm rejection', $html );
 			$this->assertStringContainsString( 'npcink_governance_core_decide_proposal_demo', $html );
 		}
