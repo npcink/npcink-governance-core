@@ -183,3 +183,6 @@ Older history: `.sisyphus/archive/`.
 - Queue follow-up to `fe770ee`: stored labels and on-demand live read
   metadata only. Local SQL/browser fixtures passed; include both lists in
   the next isolated 119 detail recheck. No grant or deployment.
+- 119 isolated queue/detail recheck done (see admin-surface-standard.md,
+  `5206f03` label follow-up). Preview reclaimed. No submissions or release;
+  keep the existing horizontal queue scroll for now. Stop UI expansion.

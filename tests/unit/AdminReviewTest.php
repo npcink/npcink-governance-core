@@ -141,6 +141,23 @@ namespace NpcinkGovernanceCore\Tests\Unit {
 			$this->assertStringContainsString( 'New &lt;title&gt;', $html );
 		}
 
+		public function test_risk_badges_translate_known_levels_without_changing_codes(): void {
+			$class  = new \ReflectionClass( Admin_Page::class );
+			$page   = $class->newInstanceWithoutConstructor();
+			$render = $class->getMethod( 'render_risk_badge' );
+			$render->setAccessible( true );
+			foreach ( array( 'low' => 'Low risk', 'medium' => 'Medium risk', 'custom' => 'custom' ) as $code => $label ) {
+				ob_start();
+				try {
+					$render->invoke( $page, $code );
+				} finally {
+					$html = ob_get_clean();
+				}
+				self::assertStringContainsString( 'npcink-governance-core-risk-' . $code, $html );
+				self::assertStringContainsString( '>' . $label . '</span>', $html );
+			}
+		}
+
 		public function test_request_labels_use_stored_targets(): void {
 			$class = new \ReflectionClass( Admin_Page::class );
 			$page = $class->newInstanceWithoutConstructor();

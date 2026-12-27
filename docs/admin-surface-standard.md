@@ -454,3 +454,15 @@ REST and storage. Recheck the same fixture, local gates and catalog; revert
 this label-only change independently if codes or policy behavior change.
 At 390px the queue scrolls internally (860px); no page overflow. Keep the
 existing table pending a demonstrated need for a mobile redesign.
+
+Follow-up to `5206f03`: added low/medium translations and tested stable
+codes and unknown fallback. Local test:all 74/348, PHPStan and msgfmt passed.
+119 isolated WP 7.2, Toolkit a7f4cf5, Core c944348: empty state, four
+synthetic proposals, 11 live reads (10+1) versus 12 creation events, editor
+403 on queue and reads. Rechecked after verified label-only file update:
+Chinese medium in queue/detail, high on draft trash, draft status warning,
+update target, four detail routes, live pages and filtered history. No
+approval, grant, execution, or paid call. Router checks and synthetic data
+are not end-to-end intake, decision submission, production or user acceptance.
+Private relay, containers, network and private files reclaimed; regular home
+unchanged. No LocalWP smoke or deployment.

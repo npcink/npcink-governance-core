@@ -3896,3 +3896,11 @@ msgstr ""
 #: includes/Admin/Admin_Review_View.php
 msgid "View read request history"
 msgstr ""
+
+#: includes/Admin/Admin_Page.php
+msgid "Low risk"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php
+msgid "Medium risk"
+msgstr ""

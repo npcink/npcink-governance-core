@@ -895,6 +895,8 @@ final class Admin_Page {
 		$labels     = array(
 			'write'       => __( 'Site change', 'npcink-governance-core' ),
 			'destructive' => __( 'Destructive action', 'npcink-governance-core' ),
+			'low'         => __( 'Low risk', 'npcink-governance-core' ),
+			'medium'      => __( 'Medium risk', 'npcink-governance-core' ),
 			'high'        => __( 'High risk', 'npcink-governance-core' ),
 		);
 		?>

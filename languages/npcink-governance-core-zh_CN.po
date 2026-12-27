@@ -4446,3 +4446,11 @@ msgstr "这里只显示申请信息，请回到发起请求的任务中处理。
 #: includes/Admin/Admin_Review_View.php
 msgid "View read request history"
 msgstr "查看读取申请历史"
+
+#: includes/Admin/Admin_Page.php
+msgid "Low risk"
+msgstr "低风险"
+
+#: includes/Admin/Admin_Page.php
+msgid "Medium risk"
+msgstr "中风险"
