@@ -1,0 +1,266 @@
+{
+    "article_write": {
+        "article_workflow": {
+            "artifact_type": "article_write_plan",
+            "version": 1,
+            "final_write_path": "core_proposal_required",
+            "direct_wordpress_write": false,
+            "article_goal_brief": {
+                "topic": "Governed writing workflow"
+            },
+            "research_evidence_pack": {
+                "sources": [
+                    {
+                        "title": "Internal planning note",
+                        "url": "https://example.test/article-contract"
+                    }
+                ]
+            },
+            "article_outline": {
+                "sections": [
+                    {
+                        "heading": "Overview"
+                    }
+                ]
+            },
+            "article_draft_candidate": {
+                "content_markdown": "Draft body.",
+                "used_sources": [
+                    "https://example.test/article-contract"
+                ],
+                "unverified_claims": [],
+                "needs_human_input": []
+            },
+            "discoverability_pack": {
+                "seo_title": "Governed writing workflow",
+                "seo_description": "Draft description."
+            },
+            "article_risk_report": {
+                "risk_level": "low",
+                "blocked_claims": [],
+                "needs_review": [],
+                "ready_for_proposal": true
+            }
+        }
+    },
+    "article_batch_write": {
+        "article_batch_workflow": {
+            "artifact_type": "article_batch_write_plan",
+            "version": 1,
+            "max_actions": 5,
+            "article_count": 3,
+            "final_write_path": "core_batch_proposal_required",
+            "direct_wordpress_write": false,
+            "articles": [
+                {
+                    "article_goal_brief": {
+                        "topic": "Governed writing workflow 1"
+                    },
+                    "research_evidence_pack": {
+                        "sources": [
+                            {
+                                "title": "Internal planning note",
+                                "url": "https://example.test/article-contract"
+                            }
+                        ]
+                    },
+                    "article_outline": {
+                        "sections": [
+                            {
+                                "heading": "Overview"
+                            }
+                        ]
+                    },
+                    "article_draft_candidate": {
+                        "content_markdown": "Draft body 1.",
+                        "used_sources": [
+                            "https://example.test/article-contract"
+                        ],
+                        "unverified_claims": [],
+                        "needs_human_input": []
+                    },
+                    "discoverability_pack": {
+                        "seo_title": "Governed writing workflow",
+                        "seo_description": "Draft description."
+                    },
+                    "article_risk_report": {
+                        "risk_level": "low",
+                        "blocked_claims": [],
+                        "needs_review": [],
+                        "ready_for_proposal": true
+                    }
+                },
+                {
+                    "article_goal_brief": {
+                        "topic": "Governed writing workflow 2"
+                    },
+                    "research_evidence_pack": {
+                        "sources": [
+                            {
+                                "title": "Internal planning note",
+                                "url": "https://example.test/article-contract"
+                            }
+                        ]
+                    },
+                    "article_outline": {
+                        "sections": [
+                            {
+                                "heading": "Overview"
+                            }
+                        ]
+                    },
+                    "article_draft_candidate": {
+                        "content_markdown": "Draft body 2.",
+                        "used_sources": [
+                            "https://example.test/article-contract"
+                        ],
+                        "unverified_claims": [],
+                        "needs_human_input": []
+                    },
+                    "discoverability_pack": {
+                        "seo_title": "Governed writing workflow",
+                        "seo_description": "Draft description."
+                    },
+                    "article_risk_report": {
+                        "risk_level": "low",
+                        "blocked_claims": [],
+                        "needs_review": [],
+                        "ready_for_proposal": true
+                    }
+                },
+                {
+                    "article_goal_brief": {
+                        "topic": "Governed writing workflow 3"
+                    },
+                    "research_evidence_pack": {
+                        "sources": [
+                            {
+                                "title": "Internal planning note",
+                                "url": "https://example.test/article-contract"
+                            }
+                        ]
+                    },
+                    "article_outline": {
+                        "sections": [
+                            {
+                                "heading": "Overview"
+                            }
+                        ]
+                    },
+                    "article_draft_candidate": {
+                        "content_markdown": "Draft body 3.",
+                        "used_sources": [
+                            "https://example.test/article-contract"
+                        ],
+                        "unverified_claims": [],
+                        "needs_human_input": []
+                    },
+                    "discoverability_pack": {
+                        "seo_title": "Governed writing workflow",
+                        "seo_description": "Draft description."
+                    },
+                    "article_risk_report": {
+                        "risk_level": "low",
+                        "blocked_claims": [],
+                        "needs_review": [],
+                        "ready_for_proposal": true
+                    }
+                }
+            ]
+        }
+    },
+    "article_media_batch_write": {
+        "article_media_batch_workflow": {
+            "artifact_type": "article_media_batch_write_plan",
+            "version": 1,
+            "max_articles": 5,
+            "max_actions": 25,
+            "article_count": 1,
+            "media_workflow": [
+                {
+                    "article_index": 0,
+                    "candidate_provider": "unsplash",
+                    "source_url": "https://unsplash.com/photos/example",
+                    "download_location": "https://api.unsplash.com/photos/example/download",
+                    "attribution": "Photo by Example Photographer on Unsplash."
+                }
+            ],
+            "final_write_path": "core_batch_proposal_required",
+            "direct_wordpress_write": false,
+            "articles": [
+                {
+                    "article_goal_brief": {
+                        "topic": "Governed writing workflow"
+                    },
+                    "research_evidence_pack": {
+                        "sources": [
+                            {
+                                "title": "Internal planning note",
+                                "url": "https://example.test/article-contract"
+                            }
+                        ]
+                    },
+                    "article_outline": {
+                        "sections": [
+                            {
+                                "heading": "Overview"
+                            }
+                        ]
+                    },
+                    "article_draft_candidate": {
+                        "content_markdown": "Draft body.",
+                        "used_sources": [
+                            "https://example.test/article-contract"
+                        ],
+                        "unverified_claims": [],
+                        "needs_human_input": []
+                    },
+                    "discoverability_pack": {
+                        "seo_title": "Governed writing workflow",
+                        "seo_description": "Draft description."
+                    },
+                    "article_risk_report": {
+                        "risk_level": "low",
+                        "blocked_claims": [],
+                        "needs_review": [],
+                        "ready_for_proposal": true
+                    },
+                    "featured_image_candidate": {
+                        "provider": "unsplash",
+                        "regular_url": "https://images.example.test/photo.jpg",
+                        "source_url": "https://unsplash.com/photos/example",
+                        "download_location": "https://api.unsplash.com/photos/example/download",
+                        "photographer": "Example Photographer",
+                        "attribution": "Photo by Example Photographer on Unsplash."
+                    }
+                }
+            ]
+        }
+    },
+    "site_knowledge_review": {
+        "site_knowledge_review": {
+            "artifact_type": "site_knowledge_review_plan",
+            "version": 1,
+            "agent_id": "site_knowledge_suggestion_agent",
+            "agent_version": "site_knowledge_agent.v1",
+            "workflow": "site_knowledge",
+            "intent": "content_gap",
+            "local_next_action": "operator_review",
+            "evidence_gate_status": "passed",
+            "evidence_refs": [
+                {
+                    "title": "Existing site article",
+                    "url": "https://example.test/existing-article",
+                    "post_id": 1493,
+                    "source_type": "post",
+                    "suggested_use": "supporting_evidence"
+                }
+            ],
+            "blocked_outputs": [
+                "direct_wordpress_write"
+            ],
+            "final_write_path": "core_proposal_required",
+            "direct_wordpress_write": false
+        }
+    }
+}

@@ -275,8 +275,8 @@ npcink_governance_core_assert( false !== strpos( $plugin_bootstrap, 'wp_schedule
 npcink_governance_core_assert( false !== strpos( $plugin_bootstrap, 'wp_clear_scheduled_hook' ), 'Plugin clears the history cleanup hook on deactivation.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'admin_post_npcink_governance_core_run_history_cleanup' ), 'Admin Settings tab exposes a manual history cleanup action.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Run cleanup now' ), 'Admin Settings tab labels the manual history cleanup action.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'history_retention_day_options' ), 'Admin Settings tab renders bounded history retention choices.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'sanitize_history_retention_days' ), 'Admin Settings tab sanitizes history retention choices.' );
+npcink_governance_core_assert( false !== strpos( $admin_page, 'History_Cleanup_Service::retention_day_options()' ), 'Admin Settings tab renders bounded history retention choices.' );
+npcink_governance_core_assert( false !== strpos( $admin_page, 'History_Cleanup_Service::sanitize_retention_days( wp_unslash( $raw_retention_days ) )' ), 'Admin Settings tab sanitizes history retention choices.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'history_retention_days' ), 'Admin Settings tab persists the selected history retention choice.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, "'cleanup_scheduled'      => true" ), 'Admin Settings tab records that scheduled cleanup is active.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'render_client_access_token_entry' ), 'Admin Settings tab renders client access token management directly.' );

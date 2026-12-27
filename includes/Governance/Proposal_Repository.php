@@ -129,16 +129,22 @@ final class Proposal_Repository {
 	 * Deletes a proposal by public id.
 	 *
 	 * @param string $proposal_id Proposal id.
+	 * @param bool $pending_only Guard aggregate rollback against concurrent review.
 	 * @return bool Whether a row was deleted.
 	 */
-	public function delete_by_proposal_id( string $proposal_id ): bool {
+	public function delete_by_proposal_id( string $proposal_id, bool $pending_only = false ): bool {
 		global $wpdb;
+
+		$where = array( 'proposal_id' => sanitize_text_field( $proposal_id ) );
+		if ( $pending_only ) {
+			$where['status'] = self::STATUS_PENDING;
+		}
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Core owns this custom governance table.
 		$deleted = $wpdb->delete(
 			$this->table_name(),
-			array( 'proposal_id' => sanitize_text_field( $proposal_id ) ),
-			array( '%s' )
+			$where,
+			array_fill( 0, count( $where ), '%s' )
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
@@ -413,47 +419,6 @@ final class Proposal_Repository {
 	}
 
 	/**
-	 * Lists pending proposals that may belong to one create guardrail bucket.
-	 *
-	 * @param string $quota_key Guardrail quota key.
-	 * @param string $ability_id Optional ability filter.
-	 * @param int    $limit Maximum rows.
-	 * @return array<int,array<string,mixed>>
-	 */
-	public function list_pending_for_guardrail( string $quota_key, string $ability_id = '', int $limit = 500 ): array {
-		global $wpdb;
-
-		$quota_key = sanitize_text_field( $quota_key );
-		if ( '' === $quota_key ) {
-			return array();
-		}
-
-		$ability_id = sanitize_text_field( $ability_id );
-		$limit      = max( 1, min( 1000, $limit ) );
-		$where      = array( 'status = %s', 'pending_quota_key = %s' );
-		$args       = array( $this->table_name(), self::STATUS_PENDING, $quota_key );
-
-		if ( '' !== $ability_id ) {
-			$where[] = 'ability_id = %s';
-			$args[]  = $ability_id;
-		}
-
-		$args[]  = $limit;
-
-		// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- SQL uses fixed clauses, generated placeholders, and Core's custom governance table.
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				'SELECT proposal_id, ability_id, status, title, summary, input_json, preview_json, caller_json, created_by, created_at, updated_at FROM %i WHERE ' . $this->join_where_clauses( $where ) . ' ORDER BY id DESC LIMIT %d',
-				...$args
-			),
-			ARRAY_A
-		);
-		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-
-		return array_map( array( $this, 'normalize_row' ), is_array( $rows ) ? $rows : array() );
-	}
-
-	/**
 	 * Lists pending proposal summaries for guardrail checks.
 	 *
 	 * This omits input_json and preview_json because duplicate and quota checks
@@ -462,9 +427,9 @@ final class Proposal_Repository {
 	 * @param string $quota_key Pending quota key.
 	 * @param string $ability_id Optional ability id.
 	 * @param int    $limit Limit.
-	 * @return array<int,array<string,mixed>>
+	 * @return array<int,array<string,mixed>>|\WP_Error
 	 */
-	public function list_pending_guardrail_summaries( string $quota_key, string $ability_id = '', int $limit = 500 ): array {
+	public function list_pending_guardrail_summaries( string $quota_key, string $ability_id = '', int $limit = 500 ) {
 		global $wpdb;
 
 		$quota_key = sanitize_text_field( $quota_key );
@@ -494,7 +459,11 @@ final class Proposal_Repository {
 		);
 		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
-		return array_map( array( $this, 'normalize_row' ), is_array( $rows ) ? $rows : array() );
+		if ( ! is_array( $rows ) || '' !== ( $wpdb->last_error ?? '' ) ) {
+			return new \WP_Error( 'npcink_governance_core_evidence_query_failed', __( 'Governance evidence could not be verified.', 'npcink-governance-core' ), array( 'status' => 503 ) );
+		}
+
+		return array_map( array( $this, 'normalize_row' ), $rows );
 	}
 
 	/**
@@ -1113,7 +1082,7 @@ final class Proposal_Repository {
 		if ( is_array( $value ) ) {
 			$clean = array();
 			foreach ( $value as $key => $item ) {
-				$clean_key = is_int( $key ) ? $key : $this->sanitize_block_payload_key( (string) $key );
+				$clean_key = is_int( $key ) ? $key : self::sanitize_block_payload_key( (string) $key );
 				if ( '' === $clean_key ) {
 					continue;
 				}
@@ -1138,12 +1107,29 @@ final class Proposal_Repository {
 	}
 
 	/**
+	 * Reject aliases before review instead of letting persistence rename keys.
+	 *
+	 * @param array<mixed> $payload Draft block payload.
+	 */
+	public static function has_stable_block_keys( array $payload ): bool {
+		foreach ( $payload as $key => $value ) {
+			if ( is_string( $key ) && ( '' === $key || self::sanitize_block_payload_key( $key ) !== $key ) ) {
+				return false;
+			}
+			if ( is_array( $value ) && ! self::has_stable_block_keys( $value ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
 	 * Sanitizes a Gutenberg block object key while preserving camelCase.
 	 *
 	 * @param string $key Raw key.
 	 * @return string
 	 */
-	private function sanitize_block_payload_key( string $key ): string {
+	private static function sanitize_block_payload_key( string $key ): string {
 		$key = preg_replace( '/[^A-Za-z0-9_-]/', '', $key );
 
 		return is_string( $key ) ? $key : '';

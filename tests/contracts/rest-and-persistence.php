@@ -212,7 +212,7 @@ npcink_governance_core_assert( false !== strpos( $proposal_repository, 'STATUS_E
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'list_stale_pending' ), 'Proposal repository can list stale pending proposals.' );
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'list_recent_summaries' ), 'Proposal repository supports payload-light proposal lists.' );
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'payload_included' ), 'Proposal repository marks payload-light list rows.' );
-npcink_governance_core_assert( false !== strpos( $proposal_repository, 'list_pending_for_guardrail' ), 'Proposal repository can list pending proposals for create guardrails.' );
+npcink_governance_core_assert( false !== strpos( $proposal_service, '$this->proposals->list_pending_guardrail_summaries(' ), 'Proposal creation uses the lightweight pending guardrail query.' );
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'list_pending_guardrail_summaries' ), 'Proposal repository supports payload-light pending guardrail checks.' );
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'SELECT proposal_id, ability_id, status, caller_json, created_by, created_at, updated_at' ), 'Pending guardrail summary query omits large input and preview payloads.' );
 npcink_governance_core_assert( false !== strpos( $proposal_repository, 'pending_quota_key' ), 'Proposal repository stores indexed pending quota keys.' );
@@ -251,7 +251,6 @@ npcink_governance_core_assert( false !== strpos( $proposal_service, 'MAX_PROPOSA
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'validate_proposal_payload_size' ), 'Proposal service validates direct proposal payload size before persistence.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'npcink_governance_core_proposal_payload_too_large' ), 'Proposal service uses a stable oversized direct proposal payload error.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'proposal_intake_classification' ) && false !== strpos( $proposal_service, "'operation_classification'" ), 'Proposal service persists operation classification evidence on proposal intake.' );
-npcink_governance_core_assert( false !== strpos( $proposal_service, "'implementation_posture'" ), 'Proposal service stores implementation posture in the proposal ability contract fingerprint.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'npcink_governance_core_proposal_classification_rejected' ), 'Proposal service rejects non-Core proposal classification evidence.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'proposal.policy_evaluated' ), 'Proposal service records policy evaluation audit event.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'proposal.auto_approved' ), 'Proposal service records auto approval audit event.' );
@@ -272,7 +271,7 @@ npcink_governance_core_assert( false !== strpos( $proposal_service, 'proposal.ex
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'npcink_governance_core_execution_record_already_recorded' ), 'Proposal service rejects duplicate terminal execution records.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'npcink_governance_core_execution_record_preflight_missing' ), 'Proposal service requires execution records to bind to preflight.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'npcink_governance_core_execution_record_preflight_expired' ), 'Proposal service rejects expired preflight handoffs.' );
-npcink_governance_core_assert( false !== strpos( $proposal_service, 'is_preflight_handoff_expired' ), 'Proposal service checks preflight handoff expiry before recording execution.' );
+npcink_governance_core_assert( 2 === substr_count( $proposal_service, 'Handoff_Evidence::read' ) && false !== strpos( $commit_preflight_service, 'Handoff_Evidence::read' ), 'Preflight, receipt reads and recording share proposal-wide evidence.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'npcink_governance_core_execution_record_audit_failed' ), 'Proposal service fails closed when execution record audit fails.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'PENDING_TTL_SECONDS' ), 'Proposal service defines a pending review TTL.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'PENDING_QUOTA_PER_APP' ), 'Proposal service defines an app pending proposal quota.' );
@@ -282,7 +281,7 @@ npcink_governance_core_assert( false !== strpos( $proposal_service, 'core_guardr
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'core_policy' ), 'Proposal service stores non-secret policy decision metadata.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'npcink_governance_core_policy_decision_audit_failed' ), 'Proposal service fails closed when policy decision audit fails.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'deduplicated' ), 'Proposal service returns existing pending duplicates.' );
-npcink_governance_core_assert( false !== strpos( $proposal_service, '$full_duplicate = $this->proposals->find' ), 'Proposal service reloads full proposal payloads before returning pending duplicates.' );
+npcink_governance_core_assert( false !== strpos( $proposal_service, '$duplicate = $this->proposals->find_checked' ), 'Proposal service reloads full proposal payloads before returning pending duplicates.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'stable_input_hash' ), 'Proposal service hashes proposal input after ability-aware persistence sanitization.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, '$this->proposals->sanitize_input_for_ability' ), 'Proposal service input hashes match repository persistence sanitization.' );
 npcink_governance_core_assert( false !== strpos( $proposal_service, 'proposal.listed' ), 'Proposal service records proposal.listed audit event.' );
@@ -313,13 +312,15 @@ npcink_governance_core_assert( false !== strpos( $commit_preflight_service, 'app
 npcink_governance_core_assert( false !== strpos( $commit_preflight_service, 'approved_preview_hash' ), 'Commit preflight binds approval context to approved preview hash.' );
 npcink_governance_core_assert( false !== strpos( $commit_preflight_service, 'policy_version' ), 'Commit preflight returns a policy version for Adapter binding.' );
 npcink_governance_core_assert( false !== strpos( $commit_preflight_service, 'PREFLIGHT_TTL_SECONDS' ), 'Commit preflight declares a bounded handoff TTL.' );
-npcink_governance_core_assert( false !== strpos( $commit_preflight_service, 'ability_contract_fingerprint' ), 'Commit preflight fingerprints live ability contracts.' );
-npcink_governance_core_assert( false !== strpos( $commit_preflight_service, "'requires_approval'" ), 'Commit preflight contract includes approval requirement drift.' );
-npcink_governance_core_assert( false !== strpos( $commit_preflight_service, "'governance_mode'" ), 'Commit preflight contract includes governance mode drift.' );
-npcink_governance_core_assert( false !== strpos( $commit_preflight_service, "'execution_surface'" ), 'Commit preflight contract includes execution surface drift.' );
-npcink_governance_core_assert( false !== strpos( $commit_preflight_service, "'required_scopes'" ), 'Commit preflight contract includes required scope drift.' );
-npcink_governance_core_assert( false !== strpos( $commit_preflight_service, "'implementation_posture'" ), 'Commit preflight contract includes implementation posture drift.' );
-npcink_governance_core_assert( false !== strpos( $commit_preflight_service, "'input_schema'" ), 'Commit preflight contract includes input schema drift.' );
+$binding = npcink_governance_core_read( $root . '/includes/Governance/Governance_Binding.php' );
+npcink_governance_core_assert( false !== strpos( $proposal_service, 'Governance_Binding::ability_contract_hash' ) && 2 === substr_count( $commit_preflight_service, 'Governance_Binding::ability_contract_hash' ), 'Approval and both preflight paths share the ability contract.' );
+npcink_governance_core_assert( false !== strpos( $binding, 'ability_contract_fingerprint' ), 'Commit preflight fingerprints live ability contracts.' );
+npcink_governance_core_assert( false !== strpos( $binding, "'requires_approval'" ), 'Commit preflight contract includes approval requirement drift.' );
+npcink_governance_core_assert( false !== strpos( $binding, "'governance_mode'" ), 'Commit preflight contract includes governance mode drift.' );
+npcink_governance_core_assert( false !== strpos( $binding, "'execution_surface'" ), 'Commit preflight contract includes execution surface drift.' );
+npcink_governance_core_assert( false !== strpos( $binding, "'required_scopes'" ), 'Commit preflight contract includes required scope drift.' );
+npcink_governance_core_assert( false !== strpos( $binding, "'implementation_posture'" ), 'Proposal and preflight fingerprint includes implementation posture drift.' );
+npcink_governance_core_assert( false !== strpos( $binding, "'input_schema'" ), 'Commit preflight contract includes input schema drift.' );
 npcink_governance_core_assert( false !== strpos( $commit_preflight_service, 'signed_client_context' ), 'Commit preflight binds signed Adapter client fingerprint when present.' );
 npcink_governance_core_assert( false !== strpos( $commit_preflight_service, 'site_binding_context' ), 'Commit preflight has a site binding helper.' );
 npcink_governance_core_assert( false !== strpos( $commit_preflight_service, "function_exists( 'site_url' ) ? site_url() : ''" ), 'Commit preflight binds site_url.' );

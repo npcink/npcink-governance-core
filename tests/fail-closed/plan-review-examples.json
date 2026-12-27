@@ -1,0 +1,428 @@
+{
+    "media_optimization": {
+        "artifact_type": "media_optimization_plan",
+        "version": 1,
+        "optimization_goal": "image_seo_and_webp",
+        "attachment_id": 1493,
+        "derivative_preview": {
+            "before": {
+                "mime_type": "image/png",
+                "size_bytes": 900000
+            },
+            "after": {
+                "mime_type": "image/webp",
+                "size_bytes": 210000
+            }
+        },
+        "metadata_preview": {
+            "before": {
+                "alt": ""
+            },
+            "after": {
+                "alt": "AI generated product image"
+            }
+        },
+        "final_write_path": "core_batch_proposal_required",
+        "direct_wordpress_write": false
+    },
+    "media_adoption_enhancement": {
+        "artifact_type": "media_adoption_enhancement_plan",
+        "version": 1,
+        "post_id": 8842,
+        "attach_to_post_id": 8842,
+        "source_url": "https://images.example.test/generated-dashboard.png",
+        "old_url": "https://example.test/wp-content/uploads/2026/06/old-dashboard.png",
+        "action_count": 3,
+        "reference_repair": {
+            "post_id": 8842,
+            "old_url": "https://example.test/wp-content/uploads/2026/06/old-dashboard.png"
+        },
+        "final_write_path": "core_batch_proposal_required",
+        "direct_wordpress_write": false
+    },
+    "media_rename": {
+        "artifact_type": "media_rename_plan",
+        "version": 1,
+        "attachment_id": 1493,
+        "preview": {
+            "before": {
+                "relative_file": "2026/05/old-name.webp",
+                "file_basename": "old-name.webp",
+                "mime_type": "image/webp",
+                "content_hashes": {
+                    "md5": "1d7ea1565313df58fa0769e93e5310df",
+                    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+            },
+            "after_suggestion": {
+                "relative_file": "2026/05/1d7ea1565313df58fa0769e93e5310df.webp",
+                "file_basename": "1d7ea1565313df58fa0769e93e5310df.webp",
+                "mime_type": "image/webp"
+            }
+        },
+        "final_write_path": "core_proposal_required",
+        "direct_wordpress_write": false
+    },
+    "article_optimization": {
+        "artifact_type": "article_optimization_apply_plan",
+        "version": 1,
+        "post_id": 8,
+        "source_recipe_ref": "article-optimization",
+        "safe_apply_supported": [
+            "update_excerpt"
+        ],
+        "advisory_sections": [],
+        "final_write_path": "core_proposal_required",
+        "direct_wordpress_write": false
+    },
+    "article_block": {
+        "artifact_type": "article_block_plan",
+        "version": 1,
+        "article_template": "comparison-review",
+        "responsive_profile": "article_standard",
+        "media_strategy": "existing_media_url",
+        "block_count": 5,
+        "action_count": 2,
+        "editorial_quality": {
+            "pattern_version": "1.0",
+            "uses_native_blocks": true,
+            "has_takeaways": true,
+            "has_faq": true,
+            "has_comparison_columns": true,
+            "custom_css_required": false
+        },
+        "responsive_quality": {
+            "responsive_profile": "article_standard",
+            "uses_core_responsive_blocks": true,
+            "uses_mobile_stack": true,
+            "has_responsive_media": true,
+            "max_columns_per_row": 2,
+            "custom_css_required": false
+        },
+        "final_write_path": "core_batch_proposal_required",
+        "direct_wordpress_write": false
+    },
+    "pattern_page": {
+        "artifact_type": "pattern_page_plan",
+        "version": 1,
+        "pattern_id": "openai-style-landing",
+        "style_preset": "minimal-dark-light",
+        "block_count": 3,
+        "action_count": 2,
+        "allowed_classes": [
+            "npcink-ai-page",
+            "npcink-ai-hero",
+            "npcink-ai-title",
+            "npcink-ai-lede"
+        ],
+        "final_write_path": "core_batch_proposal_required",
+        "direct_wordpress_write": false
+    },
+    "block_theme_site": {
+        "artifact_type": "block_theme_site_plan",
+        "version": 1,
+        "intent": "add_breadcrumbs",
+        "layout_profile": "",
+        "active_theme": {
+            "name": "Twenty Twenty-Five",
+            "stylesheet": "twentytwentyfive"
+        },
+        "affected_templates": [
+            "single"
+        ],
+        "template_layout_contract": [],
+        "block_count": 2,
+        "action_count": 1,
+        "file_template_write_mode": "create_wp_template_override",
+        "final_write_path": "core_batch_proposal_required",
+        "direct_wordpress_write": false
+    },
+    "block_theme_layout": {
+        "artifact_type": "block_theme_site_plan",
+        "version": 1,
+        "intent": "customize_template_layout",
+        "layout_profile": "article_standard",
+        "active_theme": {
+            "name": "Twenty Twenty-Five",
+            "stylesheet": "twentytwentyfive"
+        },
+        "affected_templates": [
+            "single"
+        ],
+        "template_layout_contract": {
+            "catalog_id": "gutenberg_native_v1",
+            "catalog_version": "1.0",
+            "compiler_version": "block_theme_profile_compiler@0.3",
+            "forbidden_policy_version": "block_theme_safe_core_blocks@0.2",
+            "surface": "template",
+            "intent": "customize_template_layout",
+            "placement_model": "bounded_template_layout_profile",
+            "accepted_profiles": [
+                "article_standard",
+                "page_standard",
+                "homepage_landing"
+            ],
+            "accepted_profile_versions": [
+                "article_standard@0.4",
+                "page_standard@0.2",
+                "homepage_landing@0.3"
+            ],
+            "forbidden_outputs": [
+                "raw_template_html",
+                "core/html",
+                "core/freeform",
+                "non_core_blocks",
+                "custom_css",
+                "theme_json",
+                "global_styles",
+                "navigation_write",
+                "template_part_write"
+            ],
+            "contract_status": "pass",
+            "violation_codes": [],
+            "profiles": [
+                {
+                    "slug": "single",
+                    "layout_profile": "article_standard",
+                    "profile_id": "article_standard@0.4",
+                    "profile_version": "article_standard@0.4",
+                    "compiler_version": "block_theme_profile_compiler@0.3",
+                    "operation": "replace_template_layout_with_preserved_template_parts",
+                    "profile_allowed": true,
+                    "modules": [
+                        "header",
+                        "breadcrumbs",
+                        "post_title",
+                        "author_date",
+                        "post_categories",
+                        "featured_image",
+                        "post_content",
+                        "post_tags",
+                        "post_navigation",
+                        "comments",
+                        "related_posts",
+                        "footer"
+                    ],
+                    "sections": [
+                        "header",
+                        "breadcrumbs",
+                        "post_title",
+                        "author_date",
+                        "post_categories",
+                        "featured_image",
+                        "post_content",
+                        "post_tags",
+                        "post_navigation",
+                        "comments",
+                        "related_posts",
+                        "footer"
+                    ],
+                    "allowed_blocks": [
+                        "core/template-part",
+                        "core/group",
+                        "core/heading",
+                        "core/paragraph",
+                        "core/post-title",
+                        "core/post-author-name",
+                        "core/post-date",
+                        "core/post-featured-image",
+                        "core/post-terms",
+                        "core/post-navigation-link",
+                        "core/comments",
+                        "core/post-content",
+                        "core/latest-posts"
+                    ],
+                    "forbidden_outputs": [
+                        "raw_template_html",
+                        "core/html",
+                        "core/freeform",
+                        "non_core_blocks",
+                        "custom_css",
+                        "theme_json",
+                        "global_styles",
+                        "navigation_write",
+                        "template_part_write"
+                    ]
+                }
+            ]
+        },
+        "block_count": 2,
+        "action_count": 1,
+        "file_template_write_mode": "create_wp_template_override",
+        "final_write_path": "core_batch_proposal_required",
+        "direct_wordpress_write": false
+    },
+    "block_theme_homepage_layout": {
+        "artifact_type": "block_theme_site_plan",
+        "version": 1,
+        "intent": "customize_template_layout",
+        "layout_profile": "homepage_landing",
+        "active_theme": {
+            "name": "Twenty Twenty-Five",
+            "stylesheet": "twentytwentyfive"
+        },
+        "affected_templates": [
+            "front-page"
+        ],
+        "template_layout_contract": {
+            "catalog_id": "gutenberg_native_v1",
+            "catalog_version": "1.0",
+            "compiler_version": "block_theme_profile_compiler@0.3",
+            "forbidden_policy_version": "block_theme_safe_core_blocks@0.2",
+            "surface": "template",
+            "intent": "customize_template_layout",
+            "placement_model": "bounded_template_layout_profile",
+            "accepted_profiles": [
+                "article_standard",
+                "page_standard",
+                "homepage_landing"
+            ],
+            "accepted_profile_versions": [
+                "article_standard@0.4",
+                "page_standard@0.2",
+                "homepage_landing@0.3"
+            ],
+            "forbidden_outputs": [
+                "raw_template_html",
+                "core/html",
+                "core/freeform",
+                "non_core_blocks",
+                "custom_css",
+                "theme_json",
+                "global_styles",
+                "navigation_write",
+                "template_part_write"
+            ],
+            "contract_status": "pass",
+            "violation_codes": [],
+            "profiles": [
+                {
+                    "slug": "front-page",
+                    "layout_profile": "homepage_landing",
+                    "profile_id": "homepage_landing@0.3",
+                    "profile_version": "homepage_landing@0.3",
+                    "compiler_version": "block_theme_profile_compiler@0.3",
+                    "operation": "replace_template_layout_with_preserved_template_parts",
+                    "profile_allowed": true,
+                    "modules": [
+                        "header",
+                        "hero",
+                        "entry_columns",
+                        "primary_cta",
+                        "latest_posts",
+                        "category_links",
+                        "final_cta",
+                        "footer"
+                    ],
+                    "sections": [
+                        "header",
+                        "hero",
+                        "entry_columns",
+                        "primary_cta",
+                        "latest_posts",
+                        "category_links",
+                        "final_cta",
+                        "footer"
+                    ],
+                    "allowed_blocks": [
+                        "core/template-part",
+                        "core/group",
+                        "core/heading",
+                        "core/paragraph",
+                        "core/buttons",
+                        "core/button",
+                        "core/columns",
+                        "core/column",
+                        "core/latest-posts",
+                        "core/categories",
+                        "core/separator",
+                        "core/spacer"
+                    ],
+                    "forbidden_outputs": [
+                        "raw_template_html",
+                        "core/html",
+                        "core/freeform",
+                        "non_core_blocks",
+                        "custom_css",
+                        "theme_json",
+                        "global_styles",
+                        "navigation_write",
+                        "template_part_write"
+                    ]
+                }
+            ]
+        },
+        "block_count": 2,
+        "action_count": 1,
+        "file_template_write_mode": "create_wp_template_override",
+        "final_write_path": "core_batch_proposal_required",
+        "direct_wordpress_write": false
+    },
+    "content_metadata_apply": {
+        "artifact_type": "content_metadata_apply_plan",
+        "version": 1,
+        "post_id": 1493,
+        "accepted_choices": {
+            "excerpt_selected": true,
+            "category_ids": [
+                31
+            ],
+            "tag_ids": [
+                41,
+                42
+            ],
+            "new_term_policy": "manual_review_only_no_create_term_action"
+        },
+        "evidence_refs": [
+            {
+                "id": "target-post",
+                "type": "target_post",
+                "post_id": 1493
+            }
+        ],
+        "classification_evidence": {
+            "classification": "core_proposal_required",
+            "reason": "content_metadata_apply_plan_uses_core_review",
+            "decision_envelope": {
+                "decision_version": "operation-classification-v1",
+                "classification": "core_proposal_required",
+                "reasons": [
+                    "reviewed_metadata_apply_plan"
+                ],
+                "risk_factors": [
+                    "batch_or_multi_action_metadata_apply"
+                ],
+                "required_evidence": [
+                    "target_ability_id",
+                    "before_after_or_dry_run_evidence"
+                ],
+                "request_source": "external_adapter",
+                "actor_presence": "delegated",
+                "preview_completeness": "sufficient",
+                "scope": "one_object",
+                "reversibility": "easy_undo",
+                "operation_kind": "batch_plan",
+                "writes_wordpress_state": true
+            }
+        },
+        "new_term_candidate_count": 1,
+        "final_write_path": "core_batch_proposal_required",
+        "direct_wordpress_write": false
+    },
+    "article_audio_adoption": {
+        "artifact_type": "article_audio_adoption_plan.v1",
+        "post_id": 8,
+        "audio_kind": "narration",
+        "audio_url": "https://example.test/clip.mp3",
+        "audio_title": "",
+        "duration_seconds": 5.2,
+        "provider": "",
+        "model": "",
+        "trace_id": "",
+        "import_media": true,
+        "media_file_name": "",
+        "storage_mode": "wordpress_media_library",
+        "final_write_path": "core_proposal_required",
+        "direct_wordpress_write": false
+    }
+}

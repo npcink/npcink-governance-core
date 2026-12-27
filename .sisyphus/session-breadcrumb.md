@@ -5,21 +5,6 @@ bounded: when it holds more than 10 session entries, move the oldest
 entries into `.sisyphus/archive/<session-month>.md` at closeout.
 Older history: `.sisyphus/archive/`.
 
-# 2026-10-17 - 16:52 follow-up: coverage intact, no new scan advancement
-
-- **Adapter**: API08:52:47Z still no0.4.3 offering; public info/package0.4.3.
-- **Fresh read-only**: stable1999/1999, no gap/chunk/embedding absence. Cursor
-  ID588/status08:10:45/total8458 unchanged; next08:47:21Z now320s overdue,
-  no newer sync run/active task.50 public keys at/before cursor,1949 beyond.
-- **Limits**: prior callback progress real; full pass/direct natural-trigger
-  source unproved, no callback-failure diagnosis. Generated access_log off,
-  old error logs/null source fields. No trigger/logging/automation/message.
-- **Preserve**: Addon new upstream41a78454 (#286) stays owner-held; site3e650d1b.
-  All original refs/resources/tags/RC2 retained. Append in existing channel/
-  reconciliation report+JSON, plan/breadcrumb/archive; local weekly batching.
-  Core gates55/207, metadata, JSON/links/breadcrumb/diff passed; original
-  refs/resources/tags, sibling HEAD/status and fixedRC2 unchanged at recheck.
-
 # 2026-10-17 - Two scan-checkpoint docs commits published via PR184
 
 - **Published**: 7fa4c33/75466f6, seven docs/evidence files; #184 squash a0d26847,
@@ -146,3 +131,45 @@ Older history: `.sisyphus/archive/`.
 - Local tests, static analysis, WP.org guard and isolated view fixtures passed.
   Pending: coordinated development-site switch and authenticated PC acceptance.
   Revert the admin change as a unit, never replay a proposal.
+
+# 2026-12-26 - Architecture before further UI or resident rollout
+
+- #208 is merged (`394f89c`), not resident acceptance. Defer layout and
+  shared-site switching. See the Phase 0 boundary document's architecture-first
+  decision. Check receipt evidence, then migrate the live media replacement
+  producer path before generalizing. No runtime or data changes in this note.
+- Step 1: archive `7b8444b`, unified issuance/receipt evidence, conflict and
+  provisional replay tests passed locally. No schema, deployment or UI change.
+- Step 2: `07f622d` archives the split; pair with Toolkit `7b8b787` first.
+  Standalone and paired fault tests passed. Step 3 matched 22 advertised IDs;
+  three-repo clean matrix passed (Core `c7b370e`). Live usage and WP pending.
+- Step 4 archive `4473753`: nine review projections now use Toolkit `6722c5f`.
+  11 projection comparisons passed. Multi-action rename remains blocked.
+- Step 5 archive `2fd8704`: paired with Toolkit `54847bc`, preserve dotted
+  scope hints and share approval bindings. 31 fixture hashes unchanged.
+- Step 6 archive `b2b0070`: pair with Toolbox `59f64ca4` first. All four old
+  review sections matched; ordinary and batch producer samples created one
+  proposal each in stub storage. Dedicated safety validation stays in Core.
+- Step 7 archive `c76b1a5`: reuse deletion review for summary and bounded
+  audit; both branch fixtures stayed pending and matched former outputs.
+- Step 8 archives `7e5d67d` / `bb4a747`: install Toolkit `622edfb` before
+  Core. Draft article and page choices now come from the provider. Reject
+  self-listed classes and storage key aliases; no changes to older records.
+- Post-step 8: Phase 0 inventory supersedes automatic theme-map migration.
+  Seven Toolbox request builders, not proof of live use. Prioritize failed
+  pending-query handling before six private helper removals. No runtime edits.
+- `c14927d` closes both failed pending reads. Removed six private helpers and
+  the obsolete full reader after `4e4240d`. Core tests and PHPStan passed.
+  Toolbox now `8ee4ebe8`; keep Toolkit `622edfb`. Independent review before
+  protected merge, then 119; no more speculative migration or UI work.
+- Review of `0e62c22` stopped publication. Require server creation evidence
+  for new replacement handoffs, unique provisional insert before reads, only
+  roll back new pending rows, propagate interrupted plan queries. Standalone
+  and paired fault tests, Core test:all and PHPStan passed. Re-review exact
+  diff before merge. No 119 access (SSH timeout); no runtime switch.
+- Independent recheck of `a8f3d71`: combined intake interruption and audit
+  failure now retains pre-rollback progress with HTTP 500. In-memory race
+  verifies one created and approved read, zero on failed insert, final receipt
+  accepted. Core test:all and PHPStan passed. Recheck new HEAD before merge;
+  119 home verified, not a runtime acceptance. Revert this follow-up alone
+  to `a8f3d71` only with interrupted intake held for manual reconciliation.

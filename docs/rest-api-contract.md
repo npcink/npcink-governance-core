@@ -591,6 +591,10 @@ and sanitized `input`, Core returns that proposal with HTTP `200` and
 `deduplicated=true` instead of storing another row. If the caller's pending
 proposal quota is full, Core returns
 `npcink_governance_core_pending_proposal_quota_exceeded` with HTTP `429`.
+If the pending list or duplicate detail query fails, creation stops with
+`npcink_governance_core_evidence_query_failed` (503). A duplicate that vanished
+or left pending between reads returns `npcink_governance_core_pending_proposal_changed`
+(409). Neither case inserts a proposal or returns a partial duplicate.
 For `npcink-abilities-toolkit/create-draft`, `input.content` may remain
 WordPress safe post HTML only when the input explicitly sets
 `content_format=html`; unsafe HTML is stripped before persistence. The same
@@ -876,6 +880,17 @@ Audit events:
 - `read_request.consumed` for one-time grants
 
 ## `POST /proposals/from-plan`
+
+A failed pending or duplicate query returns 503, not a successful blocked
+item. On interruption after earlier items, `processed_proposal_ids` includes
+both new and reused rows, `reused_proposal_ids` identifies the latter,
+`interrupted_index` locates the failed action, and `retry_safe=false` means
+reconcile before resubmitting. Later items are not attempted. Aggregate audit
+failure only rolls back newly inserted rows still pending at deletion time.
+If the aggregate audit also fails after an interruption, HTTP 500
+`npcink_governance_core_plan_ingest_audit_failed` retains the same four
+progress fields. Processed IDs describe work before rollback, not surviving
+rows. Check their current state before deciding whether to resubmit.
 
 Purpose: convert a read-only planning ability output into one or more Core
 proposal records. This route does not run the planning ability and does not
@@ -1512,6 +1527,17 @@ is 404; evidence query failure is 503, not absence. Never retry a write, issue
 another handoff, or infer success from the site value. No lifecycle mutation,
 new stored status, delayed POST exception, or repair job.
 
+Preflight, provisional and final POSTs consult the same proposal-wide evidence
+as GET. Duplicate handoffs, orphan results, invalid Core timestamps, changed
+input or ability and conflicting bindings stop transitions with HTTP 409
+(`npcink_governance_core_execution_evidence_inconsistent`). A provisional
+verification record is not a final receipt; a repeated provisional POST is
+blocked, but a matching final POST remains possible before expiry. The unique
+provisional event is committed before minting any verification reads. It proves
+receipt, not read issuance; the response and individual read records, not
+provisional event counters, report grants. A failed insert grants nothing;
+a lost response after insertion does not authorize reminting.
+
 ## `POST /proposals/{proposal_id}/record-execution`
 
 Purpose: record the Adapter-owned execution outcome after Core approval and
@@ -1589,3 +1615,18 @@ Commit preflight and provisional/final execution recording return HTTP 503
 audit SELECT. This is not a confirmed missing proposal (404) or an unmatched
 handoff (409). No new handoff or execution transition is authorized. Reconcile
 an uncertain write with the original evidence; do not resubmit it automatically.
+
+### Reviewed media replacement intake
+
+`build-media-replacement-plan` remains a manual-only `/proposals/from-plan`
+operation. Direct `/proposals` cannot substitute caller or preview provenance
+for plan validation. Before a new replacement handoff, the single server-written
+creation event must bind the validated planner and stored input hash. Reject
+and recreate older unissued reviews missing this evidence. Exact reference counting and temporary backup fields are
+reserved for this reviewed path. Toolkit `Support\Media_Replacement_Review`
+provides per-action facts; a missing provider or invalid facts reject intake
+(422). Core preserves `media.write` verbatim, compares the persisted input
+binding and projected rows before a new handoff, and rejects drift (409).
+Previously sanitized `mediawrite` is not a valid new grant. Rebuild an
+unissued stale review; never replay an issued operation. Existing receipt
+lookup and finalization do not require the provider or a still-live artifact.

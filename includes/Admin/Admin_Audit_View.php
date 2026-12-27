@@ -908,22 +908,6 @@ trait Admin_Audit_View {
 	}
 
 	/**
-	 * Returns whether the audit filter disclosure should open by default.
-	 *
-	 * @param array<string,mixed> $filters Audit filters.
-	 * @return bool
-	 */
-	private function has_active_audit_filters( array $filters ): bool {
-		foreach ( array( 'search', 'proposal_id', 'event_name', 'ability_id', 'app_id', 'caller_type', 'correlation_id' ) as $key ) {
-			if ( '' !== (string) ( $filters[ $key ] ?? '' ) ) {
-				return true;
-			}
-		}
-
-		return '30d' !== (string) ( $filters['time_range'] ?? '30d' ) || self::AUDIT_PAGE_SIZE !== (int) ( $filters['limit'] ?? self::AUDIT_PAGE_SIZE ) || ! empty( $filters['include_read_events'] );
-	}
-
-	/**
 	 * Returns whether the advanced activity filter disclosure should open.
 	 *
 	 * @param array<string,mixed> $filters Audit filters.

@@ -422,3 +422,427 @@ handoff shapes and delegates to Toolkit. Registration and advertised request
 shapes do not establish use of every plan. No other plan or destructive policy
 removed. No live write window: 119 candidate smoke, live execution counts,
 real adoption flow and PC acceptance outstanding. No production claim.
+
+## Architecture before presentation — 2026-12-26 (decision, not migration)
+
+This supersedes prioritizing the resident UI switch after #208. Keep its
+merged work, freeze further layout changes and defer shared-site rollout.
+Scope now: Core boundary inventory and exit gates only, in this file and
+breadcrumb. No runtime, REST, schema, policy, sibling or site changes. Verify
+against actual producers, routes and static contracts. Revert this note to
+undo planning only. Baselines inspected: Core `394f89c`, Adapter `64f7430`,
+Toolkit `3844c89`, Toolbox `8b990633` (remote-tracking snapshot).
+
+1. Establish lifecycle evidence first. Approval is a decision, not a result.
+   Distinguish no handoff, issued/unconfirmed, expired missing receipt,
+   inconsistent evidence, recorded success/failure and failed reads using
+   existing proposal/audit facts and `Proposal_Service::execution_receipt`.
+   No second status store, retry, backfill or age-based success inference.
+   Check direct proposals, plan intake and sensitive reads separately. Do not
+   expose a new bypass via the direct route or a client-supplied policy flag.
+2. First vertical migration: Toolbox `Smart_Ask_Media_Preview::propose_replacement`
+   calls Toolkit's replacement planner and sends the artifact to Adapter.
+   Adapter `Rest/Controller` skips generic batch metadata for this exact ID,
+   then forwards to Core `/proposals/from-plan`. Core `Plan_Contract_Validator`
+   calls `Media_Replacement_Plan_Contract`; `Approval_Policy_Evaluator` binds
+   manual review. These are live code paths, not permission to delete them.
+   Move artifact shape, source facts, filename and media preview semantics to
+   the owning trusted installed provider, not user-supplied evidence. Reuse
+   the existing ability and proposal contracts first. Core must independently
+   enforce admission, actor, site, exact targets/inputs, strictest risk and
+   approval, expiry, preflight and receipt binding. Missing provider, drift or
+   unsupported operations must stop, never fall back to generic approval.
+   Test direct, forwarded, stale, swapped target, missing provider, revoked,
+   replay and lost response sequences before retiring dedicated branches.
+3. Reconcile all 22 admitted planners across producers, actual clients,
+   preview consumers, execution profiles and in-flight evidence. Registration
+   is not use; absence in one site's history is not proof of dead code.
+   For each keep/migrate/retire decision use the existing removal sections.
+   Include domain-specific input persistence in Proposal_Repository, policy
+   exceptions, preflight, and historical presentation, not just the two plan
+   classes. Preserve single-target human-only trash, native-only restore and
+   permanent deletion, sensitive-read grants and attached verification reads.
+   Do not retire from-plan until the last real caller and advertised route move.
+4. Exit gate before UI: exercise an ordinary provider change without changing
+   Core domain switches, validators, persistence or preview assembly. Prove a
+   destructive operation cannot bypass human review. Demonstrate one write at
+   most per authorized attempt and zero on denial/replay, including missing
+   receipts and query faults. Run per-repo gates and Toolbox clean matrix,
+   isolated WordPress regression and rollback checks. Revert matched consumer
+   and provider versions together; preserve all outstanding evidence. Any
+   unverified path stays open, never counted as a completed migration.
+
+### Step 1 change envelope / retirement record (before implementation)
+
+Core only, proposal lifecycle, runtime baseline `394f89c`. Commit_Preflight_Service
+looks at one latest hash; Proposal_Service filters by caller correlation on
+POST (including provisional verification) but checks duplicates on GET. A
+conflicting row can thus look absent or usable. Replace these independent
+selectors with one bounded audit reader for all three paths, including orphan
+provisional/final evidence. Keep existing proposal and audit tables, expiry,
+permissions, deterministic issuance, Adapter receipt fields and GET observations.
+Inconsistent evidence must stop writes (409); storage faults remain errors.
+No domain migration, UI, sibling edits, schema, new route, retries or site writes.
+Files: governance services/reader, fail-closed fixtures, contracts and docs.
+Gate: test:all, PHPStan, drift/duplicate/late/replay and read failures; isolated
+119 smoke and Toolbox matrix before integrated closeout. Revert code as a unit,
+never erase evidence. Reopen separate selectors only for a proven distinct
+lifecycle, not for a different client.
+
+Step 1 local result: one reader now checks the persisted input and ability,
+issued handoff, provisional evidence and terminal events. Fault injection
+covers orphan, duplicate, drift, malformed expiry, late lookup, query error,
+sequential provisional replay and valid finalization. Conflicts made no
+fixture mutations. `composer test:all` (64/244 plus fault/contract suites)
+and PHPStan passed. Not a concurrency proof or an external execution test.
+
+### Step 2 change envelope / retirement record (before implementation)
+
+Core `5e02761` + Toolkit `3844c89` only. From-plan replacement currently
+reimplements the provider's Cloud_Derivative_Artifact checks and projects
+review rows in Plan_Proposal_Service. Adapter rechecks the planner before
+execution. Replace Core's per-image validation/projection with a fixed
+installed Toolkit review helper, not a caller callback. Keep Core action,
+scope, uniqueness, manual policy, exact input and preview binding. Reject
+replacement-specific direct requests and recheck before handoff. Preserve
+other adoption, history, receipt, read and trash paths. No changes to Adapter,
+Toolbox, Cloud, UI, schema, execution, files on site or public plan shape.
+Change governance intake/preflight, tests, stubs, docs. Test isolated absence,
+paired real provider, expiry, substituted targets and replay. Require both
+repo gates, matrix and isolated WP before rollout. Install Toolkit first;
+rollback Core before provider. Reopen local parsing only if installed provider
+cannot supply safe evidence; no automatic fallback.
+
+Step 2 local result: Toolkit `7b8b787` normalizes descriptors and projects
+review rows, replacing Core's descriptor, filename, transformation and expiry
+parser and preview assembly. No second live planner invocation at intake.
+Core retains the replacement envelope, ID/target binding and manual policy.
+A dot in `media.write` was being lost during action assembly; preserve the
+validated scope for this path. Unissued old malformed reviews fail closed.
+Existing issued receipts do not consult the provider. Reproduce paired test:
+`NPCINK_TEST_TOOLKIT_DIR=/absolute/toolkit php tests/fail-closed.php`.
+Without the variable CI uses fixed fixture responses, not provider validation.
+Both modes passed, including absence, direct spoof, stale evidence, switched
+target, preview drift, planner removal and one handoff on replay. No external
+write, charge, real Adapter request or production acceptance is established.
+Toolkit test:all, PHPStan and level-4 ratchet passed. Core test:all (64/244
+plus contract/fault suites) and PHPStan passed. Rollback: Core `5e02761`
+then Toolkit `3844c89`; leave proposals and audit untouched.
+
+### Step 3 source reconciliation (not usage or deletion authority)
+
+Compared Core's admitted keys with Adapter `64f7430` Supported_Plan_Abilities:
+22/22 equal. Toolkit `7b8b787` defines 18, Toolbox `d85f1171` defines four.
+Below are literal references in includes/assets, omitting `build-` and `-plan`.
+Keep all advertised routes until target profiles and outstanding receipts are
+verified. No new runtime or registry is proposed.
+
+- Toolkit `media-replacement`: Smart_Ask_Media_Preview and Adapter Controller;
+  first provider split above. `media-optimization`: Provider_Workflow_Plans_Service,
+  Controller and a distinct guarded policy. Do not treat them as equivalent.
+- Toolkit `media-reference-repair`, `media-settings-reference-repair`: Toolbox
+  admin.js names both planners and submits their IDs. `image-candidate-adoption`,
+  `article-audio-adoption`, `content-metadata-apply`: Toolbox provider service
+  plus editor references. Keep until client-level migration.
+- Toolbox `article-write`, `article-batch-write`, `article-media-batch-write`,
+  `site-knowledge-review`: Abilities and Provider_Workflow_Plans_Service;
+  editor/admin also reference the first and last. Preserve batch semantics.
+- Toolkit `media-inventory-fix`, `media-rename`, `article-optimization-apply`:
+  Workflow_Definition_Provider also references these; definitions are not runs.
+- Toolkit `content-inventory-fix`, `nonproduction-content-cleanup`,
+  `media-adoption-enhancement`, `article-block`, `pattern-page`,
+  `block-theme-site`, `media-alt-apply`, `flagged-media-removal`: no literal
+  Toolbox caller in this scan. Generic forwarding is still possible. Keep
+  especially the ALT and destructive guards. No retirement based on this scan.
+
+2026-12-26 13:27 UTC: Toolbox central `quality:matrix:run --fail-on-dirty`
+passed for Core `c7b370e`, Toolkit `7b8b787` (worktree override) and Adapter
+`64f7430`, with the paired Toolkit test path set. This is three clean local
+source gates, not a live client-to-site test. No push, merge, shared-site
+switch, model call, index job or business-data write. Pending: confirm
+isolated 119 window; use disposable fixtures only, check in-flight receipts
+before rollback and discard only authorized test resources. The remaining
+planner decisions require call and permission evidence before retirement.
+
+### Step 4 — review facts, change envelope and removal archive
+
+Before implementation: Core `ee55135` Plan_Proposal_Service assembles the same
+plan evidence independently for each action and again for the batch. Nine
+Toolkit projections mix product field selection with host write-path labels:
+media optimization, adoption enhancement, rename, article optimization,
+article blocks, pattern page, block theme, content metadata and audio adoption.
+The existing `/proposals/from-plan` route, review clients, policy evaluator,
+Adapter and stored history consume these shapes. Captured 11 old projections
+(including three theme variants) before removing the private builders.
+
+Move field selection to an installed Toolkit `7b8b787` Support helper. Reuse
+one projection per validated plan; preserve action-only contexts, redaction,
+policy, host-controlled write labels and per-action ALT evidence. No dynamic
+callback from requests. Missing provider must stop new affected intake; no
+fallback, backfill, schema, UI, execution, site or other repo changes. Files:
+plan intake, provider helper, analysis stubs, docs and tests. Verify old/new
+fixtures, missing provider, denial, single/batch, both repo gates and clean
+matrix. Upgrade Toolkit first. Roll back Core to `ee55135` before reverting
+Toolkit. Reopen host projection only for demonstrated governance requirements.
+
+Step 4 local result: Toolkit `6722c5f`, Core on `4473753`. Removed nine
+private projection functions and duplicate action/batch dispatch. The existing
+admission map now binds sections; no second allowlist. Eleven paired projection
+comparisons matched the old snapshots, including two synthetic editorial/audio
+projection inputs (not route tests). Standalone double counted one call for
+two actions plus batch; missing provider created zero proposals. Real Toolkit
+paired fault suite, both test:all and PHPStan gates and Toolkit level-4 ratchet
+passed. No live execution. Discovered a separate contract gap: Toolkit's rename
+fixture also emits a reference patch; Core intentionally accepts one rename
+only. Keep multi-action denial until execution and rollback are proven.
+
+### Step 5 — remove divergent scope handling and repeated binding code
+
+Baseline Core `cfb5a01`, Toolkit `6722c5f`. Toolkit build_plan_action and Core
+per-action AND batch assembly apply sanitize_key to dotted scope evidence,
+while replacement has a special repair loop. Use text-preserving scope values
+from the planner; validate supplied lists before creating any proposals and
+reuse once in batch. Scope hints never grant authority. Remove the special
+repair loop only after checking replacement and ordinary cases. Separately,
+Proposal_Service and Commit_Preflight_Service have byte-identical ability
+fingerprints and share identical canonicalization with Read_Request_Service.
+Consolidate these methods in one pure helper; preserve persisted values,
+read grant semantics and the distinct order-sensitive Adapter handoff hash.
+No change to risk, routes, UI, schema, execution, site or other repositories.
+Gate: compare existing capability bindings, malformed scopes, unchanged read,
+replay, destructive and paired gates, matrix. Revert both code changes as a
+pair; don't rewrite old records. Reopen separate logic only for distinct
+contract semantics.
+
+Step 5 local result (2026-12-26): Core `4b80146` (Step 4 code `cfb5a01`),
+Toolkit `54847bc`, unchanged Adapter `64f7430`. All 31 fixture ability hashes
+matched both previous producers. Eight malformed second-action scope inputs
+returned 422 with zero proposals. Single, batch and replacement scope tests
+passed. Replaying a Toolkit planner test output (rename + patch-post-content)
+returned `npcink_governance_core_media_rename_actions_missing` with zero rows;
+this is not a site capture. Both plugin autoloaders resolved the new classes.
+22 admitted IDs still match Adapter declarations, not proof of actual usage.
+Standalone and paired fault tests, PHPStan in both changed repos, Toolkit
+ratchet and clean three-repo Toolbox matrix (`test:all`) passed. No live
+writes, paid calls, WordPress smoke, GitHub publication or deployment.
+Roll back Steps 4–5 to Core `ee55135` first, then Toolkit `7b8b787`.
+Next: trace Toolbox article and knowledge review consumers and the remaining
+media summaries, specialized validators and persisted fields. Do not remove
+admission checks or start UI work before the architecture exit gate above.
+
+### Step 6 — Toolbox review fields (pre-change envelope)
+
+Core `8d35368` assembles four Toolbox sections in Plan_Proposal_Service after
+Plan_Contract_Validator admission. Toolbox `8b990633` still registers and builds
+all four; Adapter advertises them and Admin_Proposal_Detail_View consumes
+stored article evidence. Keep those shapes and routes. Replace the four host
+builders with a single projection on the installed Provider_Workflow_Plans_Service;
+no request callbacks or generic fallback. Core supplies and enforces limits,
+write posture, sanitization, validation and approval. Fail before persistence
+when unavailable. Compare all four old snapshots and producer fixtures, check
+missing provider and both standalone/paired gates, run clean four-repo matrix.
+Scope: provider, plan intake, analysis stub, tests and docs only. No UI, data,
+authorization, runtime, Adapter, Toolkit, Cloud or site changes. Install Toolbox
+first; roll back Core first to the above baseline. Reopen host field selection
+only for proven governance requirements, not for missing installations.
+
+Step 6 local result: Core `0025cb4`, Toolbox `59f64ca4`, Toolkit `54847bc`,
+Adapter `64f7430` passed the clean four-repo matrix. All four snapshots match
+including key order. Two Toolbox producer test outputs (single and two-article
+batch) each created one stub proposal. Missing projector: 409, zero rows.
+Core and Toolbox PHPStan passed. Toolbox origin advanced to `51bde9e2` during
+checks; results are for the pinned candidate only, not the new upstream tree.
+
+### Step 7 — one bounded deletion description (before implementation)
+
+Core `0025cb4`: flagged_media_removal_preview currently scans validated actions
+three times: review, batch summary and plan_ingested audit. Reuse the one
+host-created review context for the latter two; no submitted preview override.
+Keep description-only audit, separate backup and no-backup proof, manual
+approval and independent preflight checks. No change to public fields, policy,
+providers, storage, execution, translations, UI or live data. Scope: plan
+service, shared test fixture, static and fault cases. Compare both branches
+with and without references, check pending and audit redaction, run Core gates
+and matrix. Revert this Core change alone on drift. Reopen separate extraction
+only if a consumer requires independently sourced evidence.
+
+Step 7 local result: Core `2032256`, Toolbox `59f64ca4`, Toolkit `54847bc`,
+Adapter `64f7430` passed the clean four-repo matrix again. One deletion
+projection instead of three. Both proof branches with zero or two reference
+patches matched all 12 old preview, summary and audit outputs. Intake with
+one reference patch created a single pending record per branch; the audit
+description contained exactly the six expected fields. No external execution.
+Core test:all and PHPStan passed. Additional local producer replay with stub
+WordPress services: one pending row each for article, batch, media batch and
+site knowledge; the knowledge proposal remained not ready. These are service
+calls, not Adapter HTTP, live Cloud, actual writes or site acceptance.
+
+For Steps 6–7 revert Core to `8d35368` before reverting Toolbox to `8b990633`
+(candidate baselines only, never reset shared branches). Reconcile Toolbox
+upstream and rerun before publication. Remaining: optimization summary,
+provider-specific validators, storage, caller/receipt checks and isolated WP
+acceptance. No PR, deployment, resident switch or layout changes here.
+
+### Step 8 — draft block contracts (before implementation)
+
+Core `89ab6dd`, Toolkit `54847bc`. Both planners still emit two-action draft
+plans and both producer fixtures created one pending stub proposal. Core's
+article and pattern validators duplicate the schema/producer choices and accept
+a nested class list supplied by the requester as authority: adding rogue-class
+to the block and allowed_classes passed validation. Replace host template,
+style, editorial quality and class selection with the installed Toolkit's
+pure draft block contract. Reuse its constants in schemas and producers. A
+submitted class list may narrow the producer list, never expand it. No provider
+or unknown outcome: deny before persistence. Core retains artifact, batch,
+direct-write, actor, target, type/status, action sequence, output binding,
+dry-run and approval checks, localized rejection codes and audit. Scope: these
+two validators, provider, traits, schema sources, stubs, docs and tests. No
+UI, routes, data, execution, site, Toolbox or Adapter changes. Verify valid
+producer replay and prior errors, nested and self-listed classes, missing
+provider, independent host denials, PHPStan/ratchet and clean four-repo matrix.
+Install Toolkit first; revert Core then Toolkit only with affected intake
+paused if the old acceptance flaw would return. Reopen on real contract drift.
+
+Step 8 scope addendum before host edits: on `7e5d67d` a fixture containing
+attrs.class.Name alongside className passed and stored the former as className.
+Use Proposal_Repository's existing block-key canonicalization to reject unstable
+keys in reviewed draft blocks before projection. No changes to stored data or
+normalization behavior. Check alias rejection before insert and producer parity.
+
+Step 8 local result: Core `46e38ff` with Toolkit `622edfb` (contract
+`de0c59c`), Toolbox `59f64ca4` and Adapter `64f7430` passed the clean four-repo
+matrix. First run stopped Toolkit at its article trait ceiling; used qualified
+references without raising the ceiling, pinned the smaller page trait and new
+contract, reran all four. Both PHPStan checks and Toolkit level 4 ratchet passed.
+The two generated test envelopes matched pre-change bytes; one pending stub
+proposal each. Sixteen mutated producer cases (target/status/direct write/order/
+reference/alias/quality or style/classes) denied with zero proposal rows. The
+self-declared class regression now rejects, as does a missing contract. In a
+temporary provider-only simulation a new test template changed from denial to
+one pending record with identical Core code; not an actual new template or
+live integration. Structured className checks are not HTML validation.
+
+No WP smoke, live execution, paid call, index, deployment or PR. This is not
+architecture acceptance. Next compare the duplicated theme layout version map
+against production of profile rows; leave forbidden output policy, compiler
+compatibility, write targets and bounds independently enforced. Reconcile
+Toolbox upstream before publishing. Rollback baselines: Core `89ab6dd`, then
+Toolkit `54847bc`, with affected intake suspended as above.
+
+## Post-step 8 decision — stop automatic plan-by-plan migration
+
+This supersedes the proposed theme-map follow-up above. Baselines: Core
+`286fc22`, Toolkit `622edfb`, Toolbox `59f64ca4`, Adapter `64f7430`. Source
+inventory only; no runtime deletion, rollout or usage measurement.
+
+### Which tasks warrant Core work?
+
+- **Keep** one decision and audit trail for delegated changes: caller, target,
+  scope, input, expiry, duplicate/quota checks, approval or rejection, preflight,
+  external execution and receipt lookup/recording. Approval is not execution.
+  Keep separate read authorization, revocation, capabilities, application
+  credentials and rate limits. Manual and guarded policies remain; development
+  allow-all requires its explicit constant, not an internal-stage default.
+- **Reuse** WordPress editor state and manual save for suggested content, not
+  another Core publishing workflow. A local consent audit is not transferable
+  write permission. Keep the existing review, records and settings tabs; audit
+  details and keys are secondary. Keep bounded bulk rejection, archive/reopen,
+  history retention/cleanup and multisite storage. No new dashboard.
+- **Consolidate** shared history options in `History_Cleanup_Service` and use
+  the existing lightweight pending query, not two parallel readers. Do not
+  merge direct proposals (including Adapter site settings/timezone) into plan
+  intake or fold read grants into writes. Six REST controllers register 17
+  paths and 21 method bindings (contract, capabilities, apps, audit, reads,
+  proposals); `/record-execution` supports GET as well as POST.
+- **Move only on demonstrated duplication**: product previews, templates and
+  review descriptions belong with their Toolkit/Toolbox producer; execution
+  profiles belong to Adapter. No next migration without a real divergent change
+  or blocked task. Keep independent validation of permitted targets and effects.
+
+### All 22 allowed plan IDs, grouped by strongest Toolbox evidence
+
+Core `Plan_Contract_Validator` and Adapter `Supported_Plan_Abilities` agree on
+18 Toolkit and four Toolbox IDs. Below, omit the namespace and `build-…-plan`.
+The four Toolbox IDs are the three article write variants and site knowledge.
+
+| Evidence | IDs | Disposition |
+| --- | --- | --- |
+| Toolbox `assets/admin.js` posts to Adapter from-plan | `site-knowledge-review`, `media-reference-repair`, `media-settings-reference-repair` | Preserve submissions. |
+| `assets/editor-content-support.js` posts to the same route | `content-metadata-apply`, `article-audio-adoption`, `article-write` | Preserve explicit handoff; do not require it for native manual save. |
+| `Smart_Ask_Media_Preview::propose_replacement` builds the REST request | `media-replacement` | Keep pilot gated; requires the switch, preview support and artifact receiver. |
+| `Provider_Workflow_Plans_Service` produces artifacts or delegates; media optimization request displayed in admin, editor media also has local consent paths | `article-batch-write`, `article-media-batch-write`, `media-optimization`, `image-candidate-adoption` | Keep existing contracts; no new Core batch runtime. Output or route hints do not prove submission. |
+| Toolkit `Workflow_Definition_Provider` references, no literal Toolbox ID found | `media-inventory-fix`, `media-rename`, `article-optimization-apply` | Freeze expansion; workflow metadata does not prove execution. |
+| Other Toolkit definitions/planners, no literal Toolbox ID found | `content-inventory-fix`, `nonproduction-content-cleanup`, `media-adoption-enhancement`, `article-block`, `pattern-page`, `block-theme-site`, `media-alt-apply`, `flagged-media-removal` | No speculative port or removal. Check generic clients, intent routing and affected execution profiles before retiring any ID. |
+
+Scope: production PHP/JS in `includes` and `assets`. Seven request builders
+are not seven live tasks. Generic Adapter forwarding can carry IDs without
+literal references. Retiring Core admission is distinct from deleting a provider
+ability. Require a verified replacement or confirmed product withdrawal, check
+outstanding decisions/receipts and reject unsupported new requests explicitly.
+
+### Priorities and removal baseline
+
+1. **Correctness first.** `Proposal_Repository::list_pending_guardrail_summaries`
+   normalizes non-array results to an empty list and does not check the DB error.
+   `Proposal_Service` then counts zero and can reach create. This is a source
+   finding, not an observed duplicate. Test failed SELECT (including empty rows
+   with an error) versus confirmed empty: no new proposal on failure, one on
+   success, no extra row on equivalent replay or at quota. Check duplicate
+   detail lookup failure separately. Do not add a fallback query.
+2. **Remove six unused private helpers in one later cleanup.** Four-repo tracked
+   PHP search found definitions but no callers. In `Admin_Page`, replace tests
+   pinning `history_retention_day_options` and `sanitize_history_retention_days`
+   with checks of actual service calls (settings render/save); retire both and
+   `stored_history_retention_days`. `Admin_Review_View` already renders
+   `pending_proposal_trace_parts` directly instead of `proposal_source_label`;
+   enqueue already uses `plugins_url` instead of `admin_stylesheet_url`.
+   `Admin_Audit_View::has_active_audit_filters` has no caller; preserve request
+   parsing and filter behavior. Check retention bounds, source, CSS and filtered
+   audit views, plus `composer test:all` before accepting the cleanup.
+3. **Conditional only:** public `Proposal_Repository::list_pending_for_guardrail`
+   has only a string assertion in `tests/contracts/rest-and-persistence.php`
+   outside its definition in the four PHP trees. Check integrations/scripts
+   beyond those trees before retiring it; preserve the summary query and test
+   the service path rather than a declaration. No compatibility shim by default.
+
+For subsequent removals restore affected files from the immediate pre-removal
+commit if a caller or regression surfaces; do not restore data or replay writes.
+Reopen frozen scope only for a concrete task, security defect or demonstrated
+maintenance cost. This decision changes no API, data, policy, UI or deployment.
+
+### Implementation after inventory `4e4240d`
+
+- Before `c14927d`, injected pending-list and duplicate-detail database errors
+  both failed the new assertions. Now each returns 503 without inserting;
+  a vanished duplicate returns 409. Confirmed empty creates one, equivalent
+  replay returns the same full record, and a distinct request at quota returns
+  429 without increasing the count. These are sequential stub cases, not a
+  guarantee against concurrent inserts. No external execution in this test.
+- Removed the six private helpers above and the full pending reader. An expanded
+  search across local npcink repositories (including scripts) found only its
+  declaration, old test and this archive. No old helper references in Core
+  implementation/tests. Retention and pending assertions now target live calls.
+  Both Core test:all runs and PHPStan passed; no browser or live WP claim.
+- Toolbox `8ee4ebe8` incorporates upstream `adb77912`; only its original three
+  governance files differ from upstream. Pair it and Toolkit `622edfb` before
+  Core; Adapter `64f7430` unchanged. Independent review, merge and 119 remain
+  separate gates. Revert cleanup alone to `c14927d`; do not re-enable creation
+  on unreadable evidence. No schema migration or data recovery required.
+
+### Independent review follow-up (candidate `0e62c22` held)
+
+Core only: protect intake, preflight and receipt evidence. No schema, provider,
+UI or execution changes. Retire the provisional event's post-mint aggregate
+counts: no code consumer found; recording them after grants left the receipt
+unprotected against concurrent submissions. The existing unique event ID now
+commits the provisional fact first. Use the existing response and read records
+for grant outcomes. Do not retry issuance on lost responses. Revisit only if
+a consumer needs durable aggregate counts independent of read records.
+
+Injected tests cover normalized direct aliases and missing creation provenance,
+failed and interleaved provisional inserts followed by a final receipt, mixed
+rollback (reused, advanced and new pending), batch and single lookup failure,
+and interruption after one result. These are not live SQL concurrency tests.
+Keep issued receipts resolvable; replace unissued stale reviews with a fresh
+plan after rejecting stale pending rows. Restore the prior source only with
+affected intake and issuance paused. Never delete or replay live records.

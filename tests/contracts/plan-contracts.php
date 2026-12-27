@@ -6,11 +6,22 @@ $plan_contract_validator  = npcink_governance_core_read( $root . '/includes/Gove
 $media_replacement_plan_contract = npcink_governance_core_read( $root . '/includes/Governance/Media_Replacement_Plan_Contract.php' );
 $plan_contract_components = $plan_proposal_service . "\n" . $plan_contract_validator . "\n" . $media_replacement_plan_contract;
 npcink_governance_core_assert( false !== strpos( $plan_contract_validator, 'Media_Replacement_Plan_Contract::validate( $plan )' ), 'Pure media replacement uses the dedicated intake contract.' );
-npcink_governance_core_assert( false !== strpos( $plan_proposal_service, "['media_replacement'] = array_map" ), 'Pure media replacement preview projects stored write actions.' );
+npcink_governance_core_assert( false !== strpos( $plan_proposal_service, "['media_replacement'] = \$contract_result" ) && false !== strpos( $media_replacement_plan_contract, 'Media_Replacement_Review::row' ) && false === strpos( $media_replacement_plan_contract, 'transform_facts' ), 'Pure media replacement preview projects stored write actions.' );
 npcink_governance_core_assert( false !== strpos( $plan_contract_validator, 'final class Plan_Contract_Validator' ), 'Plan contract validator class exists.' );
 npcink_governance_core_assert( false !== strpos( $plan_proposal_service, '$this->validator->supports( $plan_ability_id )' ), 'Plan proposal service delegates allowlist checks to the validator.' );
 npcink_governance_core_assert( false !== strpos( $plan_proposal_service, '$this->validator->validate( $plan_ability_id, $plan )' ), 'Plan proposal service delegates common and ability-specific validation to the validator.' );
 npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'private $allowed_plan_abilities' ), 'Plan proposal service no longer owns the plan ability allowlist.' );
+npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, 'Plan_Review_Facts::project(' ) && 1 === substr_count( $plan_proposal_service, '$this->plan_review_context(' ), 'Validated plans project review facts once outside action and batch assembly.' );
+npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'function pattern_page_preview(' ) && false === strpos( $plan_proposal_service, 'function media_optimization_preview(' ), 'Toolkit owns editorial and media review field selection.' );
+npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, 'Provider_Workflow_Plans_Service::review_facts(' ), 'Toolbox supplies its four existing review shapes.' );
+npcink_governance_core_assert( 1 === substr_count( $plan_proposal_service, '$this->flagged_media_removal_preview(' ), 'Deletion review, summary and intake audit share a single bounded projection.' );
+npcink_governance_core_assert( false !== strpos( $plan_contract_validator, 'Draft_Block_Contract::check(' ) && false !== strpos( $plan_contract_validator, 'Proposal_Repository::has_stable_block_keys(' ), 'Draft review binds installed choices and stable storage keys.' );
+foreach ( array( 'function block_class_names(', 'function sanitize_block_class_name(', 'editorial-longform', 'openai-style-landing', 'minimal-dark-light' ) as $removed_choice ) {
+	npcink_governance_core_assert( false === strpos( $plan_contract_validator, $removed_choice ), 'No copied planner choice in Core: ' . $removed_choice );
+}
+foreach ( array( 'article_workflow_preview', 'article_batch_workflow_preview', 'article_media_batch_workflow_preview', 'site_knowledge_review_preview' ) as $removed_builder ) {
+	npcink_governance_core_assert( false === strpos( $plan_proposal_service, 'function ' . $removed_builder . '(' ), 'No host review builder: ' . $removed_builder );
+}
 foreach (
 	array(
 		'validate_plan_contract',
@@ -50,8 +61,7 @@ foreach (
 		'block_theme_site_allowed_blocks',
 		'block_theme_site_allowed_template_slugs',
 		'block_theme_site_block_contains_forbidden_html',
-		'block_class_names',
-		'sanitize_block_class_name',
+		'check_draft_presentation',
 		'is_exact_output_reference',
 		'is_valid_absolute_url',
 		'article_workflow_artifact_keys',
@@ -119,18 +129,7 @@ foreach (
 		'validate_article_optimization_apply_plan_contract',
 		'validate_pattern_page_plan_contract',
 		'validate_block_theme_site_plan_contract',
-		'article_workflow_preview',
-		'article_batch_workflow_preview',
-		'article_media_batch_workflow_preview',
-		'media_optimization_preview',
 		'media_optimization_proposal_summary',
-		'media_adoption_enhancement_preview',
-		'media_rename_preview',
-		'article_optimization_preview',
-		'pattern_page_preview',
-		'block_theme_site_preview',
-		'site_knowledge_review_preview',
-		'content_metadata_apply_preview',
 		'article_workflow_artifact_keys',
 		'article_write_plan',
 		'article_batch_write_plan',
@@ -383,6 +382,9 @@ npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'Core n
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'Recipe orchestration and Cloud-writing' ), 'Plan-to-proposal docs keep recipe and Cloud-writing details outside Core.' );
 
 $rest_api_contract = npcink_governance_core_read( $root . '/docs/rest-api-contract.md' );
+foreach ( array( 'processed_proposal_ids', 'reused_proposal_ids', 'interrupted_index', 'retry_safe=false', 'npcink_governance_core_plan_ingest_audit_failed' ) as $progress_field ) {
+	npcink_governance_core_assert( false !== strpos( $rest_api_contract, $progress_field ), 'Plan intake documents reconciliation: ' . $progress_field );
+}
 npcink_governance_core_assert( false !== strpos( $rest_api_contract, 'recording external execution results' ), 'REST API contract defines record-execution as external execution result recording.' );
 npcink_governance_core_assert( false !== strpos( $rest_api_contract, 'not as Core execution' ), 'REST API contract keeps record-execution wording out of Core execution ownership.' );
 $approval_commit_contract = npcink_governance_core_read( $root . '/docs/approval-commit-contract.md' );

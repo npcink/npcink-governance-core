@@ -11,6 +11,7 @@ use Npcink\GovernanceCore\Audit\Audit_Log_Repository;
 use Npcink\GovernanceCore\Governance\Commit_Preflight_Service;
 use Npcink\GovernanceCore\Capabilities\Ability_Registry_Adapter;
 use Npcink\GovernanceCore\Security\Request_Context;
+use Npcink\GovernanceCore\Security\Sensitive_Data_Redactor;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -85,9 +86,10 @@ final class Proposal_Service {
 	 * Creates a proposal.
 	 *
 	 * @param array<string,mixed> $payload Payload.
+	 * @param string $validated_planner Internal plan intake only, never populated from REST fields.
 	 * @return array<string,mixed>|WP_Error
 	 */
-	public function create( array $payload ) {
+	public function create( array $payload, string $validated_planner = '' ) {
 		$ability_id = sanitize_text_field( (string) ( $payload['ability_id'] ?? '' ) );
 		if ( '' === $ability_id || false === strpos( $ability_id, '/' ) ) {
 			return new WP_Error(
@@ -143,6 +145,13 @@ final class Proposal_Service {
 			return $article_rejection;
 		}
 		$preview = is_array( $payload['preview'] ?? null ) ? $payload['preview'] : array();
+		if ( Media_Replacement_Plan_Contract::PLANNER !== $validated_planner
+			&& ( Media_Replacement_Plan_Contract::PLANNER === ( $preview['source']['plan_ability_id'] ?? null )
+				|| Media_Replacement_Plan_Contract::PLANNER === ( Sensitive_Data_Redactor::sanitize_payload( $preview )['source']['plan_ability_id'] ?? null )
+				|| Media_Replacement_Plan_Contract::requires_plan( $input )
+				|| Media_Replacement_Plan_Contract::requires_plan( $this->proposals->sanitize_input_for_ability( $ability_id, $input ) ) ) ) {
+			return Media_Replacement_Plan_Contract::invalid();
+		}
 		$caller = is_array( $payload['caller'] ?? null ) ? $payload['caller'] : array();
 		if ( Request_Context::is_app() ) {
 			$caller['auth'] = Request_Context::audit_metadata();
@@ -176,11 +185,17 @@ final class Proposal_Service {
 		$this->expire_stale_pending_before_create();
 
 		$pending = $this->proposals->list_pending_guardrail_summaries( (string) $guardrail['pending_quota_key'], '', max( 500, (int) $guardrail['pending_quota_limit'] ) );
+		if ( is_wp_error( $pending ) ) {
+			return $pending;
+		}
 		$duplicate = $this->find_duplicate_pending_proposal( $pending, $ability_id, (string) $guardrail['input_hash'], (string) $guardrail['pending_quota_key'] );
 		if ( null !== $duplicate ) {
-			$full_duplicate = $this->proposals->find( (string) $duplicate['proposal_id'] );
-			if ( null !== $full_duplicate ) {
-				$duplicate = $full_duplicate;
+			$duplicate = $this->proposals->find_checked( (string) $duplicate['proposal_id'] );
+			if ( is_wp_error( $duplicate ) ) {
+				return $duplicate;
+			}
+			if ( null === $duplicate || Proposal_Repository::STATUS_PENDING !== $duplicate['status'] ) {
+				return new WP_Error( 'npcink_governance_core_pending_proposal_changed', __( 'The pending proposal changed. Refresh before submitting again.', 'npcink-governance-core' ), array( 'status' => 409 ) );
 			}
 
 			$duplicate['deduplicated'] = true;
@@ -246,9 +261,14 @@ final class Proposal_Service {
 			return $proposal;
 		}
 
+		$creation = $this->policy_audit_metadata( $proposal, $policy, false );
+		if ( Media_Replacement_Plan_Contract::PLANNER === $validated_planner ) {
+			$creation['validated_planner'] = $validated_planner;
+			$creation['validated_input_hash'] = Handoff_Evidence::payload_hash( $proposal['input'] );
+		}
 		$event_id = $this->audit->record(
 			'proposal.created',
-			$this->policy_audit_metadata( $proposal, $policy, false ),
+			$creation,
 			(string) $proposal['proposal_id']
 		);
 
@@ -437,60 +457,21 @@ final class Proposal_Service {
 			return $this->not_found_error();
 		}
 
-		$events = array();
-		foreach ( array( 'commit.preflighted', 'proposal.executed', 'proposal.execution_failed' ) as $name ) {
-			$rows = $this->audit->list_filtered_checked(
-				array( 'proposal_id' => $proposal_id, 'event_name' => $name, 'limit' => 2 )
-			);
-			if ( is_wp_error( $rows ) ) {
-				return $rows;
-			}
-			$events[ $name ] = $rows;
+		$evidence = Handoff_Evidence::read( $this->audit, $proposal );
+		if ( is_wp_error( $evidence ) ) {
+			return $evidence;
 		}
-
 		$result = array(
 			'proposal_id' => $proposal_id,
 			'ability_id'  => $proposal['ability_id'],
 			'status'      => $proposal['status'],
 			'recorded'    => false,
-			'observation' => 'inconsistent',
+			'observation' => $evidence['observation'],
 		);
-		$finals = array_merge( $events['proposal.executed'], $events['proposal.execution_failed'] );
-		if ( ! $events['commit.preflighted'] && ! $finals && ! in_array( $proposal['status'], array( 'executed', 'execution_failed' ), true ) ) {
-			$result['observation'] = 'not_issued';
+		if ( 'recorded' !== $evidence['observation'] ) {
 			return $result;
 		}
-		if ( 1 !== count( $events['commit.preflighted'] ) || count( $finals ) > 1 ) {
-			return $result;
-		}
-		$handoff = $events['commit.preflighted'][0]['metadata'];
-		foreach ( array( 'ability_id', 'correlation_id', 'approved_input_hash', 'expires_at' ) as $key ) {
-			if ( ! is_string( $handoff[ $key ] ?? null ) || '' === $handoff[ $key ] ) {
-				return $result;
-			}
-		}
-		if ( $proposal['ability_id'] !== $handoff['ability_id'] || false === strtotime( $handoff['expires_at'] ) ) {
-			return $result;
-		}
-		if ( ! $finals ) {
-			if ( Proposal_Repository::STATUS_APPROVED === $proposal['status'] ) {
-				$result['observation'] = $this->is_preflight_handoff_expired( $handoff ) ? 'missing_late' : 'awaiting_receipt';
-			}
-			return $result;
-		}
-
-		$final = $finals[0]['metadata'];
-		if ( 'proposal.' . $proposal['status'] !== $finals[0]['event_name']
-			|| ( $final['status'] ?? null ) !== $proposal['status']
-			|| ! is_string( $final['execution_status'] ?? null )
-			|| $this->proposal_status_for_execution_result( $final['execution_status'] ) !== $proposal['status'] ) {
-			return $result;
-		}
-		foreach ( array( 'ability_id', 'correlation_id', 'approved_input_hash' ) as $key ) {
-			if ( ( $final[ $key ] ?? null ) !== $handoff[ $key ] ) {
-				return $result;
-			}
-		}
+		$final = $evidence['final'];
 		$result['recorded']            = true;
 		$result['observation']         = 'recorded';
 		$result['correlation_id']      = $final['correlation_id'];
@@ -544,7 +525,7 @@ final class Proposal_Service {
 		}
 
 		$execution_status = sanitize_key( (string) ( $metadata['execution_status'] ?? $metadata['status'] ?? '' ) );
-		$target_status    = $this->proposal_status_for_execution_result( $execution_status );
+		$target_status    = Handoff_Evidence::proposal_status_for_execution_result( $execution_status );
 		if ( '' === $target_status ) {
 			return new WP_Error(
 				'npcink_governance_core_invalid_execution_status',
@@ -563,7 +544,7 @@ final class Proposal_Service {
 			);
 		}
 
-		$handoff_status = $this->preflight_handoff_status( $proposal_id, $approved_input_hash, $correlation_id );
+		$handoff_status = $this->preflight_handoff_status( $existing, $approved_input_hash, $correlation_id );
 		if ( is_wp_error( $handoff_status ) ) {
 			return $handoff_status;
 		}
@@ -656,7 +637,7 @@ final class Proposal_Service {
 			);
 		}
 
-		$handoff_status = $this->preflight_handoff_status( $proposal_id, $approved_input_hash, $correlation_id );
+		$handoff_status = $this->preflight_handoff_status( $existing, $approved_input_hash, $correlation_id, true );
 		if ( is_wp_error( $handoff_status ) ) {
 			return $handoff_status;
 		}
@@ -672,26 +653,26 @@ final class Proposal_Service {
 			);
 		}
 
+		// The unique audit insert is the receipt itself. Only its winner may mint reads.
+		$event_id = $this->audit->record_with_event_id(
+			hash( 'sha256', 'provisional:' . $proposal_id . ':' . $correlation_id ),
+			'proposal.execution_provisional',
+			array(
+				'proposal_id'         => $proposal_id,
+				'correlation_id'      => $correlation_id,
+				'approved_input_hash' => $approved_input_hash,
+			),
+			$proposal_id
+		);
+		if ( '' === $event_id ) {
+			$retry_status = $this->preflight_handoff_status( $existing, $approved_input_hash, $correlation_id, true );
+			return is_wp_error( $retry_status ) ? $retry_status : $this->audit_failed_error( 'npcink_governance_core_provisional_record_audit_failed' );
+		}
+
 		$verification_reads = array( 'granted' => array(), 'denied' => array() );
 		if ( null !== $preflight ) {
 			$actions = is_array( $metadata['actions'] ?? null ) ? array_values( (array) $metadata['actions'] ) : array();
 			$verification_reads = $preflight->mint_result_bound_verification_reads( $proposal_id, $correlation_id, $actions, is_array( $existing ) ? $existing : array() );
-		}
-
-		$event_id = $this->audit->record(
-			'proposal.execution_provisional',
-			array(
-				'proposal_id'          => $proposal_id,
-				'correlation_id'       => $correlation_id,
-				'approved_input_hash'  => $approved_input_hash,
-				'verification_granted' => count( (array) $verification_reads['granted'] ),
-				'verification_denied'  => count( (array) $verification_reads['denied'] ),
-			),
-			$proposal_id
-		);
-
-		if ( '' === $event_id ) {
-			return $this->audit_failed_error( 'npcink_governance_core_provisional_record_audit_failed' );
 		}
 
 		return array(
@@ -872,8 +853,8 @@ final class Proposal_Service {
 			'pending_quota_limit'   => $limit,
 			'input_hash'            => $input_hash,
 			'dedupe_hash'           => $dedupe_hash,
-			'ability_contract_hash' => $this->ability_contract_hash( $capability ),
-			'ability_contract'      => $this->ability_contract_fingerprint( $capability ),
+			'ability_contract_hash' => Governance_Binding::ability_contract_hash( $capability ),
+			'ability_contract'      => Governance_Binding::ability_contract_fingerprint( $capability ),
 		);
 	}
 
@@ -920,14 +901,14 @@ final class Proposal_Service {
 	 */
 	private function validate_proposal_payload_size( string $ability_id, array $payload, array $input, array $preview, array $caller ) {
 		$encoded = wp_json_encode(
-			$this->normalize_payload_for_hash(
+			Governance_Binding::normalize_payload_for_hash(
 				array(
 					'ability_id' => $ability_id,
 					'title'      => sanitize_text_field( (string) ( $payload['title'] ?? '' ) ),
 					'summary'    => sanitize_textarea_field( (string) ( $payload['summary'] ?? '' ) ),
 					'input'      => $this->proposals->sanitize_input_for_ability( $ability_id, $input ),
-					'preview'    => $this->sanitize_payload_for_hash( $preview ),
-					'caller'     => $this->sanitize_payload_for_hash( $caller ),
+					'preview'    => Governance_Binding::sanitize_payload_for_hash( $preview ),
+					'caller'     => Governance_Binding::sanitize_payload_for_hash( $caller ),
 				)
 			)
 		);
@@ -1065,44 +1046,6 @@ final class Proposal_Service {
 	}
 
 	/**
-	 * Returns the stable contract hash for a normalized ability row.
-	 *
-	 * @param array<string,mixed> $capability Normalized capability row.
-	 * @return string
-	 */
-	private function ability_contract_hash( array $capability ): string {
-		$json = wp_json_encode( $this->ability_contract_fingerprint( $capability ) );
-
-		return hash( 'sha256', is_string( $json ) ? $json : '' );
-	}
-
-	/**
-	 * Returns the governance-relevant part of a normalized ability row.
-	 *
-	 * @param array<string,mixed> $capability Normalized capability row.
-	 * @return array<string,mixed>
-	 */
-	private function ability_contract_fingerprint( array $capability ): array {
-		$required_scopes = array_values( array_map( 'sanitize_text_field', (array) ( $capability['required_scopes'] ?? array() ) ) );
-		sort( $required_scopes );
-
-		return array(
-			'ability_id'        => sanitize_text_field( (string) ( $capability['ability_id'] ?? '' ) ),
-			'risk_level'        => sanitize_key( (string) ( $capability['risk_level'] ?? '' ) ),
-			'requires_approval' => (bool) ( $capability['requires_approval'] ?? false ),
-			'intake_status'     => sanitize_key( (string) ( $capability['intake_status'] ?? '' ) ),
-			'intake_reasons'    => array_values( array_map( 'sanitize_key', (array) ( $capability['intake_reasons'] ?? array() ) ) ),
-			'governance_mode'   => sanitize_key( (string) ( $capability['governance_mode'] ?? '' ) ),
-			'execution_surface' => sanitize_key( (string) ( $capability['execution_surface'] ?? '' ) ),
-			'capability'        => sanitize_key( (string) ( $capability['capability'] ?? '' ) ),
-			'required_scope'    => sanitize_text_field( (string) ( $capability['required_scope'] ?? '' ) ),
-			'required_scopes'   => $required_scopes,
-			'implementation_posture' => $this->normalize_payload_for_hash( is_array( $capability['implementation_posture'] ?? null ) ? $capability['implementation_posture'] : array() ),
-			'input_schema'      => $this->normalize_payload_for_hash( $this->sanitize_payload_for_hash( $capability['input_schema'] ?? array() ) ),
-		);
-	}
-
-	/**
 	 * Finds an equivalent pending proposal for the same caller.
 	 *
 	 * @param array<int,array<string,mixed>> $pending Pending proposals.
@@ -1178,7 +1121,7 @@ final class Proposal_Service {
 	 * @return string
 	 */
 	private function stable_input_hash( string $ability_id, array $input ): string {
-		$json = wp_json_encode( $this->normalize_payload_for_hash( $this->proposals->sanitize_input_for_ability( $ability_id, $input ) ) );
+		$json = wp_json_encode( Governance_Binding::normalize_payload_for_hash( $this->proposals->sanitize_input_for_ability( $ability_id, $input ) ) );
 
 		return hash( 'sha256', is_string( $json ) ? $json : '' );
 	}
@@ -1190,74 +1133,30 @@ final class Proposal_Service {
 	 * @return string
 	 */
 	private function stable_payload_hash( $payload ): string {
-		$json = wp_json_encode( $this->normalize_payload_for_hash( $this->sanitize_payload_for_hash( $payload ) ) );
+		$json = wp_json_encode( Governance_Binding::normalize_payload_for_hash( Governance_Binding::sanitize_payload_for_hash( $payload ) ) );
 
 		return hash( 'sha256', is_string( $json ) ? $json : '' );
 	}
 
 	/**
-	 * Maps Adapter execution status to Core proposal terminal status.
-	 *
-	 * @param string $execution_status Adapter execution status.
-	 * @return string Core proposal status or empty string when unsupported.
-	 */
-	private function proposal_status_for_execution_result( string $execution_status ): string {
-		if ( in_array( $execution_status, array( 'succeeded', 'success', 'executed' ), true ) ) {
-			return Proposal_Repository::STATUS_EXECUTED;
-		}
-
-		if ( in_array( $execution_status, array( 'failed', 'failure', 'error' ), true ) ) {
-			return Proposal_Repository::STATUS_EXECUTION_FAILED;
-		}
-
-		return '';
-	}
-
-	/**
 	 * Returns the matching status for an issued Core preflight handoff.
 	 *
-	 * @param string $proposal_id Proposal id.
-	 * @param string $approved_input_hash Approved input hash.
-	 * @param string $correlation_id Preflight correlation id.
-	 * @return string|WP_Error Matching status: matched, expired, or missing.
+	 * @param array<string,mixed> $proposal Persisted proposal.
+	 * @return string|WP_Error
 	 */
-	private function preflight_handoff_status( string $proposal_id, string $approved_input_hash, string $correlation_id ) {
-		$events = $this->audit->list_filtered_checked(
-			array(
-				'proposal_id'    => $proposal_id,
-				'event_name'     => 'commit.preflighted',
-				'correlation_id' => $correlation_id,
-				'limit'          => 1,
-			)
-		);
-		if ( is_wp_error( $events ) ) {
-			return $events;
+	private function preflight_handoff_status( array $proposal, string $approved_input_hash, string $correlation_id, bool $provisional = false ) {
+		$evidence = Handoff_Evidence::read( $this->audit, $proposal );
+		if ( is_wp_error( $evidence ) ) {
+			return $evidence;
 		}
-
-		foreach ( $events as $event ) {
-			$metadata = is_array( $event['metadata'] ?? null ) ? $event['metadata'] : array();
-			if (
-				$approved_input_hash === sanitize_text_field( (string) ( $metadata['approved_input_hash'] ?? '' ) )
-				&& $correlation_id === sanitize_text_field( (string) ( $metadata['correlation_id'] ?? '' ) )
-			) {
-				return $this->is_preflight_handoff_expired( $metadata ) ? 'expired' : 'matched';
-			}
+		if ( 'inconsistent' === $evidence['observation'] || ( $provisional && ! empty( $evidence['provisional'] ) ) ) {
+			return Handoff_Evidence::conflict();
 		}
-
-		return 'missing';
-	}
-
-	/**
-	 * Returns whether a preflight handoff is expired or lacks a valid TTL.
-	 *
-	 * @param array<string,mixed> $metadata Preflight audit metadata.
-	 * @return bool
-	 */
-	private function is_preflight_handoff_expired( array $metadata ): bool {
-		$expires_at = sanitize_text_field( (string) ( $metadata['expires_at'] ?? '' ) );
-		$expires    = '' === $expires_at ? false : strtotime( $expires_at );
-
-		return false === $expires || $expires <= time();
+		$handoff = $evidence['handoff'] ?? array();
+		if ( $approved_input_hash !== ( $handoff['approved_input_hash'] ?? null ) || $correlation_id !== ( $handoff['correlation_id'] ?? null ) ) {
+			return 'missing';
+		}
+		return 'missing_late' === $evidence['observation'] ? 'expired' : 'matched';
 	}
 
 	/**
@@ -1364,52 +1263,6 @@ final class Proposal_Service {
 	}
 
 	/**
-	 * Normalizes array key order before hashing.
-	 *
-	 * @param mixed $value Value.
-	 * @return mixed
-	 */
-	private function normalize_payload_for_hash( $value ) {
-		if ( ! is_array( $value ) ) {
-			return $value;
-		}
-
-		$normalized = array();
-		foreach ( $value as $key => $item ) {
-			$normalized[ $key ] = $this->normalize_payload_for_hash( $item );
-		}
-		ksort( $normalized );
-
-		return $normalized;
-	}
-
-	/**
-	 * Sanitizes structured payloads before hashing.
-	 *
-	 * @param mixed $value Value.
-	 * @return mixed
-	 */
-	private function sanitize_payload_for_hash( $value ) {
-		if ( is_array( $value ) ) {
-			$clean = array();
-			foreach ( $value as $key => $item ) {
-				$clean[ sanitize_key( (string) $key ) ] = $this->sanitize_payload_for_hash( $item );
-			}
-			return $clean;
-		}
-
-		if ( is_string( $value ) ) {
-			return sanitize_textarea_field( $value );
-		}
-
-		if ( is_bool( $value ) || is_int( $value ) || is_float( $value ) || null === $value ) {
-			return $value;
-		}
-
-		return sanitize_text_field( (string) $value );
-	}
-
-	/**
 	 * Returns whether a proposal is pending and past the TTL.
 	 *
 	 * @param array<string,mixed> $proposal Proposal row.
@@ -1440,7 +1293,7 @@ final class Proposal_Service {
 	 * @return bool
 	 */
 	public function delete_created_proposal( string $proposal_id ): bool {
-		return $this->proposals->delete_by_proposal_id( $proposal_id );
+		return $this->proposals->delete_by_proposal_id( $proposal_id, true );
 	}
 
 	/**

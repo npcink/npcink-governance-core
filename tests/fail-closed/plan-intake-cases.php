@@ -1,14 +1,106 @@
 <?php
 /** Plan intake cases test module. @package NpcinkGovernanceCore */
 
+// Exercise both manual-only branches through intake without any real deletion.
+require_once dirname( __DIR__ ) . '/flagged-media-plan-fixture.php';
+$planner_id = 'npcink-abilities-toolkit/build-flagged-media-removal-plan';
+$delete_id  = 'npcink-abilities-toolkit/delete-attachment';
+foreach ( array( 'governed_with_backup', 'illegal_content_no_backup' ) as $branch ) {
+	$wpdb = npcink_governance_core_fail_closed_reset_db();
+	$registry = npcink_abilities_toolkit_get_registered();
+	$registry[ $planner_id ] = array_replace( $registry['npcink-abilities-toolkit/build-media-rename-plan'], array( 'ability_id' => $planner_id ) );
+	$registry[ $delete_id ] = array_replace( $registry['npcink-abilities-toolkit/trash-post'], array( 'ability_id' => $delete_id, 'required_scopes' => array( 'media.write' ) ) );
+	$GLOBALS['npcink_governance_core_fail_closed_abilities'] = $registry;
+	$stack = npcink_governance_core_fail_closed_plan_stack();
+	$plan = npcink_governance_core_flagged_media_plan( $branch );
+	$plan['write_actions'] = array_slice( $plan['write_actions'], 0, 2 );
+	$result = $stack['service']->create_from_plan( $planner_id, $plan );
+	$proposal = is_array( $result ) ? $result['proposals'][0] : array();
+	npcink_governance_core_fail_closed_assert( 'pending' === ( $proposal['status'] ?? '' ) && 1 === count( $wpdb->rows( $stack['proposals']->table_name() ) ), 'Removal requires one pending proposal: ' . $branch );
+	$context = $proposal['preview']['flagged_media_removal'] ?? array();
+	$events = $wpdb->rows( $stack['audit']->table_name() );
+	$event = end( $events );
+	$description = json_decode( $event['metadata_json'], true )['flagged_media_removal'] ?? array();
+	$backup = 'governed_with_backup' === $branch;
+	npcink_governance_core_fail_closed_assert( $branch === $context['deletion_policy_branch'] && false !== strpos( $proposal['summary'], $branch ) && 1 === $context['post_reference_patches'], 'Branch and patch count agree with the summary: ' . $branch );
+	npcink_governance_core_fail_closed_assert( 'proposal.plan_ingested' === $event['event_name'] && array(
+		'attachment_id'                   => 42,
+		'deletion_policy_branch'          => $branch,
+		'reason'                          => $context['reason'],
+		'reference_patch_count'           => 1,
+		'backup_evidence_present'         => $backup,
+		'no_backup_attestation_confirmed' => ! $backup,
+	) === $description, 'Audit carries only the deletion description and proof flags: ' . $branch );
+}
+
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $article_plan = npcink_governance_core_fail_closed_article_write_plan();
+$unavailable = $stack['service']->create_from_plan( 'npcink-toolbox/build-article-write-plan', $article_plan );
+npcink_governance_core_fail_closed_assert( is_wp_error( $unavailable ) && 'npcink_governance_core_plan_review_unavailable' === $unavailable->get_error_code() && 409 === $unavailable->get_error_data()['status'] && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Missing Toolbox evidence blocks new plans before persistence.' );
+require __DIR__ . '/toolbox-review-provider.php';
 $article_result = $stack['service']->create_from_plan( 'npcink-toolbox/build-article-write-plan', $article_plan, array(), array( 'source' => 'toolbox_article_workflow' ) );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $article_result ), 'Valid Toolbox article write plan creates a Core proposal.' );
 npcink_governance_core_fail_closed_assert( 1 === (int) ( $article_result['proposal_count'] ?? 0 ), 'Valid Toolbox article write plan creates exactly one proposal.' );
 npcink_governance_core_fail_closed_assert( 'npcink-abilities-toolkit/create-draft' === (string) ( $article_result['proposals'][0]['ability_id'] ?? '' ), 'Valid Toolbox article write plan targets create-draft.' );
 npcink_governance_core_fail_closed_assert( is_array( $article_result['proposals'][0]['preview']['article_workflow'] ?? null ), 'Valid Toolbox article write plan preserves article workflow preview.' );
+
+$before_rows = $wpdb->rows( $proposal_table );
+$wpdb->fail_insert_event_names[] = 'proposal.plan_ingested';
+$duplicate_error = $stack['service']->create_from_plan( 'npcink-toolbox/build-article-write-plan', $article_plan );
+npcink_governance_core_fail_closed_assert( is_wp_error( $duplicate_error ) && $before_rows === $wpdb->rows( $proposal_table ), 'Aggregate audit failure preserves the original pending proposal.' );
+$wpdb->fail_insert_event_names = array();
+$wpdb->fail_lookup = 'pending';
+$plan_controller = npcink_governance_core_fail_closed_proposals_controller_stack()['controller'];
+$unreadable = $plan_controller->create_proposals_from_plan( new WP_REST_Request( array( 'plan_ability_id' => 'npcink-toolbox/build-article-write-plan', 'plan' => $article_plan ) ) );
+npcink_governance_core_fail_closed_assert( is_wp_error( $unreadable ) && 503 === npcink_governance_core_fail_closed_error_http_status( $unreadable ) && $before_rows === $wpdb->rows( $proposal_table ), 'From-plan propagates unreadable pending evidence instead of returning HTTP 200.' );
+$wpdb->fail_lookup = '';
+$generic = 'npcink-abilities-toolkit/build-content-inventory-fix-plan';
+$registry = npcink_abilities_toolkit_get_registered();
+$registry[ $generic ] = array_replace( $registry['npcink-abilities-toolkit/build-media-rename-plan'], array( 'ability_id' => $generic ) );
+$GLOBALS['npcink_governance_core_fail_closed_abilities'] = $registry;
+$mixed = $article_plan;
+foreach ( array( 1, 2 ) as $index ) {
+	$action = $article_plan['write_actions'][0];
+	$action['action_id'] = 'another_' . $index;
+	$action['input']['title'] = 'Additional draft ' . $index;
+	$mixed['write_actions'][] = $action;
+}
+$stack = npcink_governance_core_fail_closed_plan_stack();
+$wpdb->fail_insert_event_names[] = 'proposal.plan_ingested';
+$wpdb->before_event_insert['proposal.plan_ingested'] = static function () use ( $wpdb, $proposal_table ) {
+	$rows = $wpdb->rows( $proposal_table );
+	if ( 3 === count( $rows ) ) {
+		$wpdb->update( $proposal_table, array( 'status' => 'approved' ), array( 'proposal_id' => $rows[1]['proposal_id'] ) );
+	}
+};
+$failure = $stack['service']->create_from_plan( $generic, $mixed );
+$remaining = $wpdb->rows( $proposal_table );
+npcink_governance_core_fail_closed_assert( is_wp_error( $failure ) && 2 === count( $remaining ) && $before_rows[0] === $remaining[0] && 'approved' === $remaining[1]['status'], 'Mixed rollback deletes only a new pending row, never reused or advanced rows.' );
+$wpdb = npcink_governance_core_fail_closed_reset_db();
+$GLOBALS['npcink_governance_core_fail_closed_abilities'] = $registry;
+$wpdb->fail_on_pending_read = 2;
+$partial = $stack['service']->create_from_plan( $generic, $mixed );
+$processed = $wpdb->rows( $proposal_table );
+npcink_governance_core_fail_closed_assert( is_wp_error( $partial ) && 503 === npcink_governance_core_fail_closed_error_http_status( $partial ) && 1 === count( $processed ) && array_column( $processed, 'proposal_id' ) === $partial->get_error_data()['processed_proposal_ids'] && false === $partial->get_error_data()['retry_safe'], 'Partial intake reports known IDs and stops before the next action.' );
+
+// Reuse the previous row, insert one new row, then fail both lookup and audit.
+$wpdb->fail_on_pending_read = 3;
+$wpdb->fail_insert_event_names[] = 'proposal.plan_ingested';
+$before_rollback = array();
+$wpdb->before_event_insert['proposal.plan_ingested'] = static function () use ( &$before_rollback, $wpdb, $proposal_table ) {
+	$before_rollback = array_column( $wpdb->rows( $proposal_table ), 'proposal_id' );
+};
+$combined = $stack['service']->create_from_plan( $generic, $mixed );
+$data = is_wp_error( $combined ) ? $combined->get_error_data() : array();
+npcink_governance_core_fail_closed_assert(
+	is_wp_error( $combined ) && 'npcink_governance_core_plan_ingest_audit_failed' === $combined->get_error_code()
+	&& 500 === $data['status'] && 2 === count( $before_rollback ) && $before_rollback === ( $data['processed_proposal_ids'] ?? null )
+	&& array_column( $processed, 'proposal_id' ) === $data['reused_proposal_ids'] && 2 === $data['interrupted_index']
+	&& false === $data['retry_safe'] && $processed === $wpdb->rows( $proposal_table ),
+	'Combined lookup and audit failure preserves pre-rollback IDs and removes only the new pending row.'
+);
+unset( $GLOBALS['npcink_governance_core_fail_closed_abilities'] );
 
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
@@ -188,10 +280,23 @@ npcink_governance_core_fail_closed_assert( 'npcink_governance_core_media_alt_mis
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $media_optimization_plan = npcink_governance_core_fail_closed_media_optimization_plan();
+$unavailable = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-optimization-plan', $media_optimization_plan );
+npcink_governance_core_fail_closed_assert( is_wp_error( $unavailable ) && 'npcink_governance_core_plan_review_unavailable' === $unavailable->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Missing review provider must not degrade into generic intake.' );
+require __DIR__ . '/plan-review-provider.php';
+foreach ( array( null, 'media.write', array( 1 ), array( array() ), array( 'key' => 'media.write' ), array( '' ), array( 'media write' ), array( '<b>media.write</b>' ) ) as $bad_scopes ) {
+	$invalid_plan = $media_optimization_plan;
+	$invalid_plan['write_actions'][1]['required_scopes'] = $bad_scopes;
+	$error = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-optimization-plan', $invalid_plan );
+	npcink_governance_core_fail_closed_assert( is_wp_error( $error ) && 'npcink_governance_core_plan_scopes_invalid' === $error->get_error_code() && 422 === $error->get_error_data()['status'] && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Malformed scope hints reject the entire plan before persistence.' );
+}
+$media_optimization_plan['write_actions'][0]['required_scopes'] = array( 'media.write' );
+$media_optimization_plan['direct_wordpress_write'] = true;
+$media_optimization_plan['final_write_path'] = 'execute';
 $media_optimization_result = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-optimization-plan', $media_optimization_plan, array(), array( 'source' => 'toolbox_media_optimization' ) );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $media_optimization_result ), 'Valid media optimization plan creates a Core proposal.' );
 npcink_governance_core_fail_closed_assert( 1 === (int) ( $media_optimization_result['proposal_count'] ?? 0 ), 'Valid media optimization plan creates one batch proposal.' );
 $media_optimization_proposal = is_array( $media_optimization_result['proposals'][0] ?? null ) ? $media_optimization_result['proposals'][0] : array();
+npcink_governance_core_fail_closed_assert( array( 'media.write' ) === $media_optimization_proposal['input']['write_actions'][0]['required_scopes'] && array( 'media.write' ) === $media_optimization_proposal['preview']['actions'][0]['preview']['required_scopes'], 'Batch input and preview preserve dotted scope identifiers.' );
 npcink_governance_core_fail_closed_assert( 'plan_to_proposal_batch' === (string) ( $media_optimization_proposal['preview']['source']['type'] ?? '' ), 'Media optimization plan stores batch proposal source.' );
 npcink_governance_core_fail_closed_assert( 2 === count( (array) ( $media_optimization_proposal['input']['write_actions'] ?? array() ) ), 'Media optimization proposal stores metadata and derivative actions.' );
 npcink_governance_core_fail_closed_assert( is_array( $media_optimization_proposal['preview']['media_optimization'] ?? null ), 'Media optimization proposal preserves optimization preview.' );
@@ -199,6 +304,15 @@ npcink_governance_core_fail_closed_assert( 'core-batch-review-summary-v1' === (s
 npcink_governance_core_fail_closed_assert( 2 === (int) ( $media_optimization_proposal['preview']['batch_review_summary']['action_count'] ?? 0 ), 'Media optimization batch review summary counts actions.' );
 npcink_governance_core_fail_closed_assert( 'review_and_approve_or_reject' === (string) ( $media_optimization_proposal['preview']['batch_review_summary']['operator_next_action'] ?? '' ), 'Ready media optimization batch tells the operator to review and decide.' );
 npcink_governance_core_fail_closed_assert( false === (bool) ( $media_optimization_proposal['preview']['batch_review_summary']['core_execution'] ?? true ), 'Media optimization batch review summary keeps Core execution disabled.' );
+
+$review = $media_optimization_proposal['preview']['media_optimization'] ?? array();
+npcink_governance_core_fail_closed_assert( false === ( $review['direct_wordpress_write'] ?? true ) && 'core_batch_proposal_required' === ( $review['final_write_path'] ?? null ), 'Only Core supplies write restrictions.' );
+foreach ( $media_optimization_proposal['preview']['actions'] as $action ) {
+	npcink_governance_core_fail_closed_assert( $review === $action['preview']['media_optimization'], 'Action and batch agree on review facts.' );
+}
+if ( ! getenv( 'NPCINK_TEST_TOOLKIT_DIR' ) ) {
+	npcink_governance_core_fail_closed_assert( 1 === $GLOBALS['plan_review_count'], 'One projection for the complete multi-action plan.' );
+}
 
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
@@ -360,10 +474,12 @@ npcink_governance_core_fail_closed_assert( 'npcink_governance_core_media_adoptio
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $media_rename_plan = npcink_governance_core_fail_closed_media_rename_plan();
+$media_rename_plan['write_actions'][0]['required_scopes'] = array( 'media.write' );
 $media_rename_result = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-rename-plan', $media_rename_plan, array(), array( 'source' => 'abilities_media_rename' ) );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $media_rename_result ), 'Valid media rename plan creates a Core proposal.' );
 npcink_governance_core_fail_closed_assert( 1 === (int) ( $media_rename_result['proposal_count'] ?? 0 ), 'Valid media rename plan creates one proposal.' );
 $media_rename_proposal = is_array( $media_rename_result['proposals'][0] ?? null ) ? $media_rename_result['proposals'][0] : array();
+npcink_governance_core_fail_closed_assert( array( 'media.write' ) === $media_rename_proposal['preview']['required_scopes'], 'Single action review preserves dotted scope identifiers.' );
 npcink_governance_core_fail_closed_assert( 'npcink-abilities-toolkit/rename-media-file' === (string) ( $media_rename_proposal['ability_id'] ?? '' ), 'Media rename plan creates a rename-media-file proposal.' );
 npcink_governance_core_fail_closed_assert( is_array( $media_rename_proposal['preview']['media_rename'] ?? null ), 'Media rename proposal preserves rename preview.' );
 
@@ -386,6 +502,27 @@ npcink_governance_core_fail_closed_assert( 'npcink_governance_core_media_rename_
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $pattern_page_plan = npcink_governance_core_fail_closed_pattern_page_plan();
+$pattern_id = 'npcink-abilities-toolkit/build-pattern-page-plan';
+$missing_contract = $stack['service']->create_from_plan( $pattern_id, $pattern_page_plan );
+npcink_governance_core_fail_closed_assert( is_wp_error( $missing_contract ) && 'npcink_governance_core_plan_review_unavailable' === $missing_contract->get_error_code() && 409 === $missing_contract->get_error_data()['status'] && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Missing draft contract cannot create a generic proposal.' );
+// These must fail in Core even before the provider is available.
+foreach ( array( 'commit' => true, 'post_id' => 42 ) as $field => $value ) {
+	$changed = $pattern_page_plan;
+	$changed['write_actions'][1]['input'][ $field ] = $value;
+	$denied = $stack['service']->create_from_plan( $pattern_id, $changed );
+	$reason = 'commit' === $field ? 'commit_rejected' : 'output_reference_required';
+	npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && 'npcink_governance_core_pattern_page_' . $reason === $denied->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Core independently binds draft action: ' . $field );
+}
+require __DIR__ . '/draft-block-provider.php';
+$changed = $pattern_page_plan;
+$changed['write_actions'][1]['input']['blocks'][0]['attrs']['class.Name'] = 'unlisted';
+$denied = $stack['service']->create_from_plan( $pattern_id, $changed );
+npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && 'npcink_governance_core_block_key_invalid' === $denied->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Storage may not turn a different key into an approved className.' );
+$changed = $pattern_page_plan;
+$changed['allowed_classes'][] = 'unlisted';
+$changed['write_actions'][1]['input']['blocks'][0]['innerBlocks'][0]['attrs']['className'] = 'unlisted';
+$denied = $stack['service']->create_from_plan( $pattern_id, $changed );
+npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && 'npcink_governance_core_pattern_page_class_rejected' === $denied->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Self-declared nested classes cannot expand the installed pattern list.' );
 $pattern_page_result = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-pattern-page-plan', $pattern_page_plan, array(), array( 'source' => 'abilities_pattern_page' ) );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $pattern_page_result ), 'Valid pattern page plan creates a Core proposal.' );
 npcink_governance_core_fail_closed_assert( 1 === (int) ( $pattern_page_result['proposal_count'] ?? 0 ), 'Valid pattern page plan creates one batch proposal.' );
@@ -750,6 +887,43 @@ npcink_governance_core_fail_closed_assert( 'npcink_governance_core_content_metad
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();
 $media_replacement_plan = npcink_governance_core_fail_closed_media_replacement_plan();
+$absent = $stack['service']->create_from_plan( 'npcink-abilities-toolkit/build-media-replacement-plan', $media_replacement_plan );
+npcink_governance_core_fail_closed_assert( is_wp_error( $absent ) && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Registered planner without review provider cannot use generic intake.' );
+require __DIR__ . '/replacement-provider.php';
+foreach ( $media_replacement_plan['write_actions'] as $fixture_action ) {
+	$fixture_input = $fixture_action['input'];
+	$GLOBALS['core_review_fixture'][] = array(
+		'input' => $fixture_input,
+		'row' => array(
+			'attachment_id' => $fixture_input['attachment_id'],
+			'artifact_id' => $fixture_input['derivative_artifact']['artifact_id'],
+			'reference_posts' => $fixture_input['expected_content_reference_post_ids'],
+			'reference_count' => $fixture_input['expected_content_reference_replacement_count'],
+		),
+	);
+}
+$direct = npcink_governance_core_fail_closed_proposals_controller_stack()['controller'];
+$stripped = $fixture_input;
+unset( $stripped['expected_content_reference_counting'] );
+foreach ( array( $fixture_input, $stripped, array( 'write_actions' => $media_replacement_plan['write_actions'] ) ) as $direct_input ) {
+	$request = new WP_REST_Request( array(
+		'ability_id' => 'npcink-abilities-toolkit/adopt-cloud-media-derivative',
+		'input' => $direct_input,
+		'validated_planner' => 'npcink-abilities-toolkit/build-media-replacement-plan',
+		'caller' => array( 'plan_ability_id' => 'npcink-abilities-toolkit/build-media-replacement-plan' ),
+	) );
+	$denied = $direct->create_proposal( $request );
+	npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && 'npcink_governance_core_media_replacement_plan_invalid' === $denied->get_error_code() && ! $wpdb->rows( $stack['proposals']->table_name() ), 'Direct REST cannot manufacture replacement plan provenance.' );
+}
+$aliases = array_change_key_case( $fixture_input, CASE_UPPER );
+foreach ( array( array( 'input' => $aliases ), array( 'input' => array( 'Write_Actions' => array( array( 'Input' => $aliases ) ) ) ), array( 'preview' => array( 'Source' => array( 'Plan_Ability_Id' => 'npcink-abilities-toolkit/build-media-replacement-plan' ) ) ) ) as $alias ) {
+	$denied = $direct->create_proposal( new WP_REST_Request( $alias + array( 'ability_id' => 'npcink-abilities-toolkit/adopt-cloud-media-derivative' ) ) );
+	npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && 'npcink_governance_core_media_replacement_plan_invalid' === $denied->get_error_code() && ! $wpdb->rows( $proposal_table ), 'Normalized aliases cannot manufacture reviewed replacement provenance.' );
+}
+$wpdb->fail_lookup = 'pending';
+$blocked_batch = $direct->create_proposals_from_plan( new WP_REST_Request( array( 'plan_ability_id' => 'npcink-abilities-toolkit/build-media-replacement-plan', 'plan' => $media_replacement_plan ) ) );
+npcink_governance_core_fail_closed_assert( is_wp_error( $blocked_batch ) && 503 === npcink_governance_core_fail_closed_error_http_status( $blocked_batch ) && ! $wpdb->rows( $proposal_table ), 'Batch plan propagates the pending query failure.' );
+$wpdb->fail_lookup = '';
 $media_replacement_result = $stack['service']->create_from_plan(
 	'npcink-abilities-toolkit/build-media-replacement-plan',
 	$media_replacement_plan,
@@ -766,7 +940,7 @@ npcink_governance_core_fail_closed_assert( 2 === count( (array) ( $media_replace
 foreach ( $media_replacement_plan['write_actions'] as $index => $reviewed ) {
 	$stored = $media_replacement_proposal['input']['write_actions'][ $index ] ?? array();
 	$row    = $media_replacement_proposal['preview']['media_replacement'][ $index ] ?? array();
-	npcink_governance_core_fail_closed_assert( $reviewed['input'] === ( $stored['input'] ?? null ) && $reviewed['target_ability_id'] === ( $stored['target_ability_id'] ?? null ), 'Pure media replacement stores the exact reviewed action.' );
+	npcink_governance_core_fail_closed_assert( $reviewed['required_scopes'] === ( $stored['required_scopes'] ?? null ) && $reviewed['input'] === ( $stored['input'] ?? null ) && $reviewed['target_ability_id'] === ( $stored['target_ability_id'] ?? null ), 'Pure media replacement stores the exact reviewed action.' );
 	npcink_governance_core_fail_closed_assert(
 		$reviewed['input']['attachment_id'] === ( $row['attachment_id'] ?? null )
 		&& $reviewed['input']['derivative_artifact']['artifact_id'] === ( $row['artifact_id'] ?? null )
@@ -779,8 +953,40 @@ $proposal_id = (string) ( $media_replacement_proposal['proposal_id'] ?? '' );
 $pending = $stack['preflight']->preflight( $proposal_id );
 npcink_governance_core_fail_closed_assert( is_wp_error( $pending ) && 'npcink_governance_core_proposal_not_approved' === $pending->get_error_code(), 'Pending media replacement cannot receive an execution handoff.' );
 $approved = $stack['proposal_service']->approve( $proposal_id, array( 'note' => 'Fixture review; no execution.' ) );
+$registered = npcink_abilities_toolkit_get_registered();
+unset( $registered['npcink-abilities-toolkit/build-media-replacement-plan'] );
+$GLOBALS['npcink_governance_core_fail_closed_abilities'] = $registered;
+$revoked = $stack['preflight']->preflight( $proposal_id );
+unset( $GLOBALS['npcink_governance_core_fail_closed_abilities'] );
+npcink_governance_core_fail_closed_assert( is_wp_error( $revoked ) && ! npcink_governance_core_fail_closed_audit_rows( $proposal_id, 'commit.preflighted' ), 'Removing planner after review blocks handoff.' );
+$clean = $wpdb->tables;
+$wpdb->update( $stack['audit']->table_name(), array( 'metadata_json' => '{}' ), array( 'proposal_id' => $proposal_id, 'event_name' => 'proposal.created' ) );
+$unbound = $stack['preflight']->preflight( $proposal_id );
+npcink_governance_core_fail_closed_assert( is_wp_error( $unbound ) && ! npcink_governance_core_fail_closed_audit_rows( $proposal_id, 'commit.preflighted' ), 'Approval and preview alone cannot authorize an old unbound replacement.' );
+$wpdb->tables = $clean;
+foreach ( array( 'expired', 'swapped', 'preview', 'rebound' ) as $mutation ) {
+	$input = $approved['input'];
+	$preview = $approved['preview'];
+	if ( 'expired' === $mutation ) {
+		$input['write_actions'][0]['input']['derivative_artifact']['expires_at'] = gmdate( 'c', time() - 60 );
+	} elseif ( 'swapped' === $mutation ) {
+		$input['write_actions'][0]['target_ability_id'] = 'npcink-abilities-toolkit/update-post';
+	} elseif ( 'preview' === $mutation ) {
+		$preview['media_replacement'][0]['attachment_id'] = 1;
+	} else {
+		$input['write_actions'] = array_reverse( $input['write_actions'] );
+		$preview['media_replacement'] = array_reverse( $preview['media_replacement'] );
+	}
+	$wpdb->update( $stack['proposals']->table_name(), array( 'input_json' => wp_json_encode( $input ), 'preview_json' => wp_json_encode( $preview ) ), array( 'proposal_id' => $proposal_id ) );
+	$denied = $stack['preflight']->preflight( $proposal_id );
+	npcink_governance_core_fail_closed_assert( is_wp_error( $denied ) && ! npcink_governance_core_fail_closed_audit_rows( $proposal_id, 'commit.preflighted' ), $mutation . ' replacement evidence blocks handoff.' );
+	$wpdb->tables = $clean;
+}
 $preflight = $stack['preflight']->preflight( $proposal_id );
 npcink_governance_core_fail_closed_assert( is_array( $approved ) && 'approved' === ( $approved['status'] ?? '' ) && is_array( $preflight ) && false === ( $preflight['commit_execution'] ?? null ) && ! empty( $preflight['approval_context']['approved_input_hash'] ), 'Manual approval permits hash-bound preflight only, without Core execution.' );
+
+$replay = $stack['preflight']->preflight( $proposal_id );
+npcink_governance_core_fail_closed_assert( is_wp_error( $replay ) && 1 === count( npcink_governance_core_fail_closed_audit_rows( $proposal_id, 'commit.preflighted' ) ), 'One replacement handoff despite lost response.' );
 
 $wpdb  = npcink_governance_core_fail_closed_reset_db();
 $stack = npcink_governance_core_fail_closed_plan_stack();

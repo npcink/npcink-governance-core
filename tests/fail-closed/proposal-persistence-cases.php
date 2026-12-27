@@ -1,6 +1,30 @@
 <?php
 /** Proposal persistence cases test module. @package NpcinkGovernanceCore */
 
+$wpdb  = npcink_governance_core_fail_closed_reset_db();
+$stack = npcink_governance_core_fail_closed_proposal_stack();
+$payload = npcink_governance_core_fail_closed_payload();
+$wpdb->fail_lookup = 'pending';
+$result = $stack['service']->create( $payload );
+npcink_governance_core_fail_closed_assert( is_wp_error( $result ) && 503 === $result->get_error_data()['status'] && ! $wpdb->rows( $proposal_table ), 'Failed pending query is not an empty queue; no proposal inserted.' );
+$wpdb->fail_lookup = '';
+$first = $stack['service']->create( $payload );
+npcink_governance_core_fail_closed_assert( ! is_wp_error( $first ) && 1 === count( $wpdb->rows( $proposal_table ) ), 'Confirmed empty queue allows one proposal.' );
+$wpdb->fail_lookup = 'proposal';
+$result = $stack['service']->create( $payload );
+npcink_governance_core_fail_closed_assert( is_wp_error( $result ) && 503 === $result->get_error_data()['status'] && 1 === count( $wpdb->rows( $proposal_table ) ), 'Failed detail lookup never returns a partial duplicate.' );
+$wpdb->fail_lookup = 'vanished';
+$result = $stack['service']->create( $payload );
+npcink_governance_core_fail_closed_assert( is_wp_error( $result ) && 409 === $result->get_error_data()['status'] && 1 === count( $wpdb->rows( $proposal_table ) ), 'Vanished duplicate is a conflict, not a database failure or permission to create.' );
+$wpdb->fail_lookup = '';
+$result = $stack['service']->create( $payload );
+npcink_governance_core_fail_closed_assert( ! is_wp_error( $result ) && ! empty( $result['deduplicated'] ) && $first['proposal_id'] === $result['proposal_id'] && $first['input'] === $result['input'] && 1 === count( $wpdb->rows( $proposal_table ) ), 'Replay returns the full original proposal exactly once.' );
+$limit = $stack['service']::PENDING_QUOTA_PER_USER;
+$wpdb->tables[ $proposal_table ] = array_fill( 0, $limit, $wpdb->rows( $proposal_table )[0] );
+$payload['input']['title'] = 'Different draft';
+$result = $stack['service']->create( $payload );
+npcink_governance_core_fail_closed_assert( is_wp_error( $result ) && 429 === $result->get_error_data()['status'] && $limit === count( $wpdb->rows( $proposal_table ) ), 'Full pending quota blocks a distinct proposal.' );
+
 $wpdb = npcink_governance_core_fail_closed_reset_db();
 $wpdb->fail_insert_tables[] = $proposal_table;
 $repository = new \Npcink\GovernanceCore\Governance\Proposal_Repository();

@@ -14,6 +14,8 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 	public $last_error = '';
 	public $fail_lookup = '';
 	public $fail_on_row_read = 0;
+	public $fail_on_pending_read = 0;
+	public $before_event_insert = array();
 
 	/**
 	 * Stored rows by table.
@@ -65,6 +67,12 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 	 * @return int|false
 	 */
 	public function insert( string $table, array $record, array $format = array() ) {
+		$name = $record['event_name'] ?? '';
+		if ( isset( $this->before_event_insert[ $name ] ) ) {
+			$callback = $this->before_event_insert[ $name ];
+			unset( $this->before_event_insert[ $name ] );
+			$callback();
+		}
 		if ( in_array( $table, $this->fail_insert_tables, true ) ) {
 			return false;
 		}
@@ -187,6 +195,9 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 	 */
 	public function get_row( $query, string $output = ARRAY_A ) {
 		$this->last_error = '';
+		if ( 'vanished' === $this->fail_lookup ) {
+			return null;
+		}
 		if ( 'proposal' === $this->fail_lookup || ( $this->fail_on_row_read > 0 && 0 === --$this->fail_on_row_read ) ) {
 			$this->last_error = 'injected query failure';
 			return null;
@@ -233,6 +244,21 @@ final class Npcink_Governance_Core_Fail_Closed_WPDB {
 		}
 		$sql  = is_array( $query ) ? (string) ( $query['query'] ?? '' ) : (string) $query;
 		$args = is_array( $query ) ? (array) ( $query['args'] ?? array() ) : array();
+
+		if ( false !== strpos( $sql, 'pending_quota_key = %s' ) ) {
+			if ( 'pending' === $this->fail_lookup || ( $this->fail_on_pending_read > 0 && 0 === --$this->fail_on_pending_read ) ) {
+				$this->last_error = 'injected query failure';
+				return array();
+			}
+			$pending = array();
+			foreach ( $this->rows( $this->prefix . 'npcink_governance_core_proposals' ) as $row ) {
+				if ( $args[0] === $row['status'] && $args[1] === $row['pending_quota_key'] ) {
+					unset( $row['input_json'], $row['preview_json'] );
+					$pending[] = $row;
+				}
+			}
+			return $pending;
+		}
 
 		if ( false !== strpos( $sql, 'npcink_governance_core_audit_log' ) ) {
 			return $this->filter_audit_rows( $sql, $args );

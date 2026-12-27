@@ -809,34 +809,6 @@ final class Admin_Page {
 	}
 
 	/**
-	 * Returns bounded history retention choices.
-	 *
-	 * @return array<int,string>
-	 */
-	private function history_retention_day_options(): array {
-		return History_Cleanup_Service::retention_day_options();
-	}
-
-	/**
-	 * Sanitizes history retention days.
-	 *
-	 * @param string|int $days Raw retention days.
-	 * @return int
-	 */
-	private function sanitize_history_retention_days( $days ): int {
-		return History_Cleanup_Service::sanitize_retention_days( $days );
-	}
-
-	/**
-	 * Returns stored history retention days.
-	 *
-	 * @return int
-	 */
-	private function stored_history_retention_days(): int {
-		return History_Cleanup_Service::stored_retention_days();
-	}
-
-	/**
 	 * Bounds audit filters to a valid page and offset.
 	 *
 	 * @param array<string,mixed> $filters Active filters.
@@ -984,28 +956,6 @@ final class Admin_Page {
 		}
 
 		return __( 'Not declared', 'npcink-governance-core' );
-	}
-
-	/**
-	 * Returns a compact source label for a proposal.
-	 *
-	 * @param array<string,mixed> $proposal Proposal row.
-	 * @return string
-	 */
-	private function proposal_source_label( array $proposal ): string {
-		$trace = $this->pending_proposal_trace_parts( $proposal );
-		if ( ! empty( $trace ) ) {
-			return implode( ' · ', $trace );
-		}
-
-		$preview = is_array( $proposal['preview'] ?? null ) ? $proposal['preview'] : array();
-		$source  = is_array( $preview['source'] ?? null ) ? $preview['source'] : array();
-		$type    = (string) ( $source['type'] ?? '' );
-		if ( '' !== $type ) {
-			return $type;
-		}
-
-		return __( 'Direct request', 'npcink-governance-core' );
 	}
 
 	/**
@@ -1579,15 +1529,6 @@ final class Admin_Page {
 	 */
 	private function admin_query_bool( string $key ): bool {
 		return '' !== $this->admin_query_text( $key );
-	}
-
-	/**
-	 * Returns the Core admin stylesheet URL.
-	 *
-	 * @return string
-	 */
-	private function admin_stylesheet_url(): string {
-		return plugins_url( 'assets/admin.css', NPCINK_GOVERNANCE_CORE_FILE );
 	}
 
 	/**
