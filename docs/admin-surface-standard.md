@@ -360,3 +360,24 @@ view rendering with synthetic dependencies and browser checks at 1200/390 px
 covered empty, active, read/failure notices, filtered miss, proposal statuses,
 history page two and a failed count. Row expansion and bulk selection only;
 no form submission, deployed site, authenticated browser or activation claim.
+
+## Quiet review detail — decision before implementation, 2026-12-27
+
+Baseline `77f7bde`. Core only: `Admin_Page` → `Admin_Proposal_Detail_View`
+→ summary, decision form and four tabs; `Admin_Audit_View` describes outcomes.
+The five-column header puts the decision before the change, treats a lack of
+warnings as no risk, and the evidence tab infers authorization from only 50
+recent events. Replace that presentation, not the underlying features. Show
+request, source, impact and declared risk first, then one decision form. Keep
+notes and governance internals expandable, preserve the action/evidence/technical
+URLs and all safeguards. Use the existing checked handoff evidence for status;
+load timeline and count only for evidence. No new state, write, REST, policy,
+queue, bulk control, business editor, external call or sibling change.
+
+Scope: detail presentation in the three files above, admin CSS, translations,
+contracts and unit tests. Check pending draft, changes, trash, refusal, receipt
+uncertainty, deep links, escaping and narrow layout. Run test:all and PHPStan;
+119 isolated runtime and human review remain separate. No cross-repo matrix
+unless a shared contract changes. Revert the implementation commit without
+replaying decisions if evidence, access or review context regresses. Restore
+additional first-screen detail only for a demonstrated review failure.
