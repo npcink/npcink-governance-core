@@ -420,3 +420,16 @@ assertions), PHPStan, msgfmt and Chromium fixture checks passed (five Chinese
 cases at 1366/390, four no-script cases at 1280/390). The prior 119 evidence
 is for `8d41abb` only; translated WordPress interaction and submission still
 need an isolated recheck. Stop expanding detail UI; queue behavior unchanged.
+
+### Queue correction — pre-change record (32ccecb)
+
+`Admin_Review_View` labels every draft alike despite the existing proposal
+input. Its unexpired read count links to `read_request.created` audit history,
+which also includes resolved and expired requests. Replace that destination
+with an on-demand, paginated, read-only projection from Read_Request_Repository;
+keep history explicitly separate. Reuse proposal labels and stored targets,
+not per-row object queries. No new menu, database, grant, execution, public
+REST change or sibling work. Preserve filters, bulk rejection, evidence and
+failure links. Check empty cost, expiry before pagination, errors, escaping,
+translations and local Core gates. Revert the implementation commit alone if
+review context or access boundaries regress; reopen only for observed gaps.
