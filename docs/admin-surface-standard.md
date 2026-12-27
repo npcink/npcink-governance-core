@@ -443,3 +443,14 @@ one approved; the last page showed only the oldest live request. Errors and
 inconsistent empty lists did not report success. Core test:all (73/342),
 PHPStan, msgfmt and no-script Chromium fixtures (1280/390, both lists) passed.
 No WordPress interaction or remote validation for this revision.
+
+### 119 review follow-up — c944348, before label correction
+
+Isolated WP 7.2 with Toolkit a7f4cf5 showed literal `medium` in the queue
+and detail while `high` was translated. Plan_Proposal_Service emits low,
+medium and high. Complete just the common Admin_Page badge translations
+and test the lookup; preserve unknown values, CSS classes, policy, forms,
+REST and storage. Recheck the same fixture, local gates and catalog; revert
+this label-only change independently if codes or policy behavior change.
+At 390px the queue scrolls internally (860px); no page overflow. Keep the
+existing table pending a demonstrated need for a mobile redesign.
