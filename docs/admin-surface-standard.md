@@ -466,3 +466,15 @@ approval, grant, execution, or paid call. Router checks and synthetic data
 are not end-to-end intake, decision submission, production or user acceptance.
 Private relay, containers, network and private files reclaimed; regular home
 unchanged. No LocalWP smoke or deployment.
+
+### Continuous review — before form correction (3357271, 2026-12-28)
+
+`Admin_Proposal_Detail_View::render_decision_controls` omits an unchecked
+`open_next`; `Admin_Page::handle_decision` interprets omission as true. A
+no-script Chromium FormData fixture parsed by PHP reproduced true for both
+checked and unchecked approve/reject buttons. Send an explicit zero before
+the checkbox. Keep the checked default, existing omission behavior for other
+callers, nonce, permission checks and decision handlers. No new navigation,
+public contract, storage, or sibling changes. Pin field order in AdminReviewTest;
+check both buttons and states, local gates and 119 if reachable. Revert the
+form and test together for a redirect regression. Never replay a decision.
