@@ -275,12 +275,22 @@ final class Plan_Proposal_Service {
 			'proposal.plan_ingested',
 			$plan_ingest_metadata
 		);
+		// Capture progress before rollback: processed IDs are not a claim of persistence.
+		$progress = array();
+		if ( null !== $interruption ) {
+			$progress = array(
+				'processed_proposal_ids' => array_column( $created, 'proposal_id' ),
+				'reused_proposal_ids' => array_column( array_filter( $created, static fn( $row ) => ! empty( $row['deduplicated'] ) ), 'proposal_id' ),
+				'interrupted_index' => $interrupted_index,
+				'retry_safe' => false,
+			);
+		}
 		if ( '' === $plan_ingested_event_id ) {
 			$this->delete_created_proposals( $created );
 			return new WP_Error(
 				'npcink_governance_core_plan_ingest_audit_failed',
 				__( 'Plan intake could not be audited.', 'npcink-governance-core' ),
-				array( 'status' => 500 )
+				array( 'status' => 500 ) + $progress
 			);
 		}
 
@@ -288,13 +298,7 @@ final class Plan_Proposal_Service {
 			return new WP_Error(
 				$interruption->get_error_code(),
 				$interruption->get_error_message(),
-				array(
-					'status' => 503,
-					'processed_proposal_ids' => array_column( $created, 'proposal_id' ),
-					'reused_proposal_ids' => array_column( array_filter( $created, static fn( $row ) => ! empty( $row['deduplicated'] ) ), 'proposal_id' ),
-					'interrupted_index' => $interrupted_index,
-					'retry_safe' => false,
-				)
+				array( 'status' => 503 ) + $progress
 			);
 		}
 

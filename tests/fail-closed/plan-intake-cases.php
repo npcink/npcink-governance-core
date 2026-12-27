@@ -83,6 +83,23 @@ $wpdb->fail_on_pending_read = 2;
 $partial = $stack['service']->create_from_plan( $generic, $mixed );
 $processed = $wpdb->rows( $proposal_table );
 npcink_governance_core_fail_closed_assert( is_wp_error( $partial ) && 503 === npcink_governance_core_fail_closed_error_http_status( $partial ) && 1 === count( $processed ) && array_column( $processed, 'proposal_id' ) === $partial->get_error_data()['processed_proposal_ids'] && false === $partial->get_error_data()['retry_safe'], 'Partial intake reports known IDs and stops before the next action.' );
+
+// Reuse the previous row, insert one new row, then fail both lookup and audit.
+$wpdb->fail_on_pending_read = 3;
+$wpdb->fail_insert_event_names[] = 'proposal.plan_ingested';
+$before_rollback = array();
+$wpdb->before_event_insert['proposal.plan_ingested'] = static function () use ( &$before_rollback, $wpdb, $proposal_table ) {
+	$before_rollback = array_column( $wpdb->rows( $proposal_table ), 'proposal_id' );
+};
+$combined = $stack['service']->create_from_plan( $generic, $mixed );
+$data = is_wp_error( $combined ) ? $combined->get_error_data() : array();
+npcink_governance_core_fail_closed_assert(
+	is_wp_error( $combined ) && 'npcink_governance_core_plan_ingest_audit_failed' === $combined->get_error_code()
+	&& 500 === $data['status'] && 2 === count( $before_rollback ) && $before_rollback === ( $data['processed_proposal_ids'] ?? null )
+	&& array_column( $processed, 'proposal_id' ) === $data['reused_proposal_ids'] && 2 === $data['interrupted_index']
+	&& false === $data['retry_safe'] && $processed === $wpdb->rows( $proposal_table ),
+	'Combined lookup and audit failure preserves pre-rollback IDs and removes only the new pending row.'
+);
 unset( $GLOBALS['npcink_governance_core_fail_closed_abilities'] );
 
 $wpdb  = npcink_governance_core_fail_closed_reset_db();

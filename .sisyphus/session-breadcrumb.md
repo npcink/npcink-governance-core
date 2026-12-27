@@ -167,3 +167,9 @@ Older history: `.sisyphus/archive/`.
   roll back new pending rows, propagate interrupted plan queries. Standalone
   and paired fault tests, Core test:all and PHPStan passed. Re-review exact
   diff before merge. No 119 access (SSH timeout); no runtime switch.
+- Independent recheck of `a8f3d71`: combined intake interruption and audit
+  failure now retains pre-rollback progress with HTTP 500. In-memory race
+  verifies one created and approved read, zero on failed insert, final receipt
+  accepted. Core test:all and PHPStan passed. Recheck new HEAD before merge;
+  119 home verified, not a runtime acceptance. Revert this follow-up alone
+  to `a8f3d71` only with interrupted intake held for manual reconciliation.

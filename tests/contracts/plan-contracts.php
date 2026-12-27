@@ -382,6 +382,9 @@ npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'Core n
 npcink_governance_core_assert( false !== strpos( $plan_to_proposal_docs, 'Recipe orchestration and Cloud-writing' ), 'Plan-to-proposal docs keep recipe and Cloud-writing details outside Core.' );
 
 $rest_api_contract = npcink_governance_core_read( $root . '/docs/rest-api-contract.md' );
+foreach ( array( 'processed_proposal_ids', 'reused_proposal_ids', 'interrupted_index', 'retry_safe=false', 'npcink_governance_core_plan_ingest_audit_failed' ) as $progress_field ) {
+	npcink_governance_core_assert( false !== strpos( $rest_api_contract, $progress_field ), 'Plan intake documents reconciliation: ' . $progress_field );
+}
 npcink_governance_core_assert( false !== strpos( $rest_api_contract, 'recording external execution results' ), 'REST API contract defines record-execution as external execution result recording.' );
 npcink_governance_core_assert( false !== strpos( $rest_api_contract, 'not as Core execution' ), 'REST API contract keeps record-execution wording out of Core execution ownership.' );
 $approval_commit_contract = npcink_governance_core_read( $root . '/docs/approval-commit-contract.md' );

@@ -887,6 +887,10 @@ both new and reused rows, `reused_proposal_ids` identifies the latter,
 `interrupted_index` locates the failed action, and `retry_safe=false` means
 reconcile before resubmitting. Later items are not attempted. Aggregate audit
 failure only rolls back newly inserted rows still pending at deletion time.
+If the aggregate audit also fails after an interruption, HTTP 500
+`npcink_governance_core_plan_ingest_audit_failed` retains the same four
+progress fields. Processed IDs describe work before rollback, not surviving
+rows. Check their current state before deciding whether to resubmit.
 
 Purpose: convert a read-only planning ability output into one or more Core
 proposal records. This route does not run the planning ability and does not
