@@ -3884,3 +3884,15 @@ msgstr ""
 #: includes/Admin/Admin_Page.php:1597 includes/Admin/Admin_Proposal_Detail_View.php:956
 msgid "The article is no longer available for this action."
 msgstr ""
+
+#: includes/Admin/Admin_Review_View.php
+msgid "No sensitive reads are awaiting authorization."
+msgstr ""
+
+#: includes/Admin/Admin_Review_View.php
+msgid "Read only. Return to the originating task to handle the request."
+msgstr ""
+
+#: includes/Admin/Admin_Review_View.php
+msgid "View read request history"
+msgstr ""

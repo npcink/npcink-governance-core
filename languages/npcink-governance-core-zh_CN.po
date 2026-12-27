@@ -4434,3 +4434,15 @@ msgstr "我已确认将以下文章移入回收站："
 #: includes/Admin/Admin_Page.php:1597 includes/Admin/Admin_Proposal_Detail_View.php:956
 msgid "The article is no longer available for this action."
 msgstr "无法核对这篇文章，不能批准此操作。"
+
+#: includes/Admin/Admin_Review_View.php
+msgid "No sensitive reads are awaiting authorization."
+msgstr "暂无待授权的敏感读取。"
+
+#: includes/Admin/Admin_Review_View.php
+msgid "Read only. Return to the originating task to handle the request."
+msgstr "这里只显示申请信息，请回到发起请求的任务中处理。"
+
+#: includes/Admin/Admin_Review_View.php
+msgid "View read request history"
+msgstr "查看读取申请历史"

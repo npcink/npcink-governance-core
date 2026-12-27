@@ -180,3 +180,6 @@ Older history: `.sisyphus/archive/`.
 - `8d41abb` isolated 119 review surfaced the draft/trash wording issue;
   resources reclaimed. Follow-up decision `1dd6f9f`, local tests only.
   Recheck translated details on 119 before release. Next scope: queue.
+- Queue follow-up to `fe770ee`: stored labels and on-demand live read
+  metadata only. Local SQL/browser fixtures passed; include both lists in
+  the next isolated 119 detail recheck. No grant or deployment.

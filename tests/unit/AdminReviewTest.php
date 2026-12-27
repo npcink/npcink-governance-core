@@ -6,6 +6,9 @@
  */
 
 namespace Npcink\GovernanceCore\Admin {
+	function remove_query_arg( $key, $url ) { return $url; }
+	function wp_kses_post( $text ) { return $text; }
+	function number_format_i18n( $count ) { return (string) $count; }
 	function esc_html__( $text, $domain ) { return htmlspecialchars( $text ); }
 	function esc_html( $text ) { return htmlspecialchars( $text ); }
 	function esc_url( $url ) { return htmlspecialchars( $url ); }
@@ -29,6 +32,7 @@ namespace {
 }
 
 namespace Npcink\GovernanceCore\Governance {
+	function sanitize_textarea_field( $text ) { return trim( $text ); }
 	function get_post( $id ) {
 		++$GLOBALS['review_target_reads'];
 		return $GLOBALS['review_target'];
@@ -137,6 +141,88 @@ namespace NpcinkGovernanceCore\Tests\Unit {
 			$this->assertStringContainsString( 'New &lt;title&gt;', $html );
 		}
 
+		public function test_request_labels_use_stored_targets(): void {
+			$class = new \ReflectionClass( Admin_Page::class );
+			$page = $class->newInstanceWithoutConstructor();
+			$label = $class->getMethod( 'pending_request_label' );
+			$label->setAccessible( true );
+			foreach ( array( 'Spring', 'Summer' ) as $title ) {
+				self::assertSame( 'Create draft: ' . $title, $label->invoke( $page, array(
+					'ability_id' => 'npcink-abilities-toolkit/create-draft', 'input' => array( 'title' => $title, 'content' => 'private' ),
+				) ) );
+			}
+			self::assertSame( 'Update post #42', $label->invoke( $page, array(
+				'ability_id' => 'npcink-abilities-toolkit/update-post', 'input' => array( 'post_id' => 42 ),
+			) ) );
+		}
+
+		public function test_read_queue_filters_before_pagination_and_never_grants(): void {
+			if ( ! extension_loaded( 'pdo_sqlite' ) ) {
+				self::markTestSkipped( 'Requires SQLite for the query fixture.' );
+			}
+			$previous = $GLOBALS['wpdb'] ?? null;
+			$db = new class() {
+				public $prefix = '';
+				public $last_error = '';
+				public $pdo;
+				public $fail = false;
+				public function prepare( $sql, $table, ...$values ) {
+					$stmt = $this->pdo->prepare( str_replace( array( '%i', '%s', '%d' ), array( $table, '?', '?' ), $sql ) );
+					$stmt->execute( $values );
+					return $stmt;
+				}
+				public function get_var( $stmt ) { return $stmt->fetchColumn(); }
+				public function get_results( $stmt, $mode ) {
+					$this->last_error = $this->fail ? 'synthetic failure' : '';
+					return $stmt->fetchAll( \PDO::FETCH_ASSOC );
+				}
+			};
+			$db->pdo = new \PDO( 'sqlite::memory:' );
+			$db->pdo->exec( 'CREATE TABLE npcink_governance_core_read_requests (id INTEGER PRIMARY KEY, request_id, ability_id, purpose, caller_json, expires_at, status)' );
+			$insert = $db->pdo->prepare( "INSERT INTO npcink_governance_core_read_requests VALUES (NULL, ?, 'demo/read', 'Check', '{}', ?, ?)" );
+			$now = '2026-12-27 12:00:00';
+			$future = '2026-12-27 12:00:01';
+			foreach ( range( 1, 11 ) as $id ) {
+				$insert->execute( array( 'live-' . $id . '-end', $future, 'pending' ) );
+			}
+			$insert->execute( array( 'boundary', $now, 'pending' ) );
+			$insert->execute( array( 'expired', '2026-12-27 11:59:59', 'pending' ) );
+			$insert->execute( array( 'decided', $future, 'approved' ) );
+			$repo = new \Npcink\GovernanceCore\Governance\Read_Request_Repository();
+			$class = new \ReflectionClass( Admin_Page::class );
+			$page = $class->newInstanceWithoutConstructor();
+			$field = $class->getProperty( 'read_requests' );
+			$field->setAccessible( true );
+			$field->setValue( $page, $repo );
+			$render = $class->getMethod( 'render_pending_reads' );
+			$render->setAccessible( true );
+			$GLOBALS['wpdb'] = $db;
+			try {
+				self::assertSame( 11, $repo->count_pending_unexpired( $now ) );
+				self::assertSame( 0, $repo->count_pending_unexpired( $future ) );
+				foreach ( array( 'page', 'error', 'empty', 'inconsistent' ) as $case ) {
+					$db->fail = 'error' === $case;
+					ob_start();
+					try {
+						$render->invoke( $page, 'empty' === $case ? 0 : 11, 99, 'inconsistent' === $case ? $future : $now );
+					} finally {
+						$html = ob_get_clean();
+					}
+					self::assertStringNotContainsString( '<form', $html );
+					self::assertSame( 'page' === $case, false !== strpos( $html, 'live-1-end' ) );
+					self::assertSame( 'empty' === $case, false !== strpos( $html, 'No sensitive reads' ) );
+					self::assertSame( in_array( $case, array( 'error', 'inconsistent' ), true ), false !== strpos( $html, 'Records could not be loaded.' ) );
+					if ( 'page' === $case ) {
+						self::assertStringContainsString( 'read_page=1', $html );
+						self::assertStringContainsString( 'read_request.created', $html );
+						self::assertSame( 1, substr_count( $html, 'live-' ) );
+					}
+				}
+			} finally {
+				$GLOBALS['wpdb'] = $previous;
+			}
+		}
+
 		/** @dataProvider states */
 		public function test_queue_without_proposals( int $reads, int $failed, bool $error ): void {
 			$previous = $GLOBALS['wpdb'] ?? null;
@@ -178,9 +264,10 @@ namespace NpcinkGovernanceCore\Tests\Unit {
 			}
 			self::assertStringNotContainsString( '<table', $html );
 			self::assertStringNotContainsString( '<form', $html );
-			self::assertSame( ! $error, false !== strpos( $html, 'No proposals need review.' ) );
+			self::assertSame( ! $error && 0 === $reads, false !== strpos( $html, 'No proposals need review.' ) );
 			self::assertSame( $error, false !== strpos( $html, 'Records could not be loaded.' ) );
-			self::assertSame( $reads > 0, false !== strpos( $html, 'read_request.created' ) );
+			self::assertSame( $reads > 0, false !== strpos( $html, 'read_page=1' ) );
+			self::assertStringNotContainsString( 'read_request.created', $html );
 			self::assertSame( $failed > 0, false !== strpos( $html, 'record_status=execution_failed' ) );
 		}
 

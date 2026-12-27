@@ -433,3 +433,13 @@ REST change or sibling work. Preserve filters, bulk rejection, evidence and
 failure links. Check empty cost, expiry before pagination, errors, escaping,
 translations and local Core gates. Revert the implementation commit alone if
 review context or access boundaries regress; reopen only for observed gaps.
+
+Follow-up to `fe770ee`: the queue now shows draft titles, stored numeric
+targets or batch size. Pending reads open a read-only list with a separate
+creation-history link. The empty default path retains three counts and no
+list or filter lookup. No grant, result read, proposal submission or execution.
+Local SQLite fixture: 11 live requests, one at cutoff, one older pending and
+one approved; the last page showed only the oldest live request. Errors and
+inconsistent empty lists did not report success. Core test:all (73/342),
+PHPStan, msgfmt and no-script Chromium fixtures (1280/390, both lists) passed.
+No WordPress interaction or remote validation for this revision.

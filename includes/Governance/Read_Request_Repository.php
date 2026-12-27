@@ -260,9 +260,10 @@ final class Read_Request_Repository {
 	 * un-actionable expired-but-unmarked rows. This count stays honest for
 	 * operator-facing badges.
 	 *
+	 * @param string $as_of UTC cutoff shared with the queue page.
 	 * @return int
 	 */
-	public function count_pending_unexpired(): int {
+	public function count_pending_unexpired( string $as_of = '' ): int {
 		global $wpdb;
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Core owns this custom governance table.
@@ -271,10 +272,37 @@ final class Read_Request_Repository {
 				'SELECT COUNT(*) FROM %i WHERE status = %s AND expires_at > %s',
 				$this->table_name(),
 				self::STATUS_PENDING,
-				current_time( 'mysql', true )
+				'' !== $as_of ? $as_of : current_time( 'mysql', true )
 			)
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+	}
+
+	/**
+	 * Returns only the metadata needed by the read-only review list.
+	 *
+	 * @param string $as_of UTC cutoff used by the count.
+	 * @param int    $limit Page size.
+	 * @param int    $offset Starting row.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function list_pending_unexpired( string $as_of, int $limit, int $offset ): array {
+		global $wpdb;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Core owns this custom governance table.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT request_id, ability_id, purpose, caller_json, expires_at FROM %i WHERE status = %s AND expires_at > %s ORDER BY id DESC LIMIT %d OFFSET %d',
+				$this->table_name(),
+				self::STATUS_PENDING,
+				$as_of,
+				max( 1, min( 200, $limit ) ),
+				max( 0, $offset )
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		return array_map( array( $this, 'normalize_row' ), is_array( $rows ) ? $rows : array() );
 	}
 
 	/**

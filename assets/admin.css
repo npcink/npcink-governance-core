@@ -744,7 +744,13 @@
 	width: 96px;
 }
 
+.npcink-governance-core-pending-reads li {
+	margin: 0 0 1em;
+	overflow-wrap: anywhere;
+}
+
 .npcink-governance-core-request-title {
+	overflow-wrap: anywhere;
 	margin: 0 0 4px;
 	color: #1d2327;
 	font-weight: 600;
