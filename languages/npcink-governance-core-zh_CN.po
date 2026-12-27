@@ -1443,7 +1443,7 @@ msgstr "依赖"
 
 #: includes/Admin/Admin_Page.php:3517
 msgid "Decision note (optional)"
-msgstr "决策备注（可选）"
+msgstr "审核备注（可选）"
 
 #: includes/Admin/Admin_Page.php:3521
 msgid "After this decision, open the next pending proposal"
@@ -1570,11 +1570,11 @@ msgstr "需要审核人关注的结构化预览字段。"
 
 #: includes/Admin/Admin_Page.php:3746
 msgid "Before"
-msgstr "之前"
+msgstr "原值"
 
 #: includes/Admin/Admin_Page.php:3749
 msgid "After suggestion"
-msgstr "建议后"
+msgstr "拟改为"
 
 #: includes/Admin/Admin_Page.php:3800
 msgid "Field changes"
@@ -1729,7 +1729,7 @@ msgstr "已批准，并已发出提交前检查交接。"
 
 #: includes/Admin/Admin_Page.php:4170
 msgid "Approved; preflight handoff not yet issued."
-msgstr "已批准；尚未发出提交前检查交接。"
+msgstr "已批准，尚未签发执行授权。"
 
 #: includes/Admin/Admin_Page.php:4171
 msgid ""
@@ -4323,3 +4323,88 @@ msgstr "已过期或已归档"
 #: includes/Admin/Admin_Settings_And_Archive_View.php:279
 msgid "No matching proposals."
 msgstr "没有符合条件的提案。"
+
+#: includes/Admin/Admin_Page.php:981
+msgid "Authorization issued. Waiting for the execution receipt. Do not resubmit."
+msgstr "已签发执行授权，正在等待回执。请勿重复提交。"
+
+#: includes/Admin/Admin_Audit_View.php:161 includes/Admin/Admin_Proposal_Detail_View.php:506
+msgid "Check the original request and site before taking further action."
+msgstr "请先核对原请求和站点实际内容。"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:318
+msgid "Comment ID"
+msgstr "评论编号"
+
+#: includes/Admin/Admin_Page.php:989
+msgid "Conflicting execution evidence. Verify the result; do not resubmit."
+msgstr "执行记录相互矛盾，请核实结果，勿重复提交。"
+
+#: includes/Admin/Admin_Page.php:987
+msgid "Execution failed. Check the site and the execution record."
+msgstr "执行失败，请核对站点内容和执行记录。"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:319 includes/Admin/Admin_Proposal_Detail_View.php:320
+msgid "Media ID"
+msgstr "媒体编号"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:354
+msgid "Original value not provided"
+msgstr "未提供原值"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:317
+msgid "Post ID"
+msgstr "文章编号"
+
+#: includes/Admin/Admin_Page.php:975
+msgid "Receipt lookup failed. Verify the result before taking further action."
+msgstr "回执查询失败，暂时无法确认结果。请先核实，勿重复提交。"
+
+#: includes/Admin/Admin_Page.php:983
+msgid "Receipt overdue. The result is unknown. Check the site before any further action."
+msgstr "回执已逾期，执行结果未知。请先核对站点内容，勿重复提交。"
+
+#: includes/Admin/Admin_Audit_View.php:160 includes/Admin/Admin_Proposal_Detail_View.php:502
+msgid "See the receipt status above."
+msgstr "请查看上方的回执状态。"
+
+#: includes/Admin/Admin_Page.php:986
+msgid "The requester reported successful execution."
+msgstr "发起方已回报执行成功。"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:321
+msgid "Title"
+msgstr "标题"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:273 includes/Admin/Admin_Proposal_Detail_View.php:373
+msgid "View action details"
+msgstr "查看操作详情"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:286
+#, php-format
+msgid "%1$d warnings / %2$d blocked / %3$d missing inputs / %4$d preflight blockers"
+msgstr "%1$d 项警告，%2$d 项被阻止，%3$d 项待补充，%4$d 项预检受阻"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:297
+msgid "Approval only records your decision. The requester can proceed after preflight."
+msgstr "本页只记录审核决定。批准后，发起方通过预检才能执行。"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:277
+msgid "Declared risk"
+msgstr "声明风险"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:344
+msgid "Draft only, not published."
+msgstr "仅创建草稿，不会发布。"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:335
+msgid "Move to Trash. Public content will no longer be visible."
+msgstr "移入回收站后，访客将无法再查看这篇文章。"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:291
+msgid "No additional warnings reported."
+msgstr "未报告额外警告。"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:347
+msgid "View draft content"
+msgstr "查看草稿全文"

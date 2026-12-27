@@ -173,3 +173,7 @@ Older history: `.sisyphus/archive/`.
   accepted. Core test:all and PHPStan passed. Recheck new HEAD before merge;
   119 home verified, not a runtime acceptance. Revert this follow-up alone
   to `a8f3d71` only with interrupted intake held for manual reconciliation.
+- Quiet proposal detail only (baseline `77f7bde`, decision `e0bb9ee`): see
+  docs/admin-surface-standard.md. Synthetic browser and in-memory evidence
+  are not 119 acceptance. Preserve pending docs/core-119-closeout-20261227
+  separately. No runtime switch or approval contract change.

@@ -161,18 +161,18 @@ business-specific row, copy, and state classes local to that plugin.
 
 Proposal detail should be a focused review surface:
 
-- top proposal summary panel with three default blocks: review id, status, and
-  evidence with warning/blocker counts. Source, full ids, action counts, long
-  summaries, audit event counts, and policy internals stay out of the first
-  scan while visual status badges preserve proposal lifecycle state. When
-  evidence has no warnings, blocked items, required input, or preflight
-  blockers, show one `No risk signals` conclusion instead of undeclared risk
-  plus zero counts;
-- pending proposals must show decision controls inside the top summary panel,
-  as a right-side `Decision` action slot. Do not render a separate empty
-  decision bar. `Approve` is the primary always-visible action; rejection is a
-  secondary disclosure that reveals the rejection note and confirm action only
-  when needed;
+- the proposal summary panel keeps visual status badges, batch action count
+  and warning/blocker counts in one column. Show source, object and change before the
+  decision. Show declared risk separately from additional warnings, missing
+  inputs and blockers. Do not infer original content or query the live site
+  for a comparison. Keep full draft text read-only and expandable;
+- pending requests have one decision form with optional notes, continuous
+  review, explicit rejection confirmation and existing trash safeguards.
+  Approval records the decision, not the write;
+- approved and terminal requests use proposal-bound `Handoff_Evidence`
+  for receipt guidance, never the latest timeline page. Missing, conflicting
+  and unavailable evidence do not prompt a retry. Only the evidence tab
+  loads the timeline and its count;
 - proposal detail tabs after the summary:
   `Overview`, `Action plan`, `Audit evidence`, and `Technical info`. The
   default overview tab keeps the decision context short; action, audit, and
@@ -381,3 +381,13 @@ uncertainty, deep links, escaping and narrow layout. Run test:all and PHPStan;
 unless a shared contract changes. Revert the implementation commit without
 replaying decisions if evidence, access or review context regresses. Restore
 additional first-screen detail only for a demonstrated review failure.
+
+Local implementation follows the `e0bb9ee` decision. The static PHP summary
+fixture was exercised in Chromium at 1280 and 390 px with scripts off: draft,
+post edit, batch and rejection, including keyboard disclosure of notes and
+rejection confirmation. No form was submitted. The in-memory receipt sequence
+checks no changes to stored rows while rendering; no execution, preflight or
+provider call is added by the detail renderer. This is not authenticated WP
+acceptance: verify the four deep links, translated layout, permissions, trash
+object review, redirects and actual submissions on an isolated 119 site before
+release. Nested previews still use the action inspector for full detail.

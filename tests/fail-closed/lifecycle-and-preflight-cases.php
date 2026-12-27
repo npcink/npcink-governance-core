@@ -174,10 +174,28 @@ npcink_governance_core_fail_closed_assert( ! is_wp_error( $proposal ), 'Expired 
 $approved = $stack['service']->approve( (string) $proposal['proposal_id'], array( 'reason' => 'expired_handoff' ) );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $approved ), 'Expired handoff proposal is approved.' );
 $pid = (string) $proposal['proposal_id'];
+// Use the same proposal and fault sequence for the read-only admin outcome.
+foreach ( array( 'Admin_Review_View', 'Admin_Settings_And_Archive_View', 'Admin_Proposal_Detail_View', 'Admin_Audit_View', 'Admin_Page' ) as $view ) {
+	require_once dirname( __DIR__, 2 ) . '/includes/Admin/' . $view . '.php';
+}
+$admin_class = new ReflectionClass( \Npcink\GovernanceCore\Admin\Admin_Page::class );
+$admin_view  = $admin_class->newInstanceWithoutConstructor();
+$admin_audit = $admin_class->getProperty( 'audit' );
+$admin_audit->setAccessible( true );
+$admin_method = $admin_class->getMethod( 'proposal_outcome_message' );
+$admin_method->setAccessible( true );
+$check_outcome = static function ( string $expected ) use ( $admin_method, $admin_view, $admin_audit, &$stack, &$pid, &$wpdb ): void {
+	$admin_audit->setValue( $admin_view, $stack['audit'] );
+	$before  = $wpdb->tables;
+	$message = $admin_method->invoke( $admin_view, $stack['proposals']->find( $pid ) );
+	npcink_governance_core_fail_closed_assert( false !== strpos( $message, $expected ) && $before === $wpdb->tables, 'Read-only admin outcome: ' . $expected );
+};
+$check_outcome( 'not yet issued' );
 $clean = $wpdb->tables;
 foreach ( array( 'proposal.execution_provisional', 'proposal.executed', 'proposal.execution_failed' ) as $orphan ) {
 	$stack['audit']->record( $orphan, array(), $pid );
 	npcink_governance_core_fail_closed_assert( 'inconsistent' === $stack['service']->execution_receipt( $pid )['observation'], 'An orphan result is not absence.' );
+	$check_outcome( 'Conflicting execution evidence' );
 	$blocked = $stack['preflight']->preflight( $pid );
 	npcink_governance_core_fail_closed_assert( is_wp_error( $blocked ) && 409 === npcink_governance_core_fail_closed_error_http_status( $blocked ), 'Orphan evidence blocks issuance.' );
 	$wpdb->tables = $clean;
@@ -194,6 +212,9 @@ $receipt = array( 'execution_status' => 'succeeded', 'correlation_id' => $prefli
 foreach ( array( 'proposal', 'audit' ) as $lookup ) {
 	$wpdb->fail_lookup = $lookup;
 	npcink_governance_core_fail_closed_assert( is_wp_error( $stack['service']->execution_receipt( $pid ) ), 'Failed evidence reads never report absence.' );
+	if ( 'audit' === $lookup ) {
+		$check_outcome( 'Receipt lookup failed' );
+	}
 	foreach ( array( 'record_execution_result', 'record_provisional_execution' ) as $method ) {
 		$blocked = $stack['service']->$method( $pid, $receipt );
 		npcink_governance_core_fail_closed_assert( is_wp_error( $blocked ) && 'npcink_governance_core_evidence_query_failed' === $blocked->get_error_code(), 'Unavailable evidence must not become a missing handoff.' );
@@ -202,6 +223,7 @@ foreach ( array( 'proposal', 'audit' ) as $lookup ) {
 $wpdb->fail_lookup = '';
 npcink_governance_core_fail_closed_assert( 'approved' === $stack['proposals']->find( $pid )['status'], 'Failed queries do not advance execution.' );
 npcink_governance_core_fail_closed_assert( 'awaiting_receipt' === $stack['service']->execution_receipt( $pid )['observation'], 'Open handoff is not a missing late receipt.' );
+$check_outcome( 'Waiting for the execution receipt' );
 $clean = $wpdb->tables;
 $issued_row = npcink_governance_core_fail_closed_audit_rows( $pid, 'commit.preflighted' )[0];
 $issued_metadata = json_decode( $issued_row['metadata_json'], true );
@@ -223,9 +245,11 @@ $interim = $stack['service']->record_provisional_execution( $pid, $receipt );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $interim ) && is_wp_error( $stack['service']->record_provisional_execution( $pid, $receipt ) ), 'Provisional replay is denied.' );
 npcink_governance_core_fail_closed_assert( 'awaiting_receipt' === $stack['service']->execution_receipt( $pid )['observation'], 'Provisional evidence is not final.' );
 npcink_governance_core_fail_closed_assert( ! is_wp_error( $stack['service']->record_execution_result( $pid, $receipt ) ) && $stack['service']->execution_receipt( $pid )['recorded'], 'A valid provisional record still allows one final receipt.' );
+$check_outcome( 'reported successful execution' );
 $wpdb->tables = $clean;
 npcink_governance_core_fail_closed_expire_preflight_handoff( (string) $proposal['proposal_id'] );
 npcink_governance_core_fail_closed_assert( 'missing_late' === $stack['service']->execution_receipt( $pid )['observation'], 'Expired handoff is unknown, not failed.' );
+$check_outcome( 'Receipt overdue' );
 $expired_handoff_record = $stack['service']->record_execution_result(
 	(string) $proposal['proposal_id'],
 	array(
@@ -434,6 +458,8 @@ npcink_governance_core_fail_closed_assert( 1 === $wpdb->fail_on_row_read, 'Failu
 $wpdb->fail_on_row_read = 0;
 $found = $stack['service']->execution_receipt( $pid );
 npcink_governance_core_fail_closed_assert( $found['recorded'] && 'execution_failed' === $found['status'], 'A recorded failure is not a missing or successful execution.' );
+$check_outcome( 'Execution failed.' );
+unset( $check_outcome );
 
 $wpdb     = npcink_governance_core_fail_closed_reset_db();
 $stack    = npcink_governance_core_fail_closed_governance_stack();

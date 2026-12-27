@@ -24,32 +24,34 @@ trait Admin_Proposal_Detail_View {
 	 * @return void
 	 */
 	private function render_proposal_detail( array $proposal ): void {
-		$proposal_id = (string) $proposal['proposal_id'];
-		$capability  = $this->abilities->find( (string) $proposal['ability_id'] );
-		$active_tab  = $this->proposal_detail_tab_from_request();
-		$timeline    = $this->audit->list_filtered(
-			array(
-				'proposal_id'         => $proposal_id,
-				'limit'               => 50,
-				'order'               => 'desc',
-				'exclude_event_names' => $this->low_value_audit_events(),
-			)
-		);
-		$timeline_total = $this->audit->count_filtered(
-			array(
-				'proposal_id'         => $proposal_id,
-				'exclude_event_names' => $this->low_value_audit_events(),
-			)
-		);
+		$proposal_id    = (string) $proposal['proposal_id'];
+		$capability     = $this->abilities->find( (string) $proposal['ability_id'] );
+		$active_tab     = $this->proposal_detail_tab_from_request();
+		$timeline       = array();
+		$timeline_total = 0;
+		if ( 'evidence' === $active_tab ) {
+			$timeline       = $this->audit->list_filtered(
+				array(
+					'proposal_id'         => $proposal_id,
+					'limit'               => 50,
+					'order'               => 'desc',
+					'exclude_event_names' => $this->low_value_audit_events(),
+				)
+			);
+			$timeline_total = $this->audit->count_filtered(
+				array(
+					'proposal_id'         => $proposal_id,
+					'exclude_event_names' => $this->low_value_audit_events(),
+				)
+			);
+		}
 		?>
 		<?php if ( 'archive' === $this->admin_query_key( 'view' ) ) : ?>
 			<p><a href="<?php echo esc_url( $this->admin_url( $this->record_return_args() ) ); ?>">&larr; <?php echo esc_html__( 'Operation records', 'npcink-governance-core' ); ?></a></p>
 		<?php else : ?>
 			<p><a href="<?php echo esc_url( $this->queue_url( max( 1, $this->page_from_request( 'review_page' ) ) ) ); ?>">&larr; <?php echo esc_html__( 'Back to review queue', 'npcink-governance-core' ); ?></a></p>
 		<?php endif; ?>
-		<h2><?php echo esc_html__( 'Proposal Detail', 'npcink-governance-core' ); ?></h2>
-		<p class="npcink-governance-core-subtle npcink-governance-core-copy-width"><?php echo esc_html__( 'Review the governance record, action plan, and audit evidence for this proposal.', 'npcink-governance-core' ); ?></p>
-		<?php $this->render_proposal_summary_panel( $proposal ); ?>
+		<?php $this->render_proposal_summary_panel( $proposal, $capability, $active_tab ); ?>
 		<?php $this->render_proposal_detail_tabs( $proposal, $active_tab ); ?>
 		<div class="npcink-governance-core-tab-panel npcink-governance-core-max-wide">
 			<?php $this->render_proposal_detail_tab_panel( $active_tab, $proposal, $capability, $timeline, $timeline_total ); ?>
@@ -143,8 +145,12 @@ trait Admin_Proposal_Detail_View {
 	 * @return void
 	 */
 	private function render_proposal_overview_tab( array $proposal, ?array $capability ): void {
-		$this->render_proposal_outcome_notice( $proposal );
-		$this->render_review_context( $proposal, $capability );
+		?>
+		<details class="npcink-governance-core-disclosure">
+			<summary><?php echo esc_html__( 'Governance path', 'npcink-governance-core' ); ?></summary>
+			<?php $this->render_review_context( $proposal, $capability ); ?>
+		</details>
+		<?php
 	}
 
 	/**
@@ -235,70 +241,150 @@ trait Admin_Proposal_Detail_View {
 	/**
 	 * Renders the proposal detail summary panel.
 	 *
-	 * @param array<string,mixed> $proposal Proposal.
+	 * @param array<string,mixed>      $proposal Proposal.
+	 * @param array<string,mixed>|null $capability Current capability.
+	 * @param string                   $active_tab Active detail tab.
 	 * @return void
 	 */
-	private function render_proposal_summary_panel( array $proposal ): void {
-		$warning_count = $this->proposal_warning_count( $proposal );
-		$blocked_count = $this->proposal_blocked_count( $proposal );
-		$is_pending    = Proposal_Repository::STATUS_PENDING === (string) ( $proposal['status'] ?? '' );
-		$posture       = $this->proposal_governance_posture( $proposal );
-		$has_signals   = $warning_count > 0
-			|| $blocked_count > 0
-			|| $this->proposal_needs_input_count( $proposal ) > 0
-			|| $this->proposal_preflight_blocker_count( $proposal ) > 0;
-		$classes       = 'npcink-governance-core-proposal-summary npcink-governance-core-max-wide';
-		if ( $is_pending ) {
-			$classes .= ' npcink-governance-core-proposal-summary-with-actions';
+	private function render_proposal_summary_panel( array $proposal, ?array $capability, string $active_tab ): void {
+		$status    = (string) ( $proposal['status'] ?? '' );
+		$risk      = $this->proposal_risk_label( $proposal );
+		if ( __( 'Not declared', 'npcink-governance-core' ) === $risk ) {
+			$risk = (string) ( $capability['risk_level'] ?? $risk );
 		}
+		$warnings  = $this->proposal_warning_count( $proposal );
+		$blocked   = $this->proposal_blocked_count( $proposal );
+		$missing   = $this->proposal_needs_input_count( $proposal );
+		$preflight = $this->proposal_preflight_blocker_count( $proposal );
 		?>
-		<div class="<?php echo esc_attr( $classes ); ?>">
+		<div class="npcink-governance-core-proposal-summary npcink-governance-core-max-wide">
 			<div>
-				<div class="npcink-governance-core-summary-label"><?php echo esc_html__( 'Review ID', 'npcink-governance-core' ); ?></div>
+				<?php if ( ! in_array( $status, array( Proposal_Repository::STATUS_EXECUTED, Proposal_Repository::STATUS_EXECUTION_FAILED ), true ) ) : ?>
+					<?php $this->render_status_badge( $status ); ?>
+				<?php endif; ?>
+				<?php echo esc_html__( 'Review ID', 'npcink-governance-core' ); ?>
 				<code class="npcink-governance-core-display-id npcink-governance-core-display-id-primary"><?php echo esc_html( $this->proposal_display_id( $proposal ) ); ?></code>
+				<h2><?php echo esc_html( $this->proposal_summary_request_label( $proposal ) ); ?></h2>
 				<div class="npcink-governance-core-muted">
-					<?php echo esc_html( $this->proposal_summary_request_label( $proposal ) ); ?>
-					<span aria-hidden="true">&middot;</span>
-					<?php echo esc_html( $this->proposal_summary_request_meta( $proposal ) ); ?>
+					<?php echo esc_html( $this->proposal_source_summary( $proposal ) ); ?> ·
+					<?php echo esc_html( $this->display_datetime( (string) ( $proposal['created_at'] ?? '' ) ) ); ?>
+					<?php if ( $this->proposal_action_count( $proposal ) > 1 ) : ?>
+						· <?php echo esc_html( $this->proposal_summary_request_meta( $proposal ) ); ?>
+					<?php endif; ?>
 				</div>
 			</div>
-			<div>
-				<div class="npcink-governance-core-summary-label"><?php echo esc_html__( 'Status', 'npcink-governance-core' ); ?></div>
-				<?php $this->render_status_badge( (string) ( $proposal['status'] ?? '' ) ); ?>
-				<div class="npcink-governance-core-summary-detail"><?php echo esc_html( $this->proposal_status_guidance( $proposal ) ); ?></div>
-				<div class="npcink-governance-core-summary-detail"><?php echo esc_html( $this->display_datetime( (string) ( $proposal['created_at'] ?? '' ) ) ); ?></div>
-			</div>
-			<div>
-				<div class="npcink-governance-core-summary-label"><?php echo esc_html__( 'Governance path', 'npcink-governance-core' ); ?></div>
-				<span class="npcink-governance-core-classification-badge npcink-governance-core-classification-<?php echo esc_attr( sanitize_html_class( $posture['classification'] ) ); ?>"><?php echo esc_html( $posture['classification_label'] ); ?></span>
-				<div class="npcink-governance-core-summary-detail"><?php echo esc_html( $posture['write_posture'] ); ?></div>
-			</div>
-			<div>
-				<div class="npcink-governance-core-summary-label"><?php echo esc_html__( 'Evidence', 'npcink-governance-core' ); ?></div>
-				<?php if ( $has_signals ) : ?>
-					<?php $this->render_risk_badge( $this->proposal_risk_label( $proposal ) ); ?>
-					<div class="npcink-governance-core-summary-detail">
-						<?php
-						printf(
-							/* translators: 1: warning count, 2: blocked item count. */
-							esc_html__( '%1$d warnings / %2$d blocked', 'npcink-governance-core' ),
-							absint( $warning_count ),
-							absint( $blocked_count )
-						);
-						?>
-					</div>
-				<?php else : ?>
-					<span class="npcink-governance-core-evidence-ok"><?php echo esc_html__( 'No risk signals', 'npcink-governance-core' ); ?></span>
+			<?php $this->render_proposal_outcome_notice( $proposal ); ?>
+			<div class="npcink-governance-core-change">
+				<?php $this->render_change_brief( $proposal ); ?>
+				<?php if ( 'actions' !== $active_tab ) : ?>
+					<a href="<?php echo esc_url( $this->proposal_detail_tab_url( $proposal, 'actions' ) ); ?>"><?php echo esc_html__( 'View action details', 'npcink-governance-core' ); ?></a>
 				<?php endif; ?>
 			</div>
-			<?php if ( $is_pending ) : ?>
+			<div>
+				<?php echo esc_html__( 'Declared risk', 'npcink-governance-core' ); ?>
+				<?php $this->render_risk_badge( $risk ); ?>
+				<?php if ( null === $capability && Proposal_Repository::STATUS_PENDING === $status ) : ?>
+					<strong><?php echo esc_html( $this->proposal_blocked_guidance( $proposal ) ); ?></strong>
+				<?php endif; ?>
+				<?php if ( $warnings || $blocked || $missing || $preflight ) : ?>
+					<strong><?php
+						printf(
+							/* translators: 1: warnings, 2: blocked items, 3: missing inputs, 4: preflight blockers. */
+							esc_html__( '%1$d warnings / %2$d blocked / %3$d missing inputs / %4$d preflight blockers', 'npcink-governance-core' ),
+							$warnings, $blocked, $missing, $preflight
+						);
+					?></strong>
+				<?php elseif ( null !== $capability ) : ?>
+					<span class="npcink-governance-core-muted"><?php echo esc_html__( 'No additional warnings reported.', 'npcink-governance-core' ); ?></span>
+				<?php endif; ?>
+			</div>
+			<?php if ( Proposal_Repository::STATUS_PENDING === $status ) : ?>
 				<div class="npcink-governance-core-summary-actions">
-					<div class="npcink-governance-core-summary-label"><?php echo esc_html__( 'Decision', 'npcink-governance-core' ); ?></div>
+					<strong><?php echo esc_html__( 'Decision', 'npcink-governance-core' ); ?></strong>
+					<?php echo esc_html__( 'Approval only records your decision. The requester can proceed after preflight.', 'npcink-governance-core' ); ?>
 					<?php $this->render_decision_controls( $proposal ); ?>
 				</div>
 			<?php endif; ?>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Read-only request facts. Never fetch the live object or infer an old value.
+	 *
+	 * @param array<string,mixed> $proposal Proposal.
+	 */
+	private function render_change_brief( array $proposal ): void {
+		$input   = is_array( $proposal['input'] ?? null ) ? $proposal['input'] : array();
+		$preview = is_array( $proposal['preview'] ?? null ) ? $proposal['preview'] : array();
+		$actions = ! empty( $input['write_actions'] ) && is_array( $input['write_actions'] ) ? $input['write_actions'] : array( $proposal );
+		$labels  = array(
+			'post_id'       => __( 'Post ID', 'npcink-governance-core' ),
+			'comment_id'    => __( 'Comment ID', 'npcink-governance-core' ),
+			'attachment_id' => __( 'Media ID', 'npcink-governance-core' ),
+			'media_id'      => __( 'Media ID', 'npcink-governance-core' ),
+			'title'         => __( 'Title', 'npcink-governance-core' ),
+			'status'        => __( 'Status', 'npcink-governance-core' ),
+		);
+		foreach ( $actions as $action ) {
+			if ( ! is_array( $action ) ) {
+				continue;
+			}
+			echo '<div>';
+			$data    = is_array( $action['input'] ?? null ) ? $action['input'] : array();
+			$ability = $action['target_ability_id'] ?? $action['ability_id'] ?? '';
+			if ( isset( $action['target_ability_id'] ) && is_string( $ability ) ) {
+				echo '<strong>' . esc_html( $this->proposal_request_label( array( 'ability_id' => $ability, 'title' => $ability ) ) ) . '</strong> ';
+			}
+			if ( Article_Trash_Policy::TRASH === $ability ) {
+				echo '<strong>' . esc_html__( 'Move to Trash. Public content will no longer be visible.', 'npcink-governance-core' ) . '</strong> ';
+			}
+			foreach ( $labels as $key => $label ) {
+				if ( 'status' === $key && 'draft' === ( $data['status'] ?? '' ) && 'npcink-abilities-toolkit/create-draft' === $ability ) {
+					continue;
+				}
+				if ( isset( $data[ $key ] ) && is_scalar( $data[ $key ] ) ) {
+					echo '<span>' . esc_html( $label . ': ' . $data[ $key ] ) . '</span> ';
+				}
+			}
+			if ( 'npcink-abilities-toolkit/create-draft' === $ability ) {
+				if ( 'draft' === ( $data['status'] ?? 'draft' ) ) {
+					echo esc_html__( 'Draft only, not published.', 'npcink-governance-core' );
+				}
+				if ( is_string( $data['content'] ?? null ) ) {
+					echo '<details><summary>' . esc_html__( 'View draft content', 'npcink-governance-core' ) . '</summary><pre>' . esc_html( $data['content'] ) . '</pre></details>';
+				}
+			}
+			echo '</div>';
+		}
+		if ( array_key_exists( 'after_suggestion', $preview ) || ! empty( $preview['field_patch'] ) ) {
+			echo '<div>' . esc_html__( 'Before', 'npcink-governance-core' ) . ': ';
+			$this->render_change_value( array_key_exists( 'before', $preview ) ? $preview['before'] : __( 'Original value not provided', 'npcink-governance-core' ) );
+			echo '</div><div>' . esc_html__( 'After suggestion', 'npcink-governance-core' ) . ': ';
+			$this->render_change_value( array_key_exists( 'after_suggestion', $preview ) ? $preview['after_suggestion'] : $preview['field_patch'] );
+			echo '</div>';
+		}
+	}
+
+	/**
+	 * Keep complex values in the action inspector, not raw JSON in the brief.
+	 *
+	 * @param mixed $value Saved preview value.
+	 */
+	private function render_change_value( $value ): void {
+		if ( ! is_array( $value ) ) {
+			$this->render_review_inline_value( $value );
+			return;
+		}
+		foreach ( $value as $field => $item ) {
+			if ( is_int( $field ) && is_array( $item ) ) {
+				$field = $item['field'] ?? $item['path'] ?? $field;
+				$item  = $item['proposed'] ?? $item['after'] ?? $item['value'] ?? $item;
+			}
+			echo '<div>' . esc_html( is_scalar( $field ) ? (string) $field : '' ) . ': ';
+			$this->render_review_inline_value( is_array( $item ) ? __( 'View action details', 'npcink-governance-core' ) : $item );
+			echo '</div>';
+		}
 	}
 
 	/**
@@ -425,11 +511,11 @@ trait Admin_Proposal_Detail_View {
 		}
 
 		if ( Proposal_Repository::STATUS_APPROVED === $status ) {
-			return __( 'Run commit preflight to issue a bounded handoff; Core still will not execute the write.', 'npcink-governance-core' );
+			return __( 'See the receipt status above.', 'npcink-governance-core' );
 		}
 
 		if ( Proposal_Repository::STATUS_EXECUTION_FAILED === $status ) {
-			return __( 'Review the Adapter execution result and submit a new proposal if another write attempt is needed.', 'npcink-governance-core' );
+			return __( 'Check the original request and site before taking further action.', 'npcink-governance-core' );
 		}
 
 		return __( 'No pending Core decision is available for this lifecycle state.', 'npcink-governance-core' );
@@ -847,8 +933,11 @@ trait Admin_Proposal_Detail_View {
 				<input type="hidden" name="<?php echo esc_attr( $filter_key ); ?>" value="<?php echo esc_attr( $filter_value ); ?>" />
 			<?php endforeach; ?>
 			<?php wp_nonce_field( 'npcink_governance_core_decide_proposal_' . $proposal_id ); ?>
-			<label for="npcink-governance-core-note-<?php echo esc_attr( $proposal_id ); ?>"><?php echo esc_html__( 'Decision note (optional)', 'npcink-governance-core' ); ?></label>
-			<textarea id="npcink-governance-core-note-<?php echo esc_attr( $proposal_id ); ?>" name="note" rows="2" class="large-text"></textarea>
+			<details>
+				<summary><?php echo esc_html__( 'Decision note (optional)', 'npcink-governance-core' ); ?></summary>
+				<label class="screen-reader-text" for="npcink-governance-core-note-<?php echo esc_attr( $proposal_id ); ?>"><?php echo esc_html__( 'Decision note (optional)', 'npcink-governance-core' ); ?></label>
+				<textarea id="npcink-governance-core-note-<?php echo esc_attr( $proposal_id ); ?>" name="note" rows="2" class="large-text"></textarea>
+			</details>
 			<label class="npcink-governance-core-open-next">
 				<input type="checkbox" name="open_next" value="1" checked />
 				<?php echo esc_html__( 'After this decision, open the next pending proposal', 'npcink-governance-core' ); ?>

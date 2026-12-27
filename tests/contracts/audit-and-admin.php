@@ -426,7 +426,7 @@ npcink_governance_core_assert( false !== strpos( $admin_page, 'npcink-governance
 npcink_governance_core_assert( false === strpos( $admin_page, 'npcink-governance-core-decision-bar' ), 'Admin proposal detail does not render a separate empty decision bar.' );
 npcink_governance_core_assert( false === strpos( $admin_page, 'npcink-governance-core-decision-summary' ), 'Admin proposal detail decision bar does not repeat review id or status.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'npcink-governance-core-reject-disclosure' ) && false !== strpos( $admin_page, 'Confirm rejection' ), 'Admin proposal detail keeps rejection notes behind a secondary disclosure.' );
-npcink_governance_core_assert( false !== strpos( $admin_page, 'No risk signals' ), 'Admin proposal detail summarizes zero evidence signals without showing undeclared risk.' );
+npcink_governance_core_assert( false === strpos( $admin_page, 'No risk signals' ) && false !== strpos( $admin_page, 'No additional warnings reported.' ) && false !== strpos( $admin_page, 'Declared risk' ), 'A lack of warnings must not imply low risk.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'render_proposal_detail_tabs' ), 'Admin proposal detail splits dense content into tabs.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'proposal_tab' ), 'Admin proposal detail preserves the active tab in the URL.' );
 npcink_governance_core_assert( false !== strpos( $admin_page, 'Action plan' ) && false !== strpos( $admin_page, 'Audit evidence' ) && false !== strpos( $admin_page, 'Technical info' ), 'Admin proposal detail exposes action, evidence, and technical tabs.' );
@@ -457,7 +457,7 @@ $decision_call_position        = strpos( $admin_page, '$this->render_decision_co
 $summary_function_position     = strpos( $admin_page, 'private function render_proposal_summary_panel' );
 $identity_function_position    = strpos( $admin_page, 'private function render_proposal_identity_panel' );
 $summary_action_label_position = strpos( $admin_page, "esc_html__( 'Decision', 'npcink-governance-core' )" );
-$summary_call_position         = strpos( $admin_page, '$this->render_proposal_summary_panel( $proposal );' );
+$summary_call_position         = strpos( $admin_page, '$this->render_proposal_summary_panel( $proposal, $capability, $active_tab );' );
 $tabs_call_position            = strpos( $admin_page, '$this->render_proposal_detail_tabs( $proposal, $active_tab );' );
 npcink_governance_core_assert( false !== $summary_call_position && false !== $tabs_call_position && $summary_call_position < $tabs_call_position, 'Admin proposal detail places the summary with approve/reject controls before detail tabs.' );
 npcink_governance_core_assert( false !== $summary_function_position && false !== $identity_function_position && false !== $decision_call_position && $summary_function_position < $decision_call_position && $decision_call_position < $identity_function_position, 'Admin proposal detail renders decision controls inside the summary panel.' );
@@ -490,9 +490,7 @@ npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-detail-groups' ), 'Admin CSS renders proposal detail inspectors as grouped columns.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-summary-actions' ) && false !== strpos( $admin_css, '.npcink-governance-core-reject-panel' ), 'Admin CSS styles the proposal detail inline summary actions.' );
 npcink_governance_core_assert( false === strpos( $admin_css, '.npcink-governance-core-decision-bar' ), 'Admin CSS does not keep obsolete separate decision bar styling.' );
-npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-evidence-ok' ), 'Admin CSS styles the zero-risk evidence summary.' );
-npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-classification-badge' ), 'Admin CSS styles classification badges in proposal detail.' );
-npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-classification-core-proposal-required' ), 'Admin CSS distinguishes Core proposal required classification.' );
+npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-change' ) && false === strpos( $admin_css, '.npcink-governance-core-evidence-ok' ), 'The change is prominent without an all-clear badge.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-ai-tabs' ) && false !== strpos( $admin_css, '.npcink-ai-tab-active' ) && false !== strpos( $admin_css, '.npcink-governance-core-detail-tabs' ) && false !== strpos( $admin_css, '.npcink-governance-core-tab-panel' ), 'Admin CSS styles the proposal detail tab shell with the shared Npcink AI tab visual standard.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-action-plan-table' ), 'Admin CSS keeps batch action rows vertically aligned.' );
 npcink_governance_core_assert( false !== strpos( $admin_css, '.npcink-governance-core-display-id-primary' ), 'Admin CSS emphasizes the proposal detail review id.' );
@@ -546,3 +544,6 @@ npcink_governance_core_assert( 1 === substr_count( $router_source, '->render_rev
 npcink_governance_core_assert( false !== strpos( $router_source, 'Operation records' ) && false !== strpos( $router_source, 'npcink-governance-core-record-tabs' ), 'Records contain both proposals and the activity log.' );
 npcink_governance_core_assert( false !== strpos( $queue_source, 'count_pending_unexpired' ) && false !== strpos( $queue_source, 'read_request.created' ) && false !== strpos( $queue_source, 'STATUS_EXECUTION_FAILED' ), 'Keep sensitive-read and execution-failure notices.' );
 npcink_governance_core_assert( false !== strpos( $queue_source, 'View operation records' ) && false !== strpos( $records_source, 'name="proposal_id"' ) && false !== strpos( $records_source, 'name="record_status"' ), 'Empty queue leads to read-only proposal lookup and status filtering.' );
+
+npcink_governance_core_assert( false !== strpos( $admin_page, '$this->render_change_brief( $proposal );' ) && strpos( $admin_page, '$this->render_change_brief( $proposal );' ) < $decision_call_position, 'The change precedes the decision.' );
+npcink_governance_core_assert( false !== strpos( $admin_page, 'Approval only records your decision.' ) && false !== strpos( $admin_page, 'Handoff_Evidence::read( $this->audit, $proposal )' ) && false === strpos( $admin_page, '$has_preflight ?' ), 'Approval is not execution and partial timelines cannot establish handoff state.' );

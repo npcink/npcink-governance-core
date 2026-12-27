@@ -155,26 +155,10 @@ trait Admin_Audit_View {
 			);
 		}
 
-		if ( Proposal_Repository::STATUS_APPROVED === $status ) {
+		if ( in_array( $status, array( Proposal_Repository::STATUS_APPROVED, Proposal_Repository::STATUS_EXECUTED, Proposal_Repository::STATUS_EXECUTION_FAILED ), true ) ) {
 			return array(
-				'outcome'   => $has_preflight ? __( 'Approved and preflight handoff issued.', 'npcink-governance-core' ) : __( 'Approved; preflight handoff not yet issued.', 'npcink-governance-core' ),
-				'next_step' => $has_preflight ? __( 'Adapter or host can use the bounded preflight context; Core still does not execute the write.', 'npcink-governance-core' ) : __( 'Run commit preflight before any external execution attempt.', 'npcink-governance-core' ),
-				'evidence'  => $this->audit_outcome_evidence_label( $evidence_suffix, $has_approval, $has_preflight, $has_executed, $has_failed, $has_rejection ),
-			);
-		}
-
-		if ( Proposal_Repository::STATUS_EXECUTED === $status ) {
-			return array(
-				'outcome'   => __( 'Execution result recorded outside Core.', 'npcink-governance-core' ),
-				'next_step' => __( 'Verify the execution record and related Adapter evidence; no Core decision is pending.', 'npcink-governance-core' ),
-				'evidence'  => $this->audit_outcome_evidence_label( $evidence_suffix, $has_approval, $has_preflight, $has_executed, $has_failed, $has_rejection ),
-			);
-		}
-
-		if ( Proposal_Repository::STATUS_EXECUTION_FAILED === $status ) {
-			return array(
-				'outcome'   => __( 'External execution failed after handoff.', 'npcink-governance-core' ),
-				'next_step' => __( 'Inspect Adapter execution evidence and submit a new proposal if another write attempt is needed.', 'npcink-governance-core' ),
+				'outcome'   => __( 'See the receipt status above.', 'npcink-governance-core' ),
+				'next_step' => __( 'Check the original request and site before taking further action.', 'npcink-governance-core' ),
 				'evidence'  => $this->audit_outcome_evidence_label( $evidence_suffix, $has_approval, $has_preflight, $has_executed, $has_failed, $has_rejection ),
 			);
 		}

@@ -3773,3 +3773,88 @@ msgstr ""
 #: includes/Admin/Admin_Settings_And_Archive_View.php:279
 msgid "No matching proposals."
 msgstr ""
+
+#: includes/Admin/Admin_Page.php:981
+msgid "Authorization issued. Waiting for the execution receipt. Do not resubmit."
+msgstr ""
+
+#: includes/Admin/Admin_Audit_View.php:161 includes/Admin/Admin_Proposal_Detail_View.php:506
+msgid "Check the original request and site before taking further action."
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:318
+msgid "Comment ID"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:989
+msgid "Conflicting execution evidence. Verify the result; do not resubmit."
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:987
+msgid "Execution failed. Check the site and the execution record."
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:319 includes/Admin/Admin_Proposal_Detail_View.php:320
+msgid "Media ID"
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:354
+msgid "Original value not provided"
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:317
+msgid "Post ID"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:975
+msgid "Receipt lookup failed. Verify the result before taking further action."
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:983
+msgid "Receipt overdue. The result is unknown. Check the site before any further action."
+msgstr ""
+
+#: includes/Admin/Admin_Audit_View.php:160 includes/Admin/Admin_Proposal_Detail_View.php:502
+msgid "See the receipt status above."
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:986
+msgid "The requester reported successful execution."
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:321
+msgid "Title"
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:273 includes/Admin/Admin_Proposal_Detail_View.php:373
+msgid "View action details"
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:286
+#, php-format
+msgid "%1$d warnings / %2$d blocked / %3$d missing inputs / %4$d preflight blockers"
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:297
+msgid "Approval only records your decision. The requester can proceed after preflight."
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:277
+msgid "Declared risk"
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:344
+msgid "Draft only, not published."
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:335
+msgid "Move to Trash. Public content will no longer be visible."
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:291
+msgid "No additional warnings reported."
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:347
+msgid "View draft content"
+msgstr ""
