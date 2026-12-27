@@ -409,3 +409,14 @@ rejection, four tabs and technical evidence. No policy, API, data, execution,
 queue behavior or sibling migration. Check synthetic statuses and unavailable
 targets, translations, browser layouts, test:all and PHPStan. Revert this
 follow-up independently for lost safety context; reopen only on new evidence.
+
+Follow-up to `1dd6f9f`: the direct draft title now appears once, shared
+source and risk labels are localized, and the trash confirmation describes
+only the authorized current target. The synthetic permission/status cases
+observed one target read per pending trash view, no approval control for a
+trashed or unauthorized target, and no public visibility claim for drafts or
+private posts. No submission or execution. Local test:all (71 tests / 315
+assertions), PHPStan, msgfmt and Chromium fixture checks passed (five Chinese
+cases at 1366/390, four no-script cases at 1280/390). The prior 119 evidence
+is for `8d41abb` only; translated WordPress interaction and submission still
+need an isolated recheck. Stop expanding detail UI; queue behavior unchanged.

@@ -892,8 +892,13 @@ final class Admin_Page {
 	private function render_risk_badge( string $risk_label ): void {
 		$risk_label = '' !== trim( $risk_label ) ? trim( $risk_label ) : __( 'Not declared', 'npcink-governance-core' );
 		$class      = 'npcink-governance-core-risk-' . sanitize_html_class( strtolower( str_replace( array( '_', ' ' ), '-', $risk_label ) ) );
+		$labels     = array(
+			'write'       => __( 'Site change', 'npcink-governance-core' ),
+			'destructive' => __( 'Destructive action', 'npcink-governance-core' ),
+			'high'        => __( 'High risk', 'npcink-governance-core' ),
+		);
 		?>
-		<span class="npcink-governance-core-risk-badge <?php echo esc_attr( $class ); ?>"><?php echo esc_html( $risk_label ); ?></span>
+		<span class="npcink-governance-core-risk-badge <?php echo esc_attr( $class ); ?>"><?php echo esc_html( $labels[ $risk_label ] ?? $risk_label ); ?></span>
 		<?php
 	}
 

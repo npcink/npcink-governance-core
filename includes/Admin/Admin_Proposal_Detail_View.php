@@ -281,7 +281,7 @@ trait Admin_Proposal_Detail_View {
 				<?php endif; ?>
 			</div>
 			<div>
-				<?php echo esc_html__( 'Declared risk', 'npcink-governance-core' ); ?>
+				<?php echo esc_html__( 'Risk level', 'npcink-governance-core' ); ?>
 				<?php $this->render_risk_badge( $risk ); ?>
 				<?php if ( null === $capability && Proposal_Repository::STATUS_PENDING === $status ) : ?>
 					<strong><?php echo esc_html( $this->proposal_blocked_guidance( $proposal ) ); ?></strong>
@@ -294,14 +294,11 @@ trait Admin_Proposal_Detail_View {
 							$warnings, $blocked, $missing, $preflight
 						);
 					?></strong>
-				<?php elseif ( null !== $capability ) : ?>
-					<span class="npcink-governance-core-muted"><?php echo esc_html__( 'No additional warnings reported.', 'npcink-governance-core' ); ?></span>
 				<?php endif; ?>
 			</div>
 			<?php if ( Proposal_Repository::STATUS_PENDING === $status ) : ?>
 				<div class="npcink-governance-core-summary-actions">
-					<strong><?php echo esc_html__( 'Decision', 'npcink-governance-core' ); ?></strong>
-					<?php echo esc_html__( 'Approval only records your decision. The requester can proceed after preflight.', 'npcink-governance-core' ); ?>
+					<?php echo esc_html__( 'Approval lets the requester proceed. It does not execute the change.', 'npcink-governance-core' ); ?>
 					<?php $this->render_decision_controls( $proposal ); ?>
 				</div>
 			<?php endif; ?>
@@ -336,18 +333,19 @@ trait Admin_Proposal_Detail_View {
 			if ( isset( $action['target_ability_id'] ) && is_string( $ability ) ) {
 				echo '<strong>' . esc_html( $this->proposal_request_label( array( 'ability_id' => $ability, 'title' => $ability ) ) ) . '</strong> ';
 			}
-			if ( Article_Trash_Policy::TRASH === $ability ) {
-				echo '<strong>' . esc_html__( 'Move to Trash. Public content will no longer be visible.', 'npcink-governance-core' ) . '</strong> ';
-			}
+			$is_draft = 'npcink-abilities-toolkit/create-draft' === $ability;
 			foreach ( $labels as $key => $label ) {
-				if ( 'status' === $key && 'draft' === ( $data['status'] ?? '' ) && 'npcink-abilities-toolkit/create-draft' === $ability ) {
+				if ( $is_draft && 'title' === $key && empty( $input['write_actions'] ) && 1 === $this->proposal_action_count( $proposal ) ) {
+					continue;
+				}
+				if ( $is_draft && 'status' === $key && 'draft' === ( $data['status'] ?? '' ) ) {
 					continue;
 				}
 				if ( isset( $data[ $key ] ) && is_scalar( $data[ $key ] ) ) {
 					echo '<span>' . esc_html( $label . ': ' . $data[ $key ] ) . '</span> ';
 				}
 			}
-			if ( 'npcink-abilities-toolkit/create-draft' === $ability ) {
+			if ( $is_draft ) {
 				if ( 'draft' === ( $data['status'] ?? 'draft' ) ) {
 					echo esc_html__( 'Draft only, not published.', 'npcink-governance-core' );
 				}
@@ -944,9 +942,14 @@ trait Admin_Proposal_Detail_View {
 			</label>
 			<?php if ( $article ) : ?>
 				<?php wp_nonce_field( Article_Trash_Policy::review_nonce_action( $proposal_id, $article ), 'article_review_nonce', false ); ?>
+				<?php if ( 'publish' === $article->post_status ) : ?>
+					<strong><?php echo esc_html__( 'Moving this published post to Trash will take it offline.', 'npcink-governance-core' ); ?></strong>
+				<?php elseif ( 'draft' === $article->post_status ) : ?>
+					<strong><?php echo esc_html__( 'This draft has not been published.', 'npcink-governance-core' ); ?></strong>
+				<?php endif; ?>
 				<label>
 					<input type="checkbox" name="reviewed_article_id" value="<?php echo esc_attr( (string) $article->ID ); ?>" />
-					<?php echo esc_html__( 'Approve moving this article to Trash:', 'npcink-governance-core' ); ?>
+					<?php echo esc_html__( 'I confirm moving this post to Trash:', 'npcink-governance-core' ); ?>
 					<a href="<?php echo esc_url( get_edit_post_link( $article->ID, 'raw' ) ?? '' ); ?>"><?php echo esc_html( $article->post_title ); ?> (<?php echo esc_html( '#' . $article->ID ); ?>)</a>
 				</label>
 			<?php elseif ( $article_trash ) : ?>

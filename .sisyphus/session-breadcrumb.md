@@ -177,3 +177,6 @@ Older history: `.sisyphus/archive/`.
   docs/admin-surface-standard.md. Synthetic browser and in-memory evidence
   are not 119 acceptance. Preserve pending docs/core-119-closeout-20261227
   separately. No runtime switch or approval contract change.
+- `8d41abb` isolated 119 review surfaced the draft/trash wording issue;
+  resources reclaimed. Follow-up decision `1dd6f9f`, local tests only.
+  Recheck translated details on 119 before release. Next scope: queue.

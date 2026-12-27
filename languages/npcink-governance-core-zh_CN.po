@@ -1150,9 +1150,9 @@ msgid ""
 "approving."
 msgstr "该提案将传递给目标能力的输入。批准前请先审核。"
 
-#: includes/Admin/Admin_Page.php:2927
+#: includes/Admin/Admin_Proposal_Detail_View.php:265
 msgid "Review ID"
-msgstr "审核标识"
+msgstr "审核编号"
 
 #: includes/Admin/Admin_Page.php:2942
 msgid "Governance path"
@@ -1167,14 +1167,6 @@ msgstr "证据"
 #, php-format
 msgid "%1$d warnings / %2$d blocked"
 msgstr "%1$d 个警告 / %2$d 个阻塞"
-
-#: includes/Admin/Admin_Page.php:2961
-msgid "No risk signals"
-msgstr "无风险信号"
-
-#: includes/Admin/Admin_Page.php:2966
-msgid "Decision"
-msgstr "决策"
 
 #: includes/Admin/Admin_Page.php:3026
 msgid "Local admin consent"
@@ -1445,9 +1437,9 @@ msgstr "依赖"
 msgid "Decision note (optional)"
 msgstr "审核备注（可选）"
 
-#: includes/Admin/Admin_Page.php:3521
+#: includes/Admin/Admin_Proposal_Detail_View.php:941
 msgid "After this decision, open the next pending proposal"
-msgstr "本次决策后打开下一条待处理提案"
+msgstr "审核后打开下一条"
 
 #: includes/Admin/Admin_Page.php:3524
 msgid "Approve"
@@ -4385,26 +4377,60 @@ msgstr "查看操作详情"
 msgid "%1$d warnings / %2$d blocked / %3$d missing inputs / %4$d preflight blockers"
 msgstr "%1$d 项警告，%2$d 项被阻止，%3$d 项待补充，%4$d 项预检受阻"
 
-#: includes/Admin/Admin_Proposal_Detail_View.php:297
-msgid "Approval only records your decision. The requester can proceed after preflight."
-msgstr "本页只记录审核决定。批准后，发起方通过预检才能执行。"
-
-#: includes/Admin/Admin_Proposal_Detail_View.php:277
-msgid "Declared risk"
-msgstr "声明风险"
-
 #: includes/Admin/Admin_Proposal_Detail_View.php:344
 msgid "Draft only, not published."
 msgstr "仅创建草稿，不会发布。"
 
-#: includes/Admin/Admin_Proposal_Detail_View.php:335
-msgid "Move to Trash. Public content will no longer be visible."
-msgstr "移入回收站后，访客将无法再查看这篇文章。"
-
-#: includes/Admin/Admin_Proposal_Detail_View.php:291
-msgid "No additional warnings reported."
-msgstr "未报告额外警告。"
-
 #: includes/Admin/Admin_Proposal_Detail_View.php:347
 msgid "View draft content"
 msgstr "查看草稿全文"
+
+#: includes/Admin/Admin_Review_View.php:749
+msgid "Move post to Trash"
+msgstr "将文章移入回收站"
+
+#: includes/Admin/Admin_Review_View.php:1143
+msgid "Editor"
+msgstr "编辑器"
+
+#. translators: 1: action name, 2: draft title.
+#: includes/Admin/Admin_Review_View.php:831
+#, php-format
+msgid "%1$s: %2$s"
+msgstr "%1$s《%2$s》"
+
+#: includes/Admin/Admin_Page.php:896
+msgid "Site change"
+msgstr "修改站点内容"
+
+#: includes/Admin/Admin_Page.php:897
+msgid "Destructive action"
+msgstr "高风险操作"
+
+#: includes/Admin/Admin_Page.php:898
+msgid "High risk"
+msgstr "高风险"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:284
+msgid "Risk level"
+msgstr "操作风险"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:301
+msgid "Approval lets the requester proceed. It does not execute the change."
+msgstr "批准后，发起方可继续操作。本页不会直接执行。"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:946
+msgid "Moving this published post to Trash will take it offline."
+msgstr "这篇文章已发布，移入回收站后将下线。"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:948
+msgid "This draft has not been published."
+msgstr "这是未发布的草稿。"
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:952
+msgid "I confirm moving this post to Trash:"
+msgstr "我已确认将以下文章移入回收站："
+
+#: includes/Admin/Admin_Page.php:1597 includes/Admin/Admin_Proposal_Detail_View.php:956
+msgid "The article is no longer available for this action."
+msgstr "无法核对这篇文章，不能批准此操作。"

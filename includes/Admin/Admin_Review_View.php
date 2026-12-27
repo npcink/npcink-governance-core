@@ -8,6 +8,7 @@
 namespace Npcink\GovernanceCore\Admin;
 
 use Npcink\GovernanceCore\Governance\Approval_Policy_Evaluator;
+use Npcink\GovernanceCore\Governance\Article_Trash_Policy;
 use Npcink\GovernanceCore\Governance\History_Cleanup_Service;
 use Npcink\GovernanceCore\Governance\Proposal_Repository;
 
@@ -745,6 +746,7 @@ trait Admin_Review_View {
 	private function proposal_request_label( array $proposal ): string {
 		$ability_id = (string) ( $proposal['ability_id'] ?? '' );
 		$labels     = array(
+			Article_Trash_Policy::TRASH                            => __( 'Move post to Trash', 'npcink-governance-core' ),
 			'npcink-abilities-toolkit/create-draft'                 => __( 'Create draft', 'npcink-governance-core' ),
 			'npcink-abilities-toolkit/set-post-seo-meta'            => __( 'Update SEO fields', 'npcink-governance-core' ),
 			'npcink-abilities-toolkit/approve-comment'              => __( 'Approve comment', 'npcink-governance-core' ),
@@ -822,7 +824,13 @@ trait Admin_Review_View {
 			return __( 'Batch proposal', 'npcink-governance-core' );
 		}
 
-		return $this->proposal_request_label( $proposal );
+		$label = $this->proposal_request_label( $proposal );
+		$title = $proposal['input']['title'] ?? null;
+		if ( 'npcink-abilities-toolkit/create-draft' === ( $proposal['ability_id'] ?? '' ) && is_string( $title ) && '' !== trim( $title ) ) {
+			/* translators: 1: action name, 2: draft title. */
+			return sprintf( __( '%1$s: %2$s', 'npcink-governance-core' ), $label, $title );
+		}
+		return $label;
 	}
 
 	/**
@@ -965,6 +973,9 @@ trait Admin_Review_View {
 			$parts[] = $this->source_short_label( $source_type );
 		}
 
+		if ( '' === $actor && 'editor' === $source && '' === $app_id ) {
+			$actor = array_shift( $parts );
+		}
 		if ( '' === $actor ) {
 			$actor = __( 'Direct request', 'npcink-governance-core' );
 		}
@@ -1126,6 +1137,10 @@ trait Admin_Review_View {
 	private function source_short_label( string $source ): string {
 		if ( 0 === strpos( $source, 'pending-quota-smoke' ) ) {
 			return __( 'Smoke quota', 'npcink-governance-core' );
+		}
+
+		if ( 'editor' === $source ) {
+			return __( 'Editor', 'npcink-governance-core' );
 		}
 
 		if ( 'plan_to_proposal_batch' === $source ) {

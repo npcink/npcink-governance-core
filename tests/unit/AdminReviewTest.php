@@ -16,6 +16,26 @@ namespace Npcink\GovernanceCore\Admin {
 	function esc_attr( $text ) { return htmlspecialchars( $text ); }
 	function sanitize_html_class( $text ) { return sanitize_key( $text ); }
 	function wp_nonce_field( $action ) { echo esc_attr( $action ); }
+	function get_edit_post_link( $id, $context ) { return '/edit/' . $id; }
+}
+
+namespace {
+	class WP_Post {
+		public $ID = 42;
+		public $post_type = 'post';
+		public $post_title = 'Market <guide>';
+		public $post_status;
+	}
+}
+
+namespace Npcink\GovernanceCore\Governance {
+	function get_post( $id ) {
+		++$GLOBALS['review_target_reads'];
+		return $GLOBALS['review_target'];
+	}
+	function current_user_can( $cap, $id = null ) {
+		return 42 === $id && in_array( $cap, array( 'edit_post', 'delete_post' ), true ) && ! empty( $GLOBALS['review_target_allowed'] );
+	}
 }
 
 namespace NpcinkGovernanceCore\Tests\Unit {
@@ -36,6 +56,7 @@ namespace NpcinkGovernanceCore\Tests\Unit {
 				'ability_id'  => 'npcink-abilities-toolkit/create-draft',
 				'input'       => array( 'title' => '<script>', 'content' => '<img onerror=bad>' ),
 				'preview'     => array( 'risk' => 'high' ),
+				'caller'      => array( 'source' => 'editor' ),
 			);
 			ob_start();
 			try {
@@ -47,12 +68,55 @@ namespace NpcinkGovernanceCore\Tests\Unit {
 			$this->assertStringContainsString( '&lt;script&gt;', $html );
 			$this->assertStringContainsString( '&lt;img onerror=bad&gt;', $html );
 			$this->assertStringContainsString( 'proposal_tab=actions', $html );
-			$this->assertStringContainsString( 'high', $html );
-			$this->assertStringContainsString( 'No additional warnings reported.', $html );
+			$this->assertStringContainsString( 'High risk', $html );
+			$this->assertStringContainsString( 'Editor', $html );
+			$this->assertStringNotContainsString( 'Direct request', $html );
+			$this->assertSame( 1, substr_count( $html, '&lt;script&gt;' ) );
+			$this->assertStringNotContainsString( 'No additional warnings reported.', $html );
 			$this->assertStringContainsString( 'Draft only, not published.', $html );
 			$this->assertLessThan( strpos( $html, '<form' ), strpos( $html, 'Draft only' ) );
 			$this->assertStringContainsString( 'Confirm rejection', $html );
 			$this->assertStringContainsString( 'npcink_governance_core_decide_proposal_demo', $html );
+		}
+
+		/** @dataProvider trash_targets */
+		public function test_trash_uses_only_the_reviewed_target( string $status, bool $allowed ): void {
+			$class  = new \ReflectionClass( Admin_Page::class );
+			$method = $class->getMethod( 'render_proposal_summary_panel' );
+			$method->setAccessible( true );
+			$post = new \WP_Post();
+			$post->post_status = $status;
+			$GLOBALS['review_target']         = $post;
+			$GLOBALS['review_target_reads']   = 0;
+			$GLOBALS['review_target_allowed'] = $allowed;
+			ob_start();
+			try {
+				$method->invoke( $class->newInstanceWithoutConstructor(), array(
+					'proposal_id' => 'trash-demo',
+					'display_id'  => 'R-42',
+					'ability_id'  => 'npcink-abilities-toolkit/trash-post',
+					'input'       => array( 'post_id' => 42 ),
+					'status'      => 'pending',
+					'preview'     => array( 'warnings' => array( 'check target' ) ),
+				), array( 'risk_level' => 'destructive' ), 'overview' );
+				$this->assertSame( 1, $GLOBALS['review_target_reads'] );
+			} finally {
+				$html = ob_get_clean();
+				unset( $GLOBALS['review_target'], $GLOBALS['review_target_reads'], $GLOBALS['review_target_allowed'] );
+			}
+			$this->assertStringContainsString( 'Move post to Trash', $html );
+			$this->assertStringContainsString( 'Destructive action', $html );
+			$this->assertStringContainsString( '1 warnings', $html );
+			$this->assertStringContainsString( 'Confirm rejection', $html );
+			$this->assertSame( $allowed && 'publish' === $status, str_contains( $html, 'take it offline' ) );
+			$this->assertSame( $allowed && 'draft' === $status, str_contains( $html, 'not been published' ) );
+			foreach ( array( 'Market &lt;guide&gt;', 'reviewed_article_id', 'npcink_article_trash_review_', 'npcink_governance_core_approve_proposal' ) as $marker ) {
+				$this->assertSame( $allowed && 'trash' !== $status, str_contains( $html, $marker ), $marker );
+			}
+		}
+
+		public static function trash_targets(): array {
+			return array( array( 'draft', true ), array( 'publish', true ), array( 'private', true ), array( 'trash', true ), array( 'publish', false ) );
 		}
 
 		public function test_change_brief_does_not_invent_an_original_value(): void {

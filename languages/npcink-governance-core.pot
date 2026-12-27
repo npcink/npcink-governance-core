@@ -1166,7 +1166,7 @@ msgstr ""
 msgid "The input this proposal would pass to the target ability. Review it before approving."
 msgstr ""
 
-#: includes/Admin/Admin_Page.php:2927
+#: includes/Admin/Admin_Proposal_Detail_View.php:265
 msgid "Review ID"
 msgstr ""
 
@@ -1182,14 +1182,6 @@ msgstr ""
 #: includes/Admin/Admin_Page.php:2954
 #, php-format
 msgid "%1$d warnings / %2$d blocked"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:2961
-msgid "No risk signals"
-msgstr ""
-
-#: includes/Admin/Admin_Page.php:2966
-msgid "Decision"
 msgstr ""
 
 #: includes/Admin/Admin_Page.php:3026
@@ -1455,7 +1447,7 @@ msgstr ""
 msgid "Decision note (optional)"
 msgstr ""
 
-#: includes/Admin/Admin_Page.php:3521
+#: includes/Admin/Admin_Proposal_Detail_View.php:941
 msgid "After this decision, open the next pending proposal"
 msgstr ""
 
@@ -3835,26 +3827,60 @@ msgstr ""
 msgid "%1$d warnings / %2$d blocked / %3$d missing inputs / %4$d preflight blockers"
 msgstr ""
 
-#: includes/Admin/Admin_Proposal_Detail_View.php:297
-msgid "Approval only records your decision. The requester can proceed after preflight."
-msgstr ""
-
-#: includes/Admin/Admin_Proposal_Detail_View.php:277
-msgid "Declared risk"
-msgstr ""
-
 #: includes/Admin/Admin_Proposal_Detail_View.php:344
 msgid "Draft only, not published."
 msgstr ""
 
-#: includes/Admin/Admin_Proposal_Detail_View.php:335
-msgid "Move to Trash. Public content will no longer be visible."
-msgstr ""
-
-#: includes/Admin/Admin_Proposal_Detail_View.php:291
-msgid "No additional warnings reported."
-msgstr ""
-
 #: includes/Admin/Admin_Proposal_Detail_View.php:347
 msgid "View draft content"
+msgstr ""
+
+#: includes/Admin/Admin_Review_View.php:749
+msgid "Move post to Trash"
+msgstr ""
+
+#: includes/Admin/Admin_Review_View.php:1143
+msgid "Editor"
+msgstr ""
+
+#. translators: 1: action name, 2: draft title.
+#: includes/Admin/Admin_Review_View.php:831
+#, php-format
+msgid "%1$s: %2$s"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:896
+msgid "Site change"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:897
+msgid "Destructive action"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:898
+msgid "High risk"
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:284
+msgid "Risk level"
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:301
+msgid "Approval lets the requester proceed. It does not execute the change."
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:946
+msgid "Moving this published post to Trash will take it offline."
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:948
+msgid "This draft has not been published."
+msgstr ""
+
+#: includes/Admin/Admin_Proposal_Detail_View.php:952
+msgid "I confirm moving this post to Trash:"
+msgstr ""
+
+#: includes/Admin/Admin_Page.php:1597 includes/Admin/Admin_Proposal_Detail_View.php:956
+msgid "The article is no longer available for this action."
 msgstr ""
