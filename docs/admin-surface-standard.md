@@ -391,3 +391,21 @@ provider call is added by the detail renderer. This is not authenticated WP
 acceptance: verify the four deep links, translated layout, permissions, trash
 object review, redirects and actual submissions on an isolated 119 site before
 release. Nested previews still use the action inspector for full detail.
+
+### Quiet review copy — 119 finding and follow-up decision, 2026-12-27
+
+`8d41abb` + Toolkit `a7f4cf5`, isolated WordPress 7.2: authenticated
+1366/390 checks of draft, edit and trash and all four tabs succeeded. No
+submission. On a draft, `render_change_brief` wrongly promised visitor
+access would end. Registry fallback called the action “垃圾帖”; object
+confirmation remained English. `render_risk_badge` printed `write` and
+`destructive` next to a redundant no-warning conclusion. The site was removed.
+
+Core presentation only: drop that conclusion and unconditional visibility
+claim. Use the existing permission-checked trash target at confirmation, never
+an extra lookup on historical views. Use plain localized shared labels; keep
+unknown origins, declared risk, all blockers, review ID, notes, object nonce,
+rejection, four tabs and technical evidence. No policy, API, data, execution,
+queue behavior or sibling migration. Check synthetic statuses and unavailable
+targets, translations, browser layouts, test:all and PHPStan. Revert this
+follow-up independently for lost safety context; reopen only on new evidence.
